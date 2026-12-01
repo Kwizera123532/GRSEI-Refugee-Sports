@@ -14,6 +14,9 @@ const ROOT_DIR = path.resolve(process.cwd());
 const DATA_DIR = path.resolve(ROOT_DIR, '.data');
 const CMS_FILE = path.resolve(DATA_DIR, 'cms.json');
 const SUBMISSIONS_FILE = path.resolve(DATA_DIR, 'submissions.json');
+const TALENT_CREATORS_FILE = path.resolve(DATA_DIR, 'talent-creators.json');
+const TALENT_POSTS_FILE = path.resolve(DATA_DIR, 'talent-posts.json');
+const TALENT_UPLOADS_DIR = path.resolve(DATA_DIR, 'talent-uploads');
 const PORT = Number(process.env.PORT) || 3000;
 
 const SUPABASE_URL =
@@ -259,6 +262,190 @@ async function sendGrseiNotificationEmail(record: SubmissionRecord): Promise<{
   return { emailDelivered: false, emailChannel: 'none' };
 }
 
+type TalentLevel =
+  | 'Starter'
+  | 'Level 1: Bronze'
+  | 'Level 2: Silver'
+  | 'Level 3: Gold';
+
+interface TalentCreatorRecord {
+  id: string;
+  email: string;
+  fullName: string;
+  stageName?: string;
+  category: string;
+  bio?: string;
+  authProvider: 'google' | 'facebook' | 'email';
+  socialLink1: string;
+  socialLink2: string;
+  status: 'pending' | 'approved' | 'rejected';
+  submittedAt: string;
+  reviewedAt?: string;
+  referralCode: string;
+  referredByCode?: string;
+  referralCount: number;
+  level: TalentLevel;
+}
+
+interface TalentPostRecord {
+  id: string;
+  creatorId: string;
+  creatorName: string;
+  creatorCategory: string;
+  creatorLevel: TalentLevel;
+  title: string;
+  caption: string;
+  mediaType: 'photo' | 'video' | 'youtube';
+  mediaUrl: string;
+  youtubeUrl?: string;
+  published: boolean;
+  createdAt: string;
+}
+
+interface AuthenticatedCreatorRequest extends Request {
+  authUser?: {
+    id: string;
+    email: string;
+    provider: 'google' | 'facebook' | 'email';
+  };
+}
+
+function isValidHttpUrl(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > 500) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+function computeTalentLevel(referralCount: number): TalentLevel {
+  if (referralCount >= 6) return 'Level 3: Gold';
+  if (referralCount >= 3) return 'Level 2: Silver';
+  if (referralCount >= 1) return 'Level 1: Bronze';
+  return 'Starter';
+}
+
+function enrichCreatorsWithLevels(creators: TalentCreatorRecord[]): TalentCreatorRecord[] {
+  return creators.map((creator) => {
+    const referralCount = creators.filter(
+      (other) =>
+        other.id !== creator.id &&
+        other.status !== 'rejected' &&
+        other.referredByCode &&
+        other.referredByCode.toUpperCase() === creator.referralCode.toUpperCase()
+    ).length;
+    return {
+      ...creator,
+      referralCount,
+      level: computeTalentLevel(referralCount),
+    };
+  });
+}
+
+function generateReferralCode(fullName: string, existingCodes: Set<string>): string {
+  const prefix =
+    fullName
+      .replace(/[^a-zA-Z0-9]/g, '')
+      .toUpperCase()
+      .slice(0, 3) || 'TU';
+  for (let i = 0; i < 10; i++) {
+    const candidate = `TU-${prefix}${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+    if (!existingCodes.has(candidate)) return candidate;
+  }
+  return `TU-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+}
+
+async function sendDirectEmail(params: {
+  to: string[];
+  replyTo?: string;
+  subject: string;
+  text: string;
+  html: string;
+}): Promise<{ emailDelivered: boolean; emailChannel: 'smtp' | 'resend' | 'none' | 'error' }> {
+  const status = getEmailChannelStatus();
+  if (!status.configured) {
+    return { emailDelivered: false, emailChannel: 'none' };
+  }
+
+  const cleanSubject = stripHeaderNewlines(params.subject);
+
+  if (status.channel === 'smtp') {
+    try {
+      const port = Number(process.env.SMTP_PORT) || 465;
+      const secure =
+        process.env.SMTP_SECURE !== undefined
+          ? process.env.SMTP_SECURE === 'true'
+          : port === 465;
+
+      const transporter = nodemailer.createTransport({
+        host: process.env.SMTP_HOST?.trim(),
+        port,
+        secure,
+        auth: {
+          user: process.env.SMTP_USER?.trim(),
+          pass: process.env.SMTP_PASS,
+        },
+      });
+
+      const fromAddress =
+        process.env.SMTP_FROM?.trim() ||
+        `GRSEI Website <${process.env.SMTP_USER?.trim()}>`;
+
+      await transporter.sendMail({
+        from: fromAddress,
+        to: params.to.join(', '),
+        ...(params.replyTo ? { replyTo: stripHeaderNewlines(params.replyTo) } : {}),
+        subject: cleanSubject,
+        text: params.text,
+        html: params.html,
+      });
+
+      return { emailDelivered: true, emailChannel: 'smtp' };
+    } catch (err) {
+      console.error('GRSEI direct SMTP send failed:', (err as Error).message);
+      return { emailDelivered: false, emailChannel: 'error' };
+    }
+  }
+
+  if (status.channel === 'resend') {
+    try {
+      const apiKey = process.env.RESEND_API_KEY?.trim() || '';
+      const fromAddress =
+        process.env.SMTP_FROM?.trim() || 'GRSEI Website <onboarding@resend.dev>';
+
+      const response = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: fromAddress,
+          to: params.to,
+          ...(params.replyTo ? { reply_to: stripHeaderNewlines(params.replyTo) } : {}),
+          subject: cleanSubject,
+          text: params.text,
+          html: params.html,
+        }),
+      });
+
+      if (!response.ok) {
+        return { emailDelivered: false, emailChannel: 'error' };
+      }
+      return { emailDelivered: true, emailChannel: 'resend' };
+    } catch (err) {
+      console.error('GRSEI direct Resend send failed:', (err as Error).message);
+      return { emailDelivered: false, emailChannel: 'error' };
+    }
+  }
+
+  return { emailDelivered: false, emailChannel: 'none' };
+}
+
 function ensureDataDir() {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -323,6 +510,44 @@ async function requireAdmin(req: Request, res: Response, next: NextFunction) {
     next();
   } catch {
     res.status(401).json({ error: 'Unable to verify administrator session.' });
+  }
+}
+
+async function requireCreatorUser(req: Request, res: Response, next: NextFunction) {
+  const authHeader = req.headers.authorization || '';
+  if (!authHeader.startsWith('Bearer ')) {
+    res.status(401).json({ error: 'Please sign in to access Talent Unbound.' });
+    return;
+  }
+  const token = authHeader.slice(7).trim();
+  if (!token) {
+    res.status(401).json({ error: 'Invalid session token.' });
+    return;
+  }
+
+  try {
+    const { data, error } = await supabaseAuthClient.auth.getUser(token);
+    if (error || !data?.user?.id || !data?.user?.email) {
+      res.status(401).json({ error: 'Session verification failed. Please sign in again.' });
+      return;
+    }
+
+    const rawProvider = String(data.user.app_metadata?.provider || 'email').toLowerCase();
+    const provider: 'google' | 'facebook' | 'email' =
+      rawProvider === 'google'
+        ? 'google'
+        : rawProvider === 'facebook'
+        ? 'facebook'
+        : 'email';
+
+    (req as AuthenticatedCreatorRequest).authUser = {
+      id: data.user.id,
+      email: data.user.email.toLowerCase(),
+      provider,
+    };
+    next();
+  } catch {
+    res.status(401).json({ error: 'Unable to verify your creator session.' });
   }
 }
 
@@ -753,6 +978,491 @@ async function startServer() {
     res.json({ ok: true });
   });
 
+  // ---------------------------------------------------------------------------
+  // TALENT UNBOUND CREATOR PORTAL, VERIFICATION, MEDIA POSTING & LEVELS
+  // ---------------------------------------------------------------------------
+
+  // Public Talent Unbound Showcase Feed
+  app.get('/api/talent/feed', (_req, res) => {
+    const rawCreators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
+    const creators = enrichCreatorsWithLevels(rawCreators);
+    const approvedIds = new Set(creators.filter((c) => c.status === 'approved').map((c) => c.id));
+    const creatorMap = new Map(creators.map((c) => [c.id, c]));
+
+    const rawPosts = readJsonSafe<TalentPostRecord[]>(TALENT_POSTS_FILE, []);
+    const posts = rawPosts
+      .filter((p) => p.published && approvedIds.has(p.creatorId))
+      .map((p) => {
+        const owner = creatorMap.get(p.creatorId);
+        return {
+          ...p,
+          creatorName: owner?.stageName?.trim() || owner?.fullName || p.creatorName,
+          creatorLevel: owner?.level || p.creatorLevel,
+          creatorCategory: owner?.category || p.creatorCategory,
+        };
+      });
+
+    const featuredCreators = creators
+      .filter((c) => c.status === 'approved')
+      .map((c) => ({
+        id: c.id,
+        displayName: c.stageName?.trim() || c.fullName,
+        category: c.category,
+        level: c.level,
+        referralCount: c.referralCount,
+        socialLink1: c.socialLink1,
+        socialLink2: c.socialLink2,
+      }));
+
+    res.json({
+      posts,
+      featuredCreators,
+      stats: {
+        verifiedCreators: featuredCreators.length,
+        publishedWorks: posts.length,
+      },
+    });
+  });
+
+  // Safe static serving for verified creator uploads
+  app.get('/talent-uploads/:filename', (req, res) => {
+    const fileName = path.basename(req.params.filename || '');
+    if (!/^[a-f0-9-]+\.(jpg|jpeg|png|webp|gif|mp4|webm|mov)$/i.test(fileName)) {
+      res.status(404).end();
+      return;
+    }
+    const resolved = path.resolve(TALENT_UPLOADS_DIR, fileName);
+    if (!resolved.startsWith(TALENT_UPLOADS_DIR + path.sep) || !fs.existsSync(resolved)) {
+      res.status(404).end();
+      return;
+    }
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.sendFile(resolved);
+  });
+
+  // Signed-in creator profile & invited friends
+  app.get('/api/talent/me', requireCreatorUser, (req, res) => {
+    const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    const rawCreators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
+    const creators = enrichCreatorsWithLevels(rawCreators);
+    const creator = creators.find((c) => c.id === authUser.id) || null;
+
+    if (!creator) {
+      res.json({ creator: null, posts: [], invitedFriends: [] });
+      return;
+    }
+
+    const posts = readJsonSafe<TalentPostRecord[]>(TALENT_POSTS_FILE, []).filter(
+      (p) => p.creatorId === creator.id
+    );
+    const invitedFriends = creators
+      .filter(
+        (other) =>
+          other.id !== creator.id &&
+          other.referredByCode &&
+          other.referredByCode.toUpperCase() === creator.referralCode.toUpperCase()
+      )
+      .map((f) => ({
+        id: f.id,
+        name: f.stageName?.trim() || f.fullName,
+        category: f.category,
+        status: f.status,
+        submittedAt: f.submittedAt,
+      }));
+
+    res.json({ creator, posts, invitedFriends });
+  });
+
+  // Register or update creator profile (requires 2 valid social media links; triggers admin email)
+  app.post('/api/talent/register', requireCreatorUser, async (req, res) => {
+    const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    const body = (req.body || {}) as Record<string, unknown>;
+
+    const fullName = typeof body.fullName === 'string' ? body.fullName.trim() : '';
+    const stageName = typeof body.stageName === 'string' ? body.stageName.trim() : '';
+    const category = typeof body.category === 'string' ? body.category.trim() : '';
+    const bio = typeof body.bio === 'string' ? body.bio.trim() : '';
+    const socialLink1 = typeof body.socialLink1 === 'string' ? body.socialLink1.trim() : '';
+    const socialLink2 = typeof body.socialLink2 === 'string' ? body.socialLink2.trim() : '';
+    const rawReferral =
+      typeof body.referredByCode === 'string' ? body.referredByCode.trim().toUpperCase() : '';
+
+    if (!fullName || fullName.length > 120) {
+      res.status(400).json({ error: 'Please provide your full name (max 120 characters).' });
+      return;
+    }
+    if (!category || category.length > 80) {
+      res.status(400).json({ error: 'Please select your talent category.' });
+      return;
+    }
+    if (!isValidHttpUrl(socialLink1) || !isValidHttpUrl(socialLink2)) {
+      res.status(400).json({
+        error: 'Please enter two valid social media URLs starting with https:// or http://.',
+      });
+      return;
+    }
+    if (socialLink1.toLowerCase() === socialLink2.toLowerCase()) {
+      res.status(400).json({
+        error: 'Please provide two distinct social media profile links.',
+      });
+      return;
+    }
+
+    const rawCreators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
+    const existingIndex = rawCreators.findIndex((c) => c.id === authUser.id);
+    const existingCodes = new Set(rawCreators.map((c) => c.referralCode.toUpperCase()));
+
+    let savedCreator: TalentCreatorRecord;
+    let isNewRegistration = false;
+
+    if (existingIndex >= 0) {
+      const prev = rawCreators[existingIndex];
+      savedCreator = {
+        ...prev,
+        email: authUser.email,
+        fullName,
+        stageName: stageName || undefined,
+        category,
+        bio: bio.slice(0, 600) || undefined,
+        socialLink1,
+        socialLink2,
+      };
+      rawCreators[existingIndex] = savedCreator;
+    } else {
+      isNewRegistration = true;
+      const validReferrer = rawCreators.find(
+        (c) =>
+          c.id !== authUser.id &&
+          rawReferral &&
+          c.referralCode.toUpperCase() === rawReferral
+      );
+
+      savedCreator = {
+        id: authUser.id,
+        email: authUser.email,
+        fullName,
+        stageName: stageName || undefined,
+        category,
+        bio: bio.slice(0, 600) || undefined,
+        authProvider: authUser.provider,
+        socialLink1,
+        socialLink2,
+        status: 'pending',
+        submittedAt: new Date().toISOString(),
+        referralCode: generateReferralCode(fullName, existingCodes),
+        referredByCode: validReferrer ? validReferrer.referralCode : undefined,
+        referralCount: 0,
+        level: 'Starter',
+      };
+      rawCreators.unshift(savedCreator);
+    }
+
+    const enriched = enrichCreatorsWithLevels(rawCreators);
+    writeJsonSafe(TALENT_CREATORS_FILE, enriched);
+
+    let emailDelivered = false;
+    if (isNewRegistration) {
+      const recipients = getNotifyRecipients();
+      const emailRes = await sendDirectEmail({
+        to: recipients,
+        replyTo: authUser.email,
+        subject: `[GRSEI Talent Unbound] New Creator Registration: ${fullName} (${category})`,
+        text: [
+          `New Talent Unbound Creator Registration on www.grseirefugeesports.org`,
+          ``,
+          `Full Name: ${fullName}`,
+          ...(stageName ? [`Stage / Creator Name: ${stageName}`] : []),
+          `Email: ${authUser.email}`,
+          `Sign-In Method: ${authUser.provider.toUpperCase()}`,
+          `Talent Category: ${category}`,
+          `Social Media Link 1: ${socialLink1}`,
+          `Social Media Link 2: ${socialLink2}`,
+          ...(savedCreator.referredByCode
+            ? [`Invited By Referral Code: ${savedCreator.referredByCode}`]
+            : []),
+          `Creator Invite Code: ${savedCreator.referralCode}`,
+          `Status: Pending Review (15 minutes to 4 hours)`,
+          ``,
+          `Open GRSEI Admin Dashboard -> Talent Unbound to approve or reject this creator.`,
+        ].join('\n'),
+        html: `
+          <div style="font-family: Arial, sans-serif; color: #0F172A; max-width: 640px; margin: 0 auto; border: 1px solid #E2E8F0; border-radius: 10px; overflow: hidden;">
+            <div style="background: #0A3161; color: #FFFFFF; padding: 20px 24px;">
+              <p style="margin: 0 0 4px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #F59E0B; font-weight: 700;">
+                GRSEI Talent Unbound · Official Creator Verification
+              </p>
+              <h2 style="margin: 0; font-size: 20px; font-weight: 600;">New Creator Registration Pending Approval</h2>
+            </div>
+            <div style="padding: 24px; background: #FFFFFF;">
+              <table style="width: 100%; border-collapse: collapse; margin-bottom: 18px; font-size: 14px;">
+                <tr><td style="padding: 6px 0; color: #64748B; width: 170px;"><strong>Creator Name:</strong></td><td style="padding: 6px 0;">${escapeHtml(fullName)}${stageName ? ` (${escapeHtml(stageName)})` : ''}</td></tr>
+                <tr><td style="padding: 6px 0; color: #64748B;"><strong>Email:</strong></td><td style="padding: 6px 0;">${escapeHtml(authUser.email)}</td></tr>
+                <tr><td style="padding: 6px 0; color: #64748B;"><strong>Sign-In Method:</strong></td><td style="padding: 6px 0;">${escapeHtml(authUser.provider.toUpperCase())}</td></tr>
+                <tr><td style="padding: 6px 0; color: #64748B;"><strong>Category:</strong></td><td style="padding: 6px 0;">${escapeHtml(category)}</td></tr>
+                <tr><td style="padding: 6px 0; color: #64748B;"><strong>Social Link 1:</strong></td><td style="padding: 6px 0;"><a href="${escapeHtml(socialLink1)}">${escapeHtml(socialLink1)}</a></td></tr>
+                <tr><td style="padding: 6px 0; color: #64748B;"><strong>Social Link 2:</strong></td><td style="padding: 6px 0;"><a href="${escapeHtml(socialLink2)}">${escapeHtml(socialLink2)}</a></td></tr>
+                ${savedCreator.referredByCode ? `<tr><td style="padding: 6px 0; color: #64748B;"><strong>Referred By:</strong></td><td style="padding: 6px 0;">${escapeHtml(savedCreator.referredByCode)}</td></tr>` : ''}
+                <tr><td style="padding: 6px 0; color: #64748B;"><strong>Review SLA:</strong></td><td style="padding: 6px 0; color: #D97706; font-weight: 600;">15 minutes – 4 hours</td></tr>
+              </table>
+              <p style="margin: 0; font-size: 13px; color: #475569;">
+                Log in to <strong>/admin</strong> → <strong>Talent Unbound</strong> to review both social media links and verify this creator.
+              </p>
+            </div>
+          </div>
+        `,
+      });
+      emailDelivered = emailRes.emailDelivered;
+    }
+
+    const updatedCreator = enriched.find((c) => c.id === authUser.id) || savedCreator;
+    res.status(isNewRegistration ? 201 : 200).json({
+      ok: true,
+      creator: updatedCreator,
+      emailDelivered,
+    });
+  });
+
+  // Upload photo or video file for verified Talent Unbound creators
+  app.post(
+    '/api/talent/upload',
+    requireCreatorUser,
+    express.raw({
+      type: [
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+        'image/gif',
+        'video/mp4',
+        'video/webm',
+        'video/quicktime',
+      ],
+      limit: '25mb',
+    }),
+    (req, res) => {
+      const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+      const rawCreators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
+      const creator = rawCreators.find((c) => c.id === authUser.id);
+      if (!creator || creator.status !== 'approved') {
+        res.status(403).json({
+          error: 'Only verified Talent Unbound creators can upload photos or videos.',
+        });
+        return;
+      }
+
+      const contentType = String(req.headers['content-type'] || '')
+        .split(';')[0]
+        .trim()
+        .toLowerCase();
+      const extMap: Record<string, { ext: string; mediaType: 'photo' | 'video' }> = {
+        'image/jpeg': { ext: 'jpg', mediaType: 'photo' },
+        'image/png': { ext: 'png', mediaType: 'photo' },
+        'image/webp': { ext: 'webp', mediaType: 'photo' },
+        'image/gif': { ext: 'gif', mediaType: 'photo' },
+        'video/mp4': { ext: 'mp4', mediaType: 'video' },
+        'video/webm': { ext: 'webm', mediaType: 'video' },
+        'video/quicktime': { ext: 'mov', mediaType: 'video' },
+      };
+
+      const spec = extMap[contentType];
+      if (!spec || !Buffer.isBuffer(req.body) || req.body.length === 0) {
+        res.status(400).json({
+          error: 'Please upload a valid image (JPG, PNG, WEBP) or video (MP4, WEBM, MOV).',
+        });
+        return;
+      }
+
+      if (!fs.existsSync(TALENT_UPLOADS_DIR)) {
+        fs.mkdirSync(TALENT_UPLOADS_DIR, { recursive: true });
+      }
+      const fileName = `${crypto.randomUUID()}.${spec.ext}`;
+      const targetPath = path.resolve(TALENT_UPLOADS_DIR, fileName);
+      if (!targetPath.startsWith(TALENT_UPLOADS_DIR + path.sep)) {
+        res.status(400).json({ error: 'Invalid upload path.' });
+        return;
+      }
+
+      fs.writeFileSync(targetPath, req.body);
+      res.status(201).json({
+        url: `/talent-uploads/${fileName}`,
+        mediaType: spec.mediaType,
+      });
+    }
+  );
+
+  // Create a Talent Unbound photo/video post (verified creators only)
+  app.post('/api/talent/posts', requireCreatorUser, (req, res) => {
+    const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    const rawCreators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
+    const creators = enrichCreatorsWithLevels(rawCreators);
+    const creator = creators.find((c) => c.id === authUser.id);
+
+    if (!creator || creator.status !== 'approved') {
+      res.status(403).json({
+        error: 'Your Talent Unbound account is pending verification (15 minutes – 4 hours).',
+      });
+      return;
+    }
+
+    const body = (req.body || {}) as Record<string, unknown>;
+    const title = typeof body.title === 'string' ? body.title.trim() : '';
+    const caption = typeof body.caption === 'string' ? body.caption.trim() : '';
+    const mediaTypeRaw = typeof body.mediaType === 'string' ? body.mediaType.trim() : '';
+    const mediaUrl = typeof body.mediaUrl === 'string' ? body.mediaUrl.trim() : '';
+    const youtubeUrl = typeof body.youtubeUrl === 'string' ? body.youtubeUrl.trim() : '';
+
+    if (!title || title.length > 140) {
+      res.status(400).json({ error: 'Please provide a post title (max 140 characters).' });
+      return;
+    }
+    if (caption.length > 1000) {
+      res.status(400).json({ error: 'Caption must be 1000 characters or fewer.' });
+      return;
+    }
+    if (mediaTypeRaw !== 'photo' && mediaTypeRaw !== 'video' && mediaTypeRaw !== 'youtube') {
+      res.status(400).json({ error: 'Invalid media type.' });
+      return;
+    }
+
+    const isLocalTalentUpload = mediaUrl.startsWith('/talent-uploads/');
+    if (mediaTypeRaw === 'youtube') {
+      if (!isValidHttpUrl(youtubeUrl)) {
+        res.status(400).json({ error: 'Please provide a valid YouTube video URL.' });
+        return;
+      }
+    } else if (!isLocalTalentUpload && !isValidHttpUrl(mediaUrl)) {
+      res.status(400).json({ error: 'Please upload a photo/video or provide a valid media URL.' });
+      return;
+    }
+
+    const posts = readJsonSafe<TalentPostRecord[]>(TALENT_POSTS_FILE, []);
+    const newPost: TalentPostRecord = {
+      id: crypto.randomUUID(),
+      creatorId: creator.id,
+      creatorName: creator.stageName?.trim() || creator.fullName,
+      creatorCategory: creator.category,
+      creatorLevel: creator.level,
+      title,
+      caption,
+      mediaType: mediaTypeRaw,
+      mediaUrl: mediaTypeRaw === 'youtube' ? youtubeUrl : mediaUrl,
+      ...(mediaTypeRaw === 'youtube' ? { youtubeUrl } : {}),
+      published: true,
+      createdAt: new Date().toISOString(),
+    };
+
+    writeJsonSafe(TALENT_POSTS_FILE, [newPost, ...posts]);
+    res.status(201).json({ ok: true, post: newPost });
+  });
+
+  // Delete own Talent Unbound post
+  app.delete('/api/talent/posts/:id', requireCreatorUser, (req, res) => {
+    const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    const id = req.params.id;
+    const posts = readJsonSafe<TalentPostRecord[]>(TALENT_POSTS_FILE, []);
+    const target = posts.find((p) => p.id === id);
+    if (!target) {
+      res.status(404).json({ error: 'Post not found.' });
+      return;
+    }
+    if (target.creatorId !== authUser.id) {
+      res.status(403).json({ error: 'You can only delete your own posts.' });
+      return;
+    }
+    writeJsonSafe(
+      TALENT_POSTS_FILE,
+      posts.filter((p) => p.id !== id)
+    );
+    res.json({ ok: true });
+  });
+
+  // Admin: List all Talent Unbound creators and posts
+  app.get('/api/admin/talent', requireAdmin, (_req, res) => {
+    const rawCreators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
+    const creators = enrichCreatorsWithLevels(rawCreators);
+    const posts = readJsonSafe<TalentPostRecord[]>(TALENT_POSTS_FILE, []);
+    res.json({ creators, posts });
+  });
+
+  // Admin: Verify / Approve or Reject a creator
+  app.patch('/api/admin/talent/creators/:id', requireAdmin, async (req, res) => {
+    const id = req.params.id;
+    const nextStatus = req.body?.status;
+    if (nextStatus !== 'approved' && nextStatus !== 'rejected' && nextStatus !== 'pending') {
+      res.status(400).json({ error: 'Invalid status value.' });
+      return;
+    }
+
+    const rawCreators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
+    const idx = rawCreators.findIndex((c) => c.id === id);
+    if (idx < 0) {
+      res.status(404).json({ error: 'Creator not found.' });
+      return;
+    }
+
+    const prevStatus = rawCreators[idx].status;
+    rawCreators[idx] = {
+      ...rawCreators[idx],
+      status: nextStatus,
+      reviewedAt: new Date().toISOString(),
+    };
+    const enriched = enrichCreatorsWithLevels(rawCreators);
+    writeJsonSafe(TALENT_CREATORS_FILE, enriched);
+
+    const updatedCreator = enriched[idx];
+    if (nextStatus === 'approved' && prevStatus !== 'approved') {
+      await sendDirectEmail({
+        to: [updatedCreator.email],
+        replyTo: 'contact@grseirefugeesports.org',
+        subject: 'Congratulations! Your GRSEI Talent Unbound Account Is Verified',
+        text: [
+          `Hello ${updatedCreator.fullName},`,
+          ``,
+          `Great news! Your GRSEI Talent Unbound creator profile has been verified and approved.`,
+          `You can now sign in at https://www.grseirefugeesports.org/talent-unbound to post your photos and videos, showcase your talent, and invite friends using your referral code (${updatedCreator.referralCode}) to reach Level 1 Bronze, Level 2 Silver, and Level 3 Gold.`,
+          ``,
+          `GRSEI – Giharo Refugee Sports & Entertainment Initiative`,
+        ].join('\n'),
+        html: `
+          <div style="font-family: Arial, sans-serif; color: #0F172A; max-width: 600px; margin: 0 auto; border: 1px solid #E2E8F0; border-radius: 10px; overflow: hidden;">
+            <div style="background: #0A3161; color: #FFFFFF; padding: 20px 24px;">
+              <p style="margin: 0 0 4px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #F59E0B; font-weight: 700;">
+                GRSEI Talent Unbound
+              </p>
+              <h2 style="margin: 0; font-size: 20px; font-weight: 600;">Your Creator Account Is Verified!</h2>
+            </div>
+            <div style="padding: 24px; background: #FFFFFF; font-size: 14px; line-height: 1.65;">
+              <p>Hello <strong>${escapeHtml(updatedCreator.fullName)}</strong>,</p>
+              <p>Your Talent Unbound profile has been reviewed and verified by GRSEI. You can now upload photos and videos directly to the official Talent Unbound showcase.</p>
+              <p>Share your personal invite code <strong>${escapeHtml(updatedCreator.referralCode)}</strong> with fellow creators to unlock <strong>Level 1 (Bronze)</strong>, <strong>Level 2 (Silver)</strong>, and <strong>Level 3 (Gold)</strong>.</p>
+            </div>
+          </div>
+        `,
+      });
+    }
+
+    res.json({ ok: true, creator: updatedCreator });
+  });
+
+  // Admin: Toggle or delete any Talent Unbound post
+  app.patch('/api/admin/talent/posts/:id', requireAdmin, (req, res) => {
+    const id = req.params.id;
+    const published = Boolean(req.body?.published);
+    const posts = readJsonSafe<TalentPostRecord[]>(TALENT_POSTS_FILE, []);
+    const updated = posts.map((p) => (p.id === id ? { ...p, published } : p));
+    writeJsonSafe(TALENT_POSTS_FILE, updated);
+    res.json({ ok: true });
+  });
+
+  app.delete('/api/admin/talent/posts/:id', requireAdmin, (req, res) => {
+    const id = req.params.id;
+    const posts = readJsonSafe<TalentPostRecord[]>(TALENT_POSTS_FILE, []);
+    writeJsonSafe(
+      TALENT_POSTS_FILE,
+      posts.filter((p) => p.id !== id)
+    );
+    res.json({ ok: true });
+  });
+
   // Downloadable Complete Project ZIP Export
   app.get('/api/export-zip', async (_req, res) => {
     try {
@@ -765,6 +1475,7 @@ async function startServer() {
         'package.json',
         'tsconfig.json',
         'vite.config.ts',
+        'vercel.json',
         'server.ts',
         '.env.example',
         'metadata.json',

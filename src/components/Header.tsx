@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { label: 'Programmes', to: '/programmes' },
   { label: 'Impact', to: '/impact' },
   { label: 'News', to: '/news' },
+  { label: 'Talent Unbound', to: '/talent-unbound' },
   { label: 'Gallery', to: '/gallery' },
   { label: 'Partner', to: '/partner' },
   { label: 'Contact', to: '/contact' },
@@ -186,7 +187,7 @@ export function Header() {
 
         {/* Zone 2: Clean single-line text navigation links */}
         <nav
-          className="hidden lg:flex items-center gap-4 xl:gap-6 text-sm font-medium text-slate-600"
+          className="hidden lg:flex items-center gap-3 xl:gap-5 text-sm font-medium text-slate-600"
           aria-label="Primary navigation"
         >
           {NAV_ITEMS.map((item) => {
@@ -227,7 +228,7 @@ export function Header() {
                   }}
                   placeholder="Search programmes, news, media..."
                   aria-label="Search across Programmes, News, Gallery, and Impact"
-                  className="w-44 lg:w-44 xl:w-56 pl-9 pr-8 py-1.5 text-sm bg-[#F6F9FC] border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#0072CE] transition-colors"
+                  className="w-36 lg:w-36 xl:w-48 pl-9 pr-8 py-1.5 text-sm bg-[#F6F9FC] border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#0072CE] transition-colors"
                 />
                 {globalSearchQuery && (
                   <button

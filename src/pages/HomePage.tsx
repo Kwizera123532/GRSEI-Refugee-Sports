@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Play, HeartHandshake, ShieldCheck, Globe2, Users } from 'lucide-react';
+import { ArrowRight, Play, HeartHandshake, ShieldCheck, Globe2, Users, UserPlus, Award } from 'lucide-react';
 import { useCms } from '../context/CmsContext';
 import { GENERATED_IMAGES, ORGANIZATION_INFO } from '../data/defaults';
 import {
@@ -74,6 +74,13 @@ export function HomePage() {
               >
                 <HeartHandshake className="w-4 h-4" aria-hidden="true" />
                 <span>Donate Now</span>
+              </Link>
+              <Link
+                to="/talent-unbound"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-[#062044] bg-[#F59E0B] hover:bg-[#D97706] hover:text-white rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0"
+              >
+                <UserPlus className="w-4 h-4" aria-hidden="true" />
+                <span>Join Now Talent Unbound</span>
               </Link>
               <Link
                 to="/programmes"
@@ -484,6 +491,71 @@ export function HomePage() {
                   </div>
                 );
               })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 6B. Talent Unbound Official Creator Platform */}
+      <section className="py-16 sm:py-20 bg-white border-t border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="rounded-2xl border border-[#0072CE]/25 bg-[#F6F9FC] p-8 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-7 space-y-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#0072CE]">
+                Official Creator Platform · Giharo &amp; Beyond
+              </p>
+              <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0A3161]">
+                GRSEI Talent Unbound
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                Are you a young athlete, musician, dancer, painter, or digital creator? Register with Gmail, Facebook, or email, submit two social media links for official verification (15 minutes – 4 hours), publish photos and videos, and invite friends to reach Level 1 Bronze, Level 2 Silver, and Level 3 Gold.
+              </p>
+              <div className="pt-2 flex flex-wrap items-center gap-4">
+                <Link
+                  to="/talent-unbound"
+                  className="inline-flex items-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors whitespace-nowrap shrink-0"
+                >
+                  <UserPlus className="w-4 h-4" aria-hidden="true" />
+                  <span>Join Now Talent Unbound</span>
+                </Link>
+                <Link
+                  to="/talent-unbound"
+                  className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-[#0A3161] border border-[#0A3161] hover:bg-[#0A3161] hover:text-white rounded-lg transition-colors whitespace-nowrap shrink-0"
+                >
+                  <span>Creator Login &amp; Showcase</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3">
+              {[
+                {
+                  title: 'Level 1 · Bronze Creator',
+                  desc: 'Invite 1+ friend and verify 2 social links to unlock posting.',
+                },
+                {
+                  title: 'Level 2 · Silver Ambassador',
+                  desc: 'Invite 3+ friends for showcase spotlight & event invitations.',
+                },
+                {
+                  title: 'Level 3 · Gold Champion',
+                  desc: 'Invite 6+ friends for official GRSEI Talent Ambassador status.',
+                },
+              ].map((tier) => (
+                <div
+                  key={tier.title}
+                  className="p-4 rounded-xl bg-white border border-slate-200 flex items-start gap-3"
+                >
+                  <Award className="w-5 h-5 text-[#D97706] mt-0.5 shrink-0" aria-hidden="true" />
+                  <div>
+                    <p className="font-serif text-sm font-semibold text-[#0A3161]">
+                      {tier.title}
+                    </p>
+                    <p className="text-xs text-slate-600 mt-0.5">{tier.desc}</p>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>

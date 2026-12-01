@@ -24,6 +24,7 @@ import {
   Newspaper,
   ImagePlus,
   Star,
+  Award,
 } from 'lucide-react';
 import {
   AUTHORIZED_ADMIN_EMAIL,
@@ -48,12 +49,20 @@ import type {
   PartnerReference,
   PaymentProviderConfig,
   StoryItem,
+  TalentCreator,
+  TalentPost,
   TeamMember,
 } from '../types';
 import { ResilientImage } from '../components/ResilientImage';
 import { SeoHead } from '../components/SeoHead';
 
-type AdminTab = 'media' | 'content' | 'stories_team' | 'submissions' | 'payments_export';
+type AdminTab =
+  | 'media'
+  | 'content'
+  | 'stories_team'
+  | 'submissions'
+  | 'talent'
+  | 'payments_export';
 
 const NEWS_CATEGORIES = [
   'Community Update',
@@ -111,6 +120,11 @@ export function AdminPage() {
     channel: 'smtp' | 'resend' | 'none';
     recipients: string[];
   } | null>(null);
+
+  // Talent Unbound Verification & Moderation
+  const [talentCreators, setTalentCreators] = useState<TalentCreator[]>([]);
+  const [talentPosts, setTalentPosts] = useState<TalentPost[]>([]);
+  const [talentLoading, setTalentLoading] = useState(false);
 
   // Add New Partner / Collaborator state
   const [newPartnerName, setNewPartnerName] = useState('');
@@ -234,12 +248,31 @@ export function AdminPage() {
     []
   );
 
+  const loadTalentAdmin = useCallback(async (accessToken: string) => {
+    setTalentLoading(true);
+    try {
+      const res = await fetch('/api/admin/talent', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setTalentCreators(Array.isArray(data.creators) ? data.creators : []);
+        setTalentPosts(Array.isArray(data.posts) ? data.posts : []);
+      }
+    } catch {
+      // Static fallback
+    } finally {
+      setTalentLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (session && isAuthorizedAdmin(session.user)) {
       void loadAdminMedia();
       void loadSubmissions(session.access_token);
+      void loadTalentAdmin(session.access_token);
     }
-  }, [session, loadAdminMedia, loadSubmissions]);
+  }, [session, loadAdminMedia, loadSubmissions, loadTalentAdmin]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1022,6 +1055,11 @@ export function AdminPage() {
               { id: 'content', label: 'Homepage & Programmes', icon: FileText },
               { id: 'stories_team', label: 'Blog & News, Team & Partners', icon: Newspaper },
               { id: 'submissions', label: `Submissions (${submissions.length})`, icon: Inbox },
+              {
+                id: 'talent',
+                label: `Talent Unbound (${talentCreators.filter((c) => c.status === 'pending').length} pending)`,
+                icon: Award,
+              },
               { id: 'payments_export', label: 'Payments & Export', icon: CreditCard },
             ].map((tab) => {
               const Icon = tab.icon;
@@ -2697,6 +2735,235 @@ export function AdminPage() {
                     <span>Deployment Guide</span>
                   </Link>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 6: TALENT UNBOUND CREATOR VERIFICATION & POSTS */}
+          {activeTab === 'talent' && (
+            <div className="space-y-8">
+              <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h2 className="font-serif text-2xl font-semibold text-[#0A3161]">
+                      Talent Unbound Creator Verification ({talentCreators.length})
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Review each creator&apos;s two social media links within 15 minutes – 4 hours and verify them so they can post photos and videos.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <Link
+                      to="/talent-unbound"
+                      className="px-3.5 py-2 text-xs font-semibold text-[#0072CE] border border-[#0072CE]/30 rounded-lg hover:bg-[#F6F9FC]"
+                    >
+                      Open Talent Unbound
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => void loadTalentAdmin(session.access_token)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border border-slate-300 rounded-lg hover:bg-slate-50"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Refresh</span>
+                    </button>
+                  </div>
+                </div>
+
+                {talentLoading ? (
+                  <p className="text-sm text-slate-500 py-6 text-center">
+                    Loading Talent Unbound applications...
+                  </p>
+                ) : talentCreators.length === 0 ? (
+                  <div className="py-10 text-center border border-dashed border-slate-300 rounded-xl text-sm text-slate-600">
+                    No Talent Unbound creator registrations yet.
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {talentCreators.map((creator) => (
+                      <div
+                        key={creator.id}
+                        className="p-5 border border-slate-200 rounded-xl bg-[#F6F9FC] space-y-3"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-4">
+                          <div className="space-y-1">
+                            <p className="text-xs font-medium text-slate-500">
+                              {creator.category} · {creator.authProvider.toUpperCase()} · {creator.level} ({creator.referralCount} invited)
+                            </p>
+                            <h3 className="font-serif text-lg font-semibold text-[#0A3161]">
+                              {creator.fullName}
+                              {creator.stageName ? ` (${creator.stageName})` : ''}
+                            </h3>
+                            <p className="text-xs text-slate-600">
+                              {creator.email} · Code: <span className="font-mono">{creator.referralCode}</span>
+                            </p>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className={`text-xs font-semibold px-2.5 py-1 rounded border ${
+                                creator.status === 'approved'
+                                  ? 'text-[#15803D] bg-emerald-50 border-emerald-200'
+                                  : creator.status === 'rejected'
+                                  ? 'text-red-700 bg-red-50 border-red-200'
+                                  : 'text-[#B45309] bg-amber-50 border-amber-200'
+                              }`}
+                            >
+                              {creator.status.toUpperCase()}
+                            </span>
+
+                            {creator.status !== 'approved' && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const res = await fetch(
+                                    `/api/admin/talent/creators/${encodeURIComponent(creator.id)}`,
+                                    {
+                                      method: 'PATCH',
+                                      headers: {
+                                        'Content-Type': 'application/json',
+                                        Authorization: `Bearer ${session.access_token}`,
+                                      },
+                                      body: JSON.stringify({ status: 'approved' }),
+                                    }
+                                  );
+                                  if (res.ok) {
+                                    showNotice(
+                                      'ok',
+                                      `${creator.fullName} is now verified and has been notified by email.`
+                                    );
+                                    void loadTalentAdmin(session.access_token);
+                                  }
+                                }}
+                                className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg"
+                              >
+                                Approve &amp; Verify
+                              </button>
+                            )}
+
+                            {creator.status !== 'rejected' && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const res = await fetch(
+                                    `/api/admin/talent/creators/${encodeURIComponent(creator.id)}`,
+                                    {
+                                      method: 'PATCH',
+                                      headers: {
+                                        'Content-Type': 'application/json',
+                                        Authorization: `Bearer ${session.access_token}`,
+                                      },
+                                      body: JSON.stringify({ status: 'rejected' }),
+                                    }
+                                  );
+                                  if (res.ok) {
+                                    showNotice('ok', `${creator.fullName} marked as rejected.`);
+                                    void loadTalentAdmin(session.access_token);
+                                  }
+                                }}
+                                className="px-3 py-1.5 text-xs font-medium text-red-700 border border-red-200 bg-white hover:bg-red-50 rounded-lg"
+                              >
+                                Reject
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-white p-3 rounded-lg border border-slate-200">
+                          <p className="truncate">
+                            <strong>Social 1:</strong>{' '}
+                            <a
+                              href={creator.socialLink1}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-[#0072CE] hover:underline"
+                            >
+                              {creator.socialLink1}
+                            </a>
+                          </p>
+                          <p className="truncate">
+                            <strong>Social 2:</strong>{' '}
+                            <a
+                              href={creator.socialLink2}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-[#0072CE] hover:underline"
+                            >
+                              {creator.socialLink2}
+                            </a>
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-4">
+                <h3 className="font-serif text-xl font-semibold text-[#0A3161]">
+                  Creator Photos &amp; Videos ({talentPosts.length})
+                </h3>
+                {talentPosts.length === 0 ? (
+                  <p className="text-xs text-slate-500">No creator posts published yet.</p>
+                ) : (
+                  <div className="divide-y divide-slate-200">
+                    {talentPosts.map((post) => (
+                      <div
+                        key={post.id}
+                        className="py-3 flex flex-wrap items-center justify-between gap-4"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-[#0A3161] truncate">
+                            {post.title}
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            By {post.creatorName} · {post.mediaType} ·{' '}
+                            {post.published ? 'Published' : 'Hidden'}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await fetch(
+                                `/api/admin/talent/posts/${encodeURIComponent(post.id)}`,
+                                {
+                                  method: 'PATCH',
+                                  headers: {
+                                    'Content-Type': 'application/json',
+                                    Authorization: `Bearer ${session.access_token}`,
+                                  },
+                                  body: JSON.stringify({ published: !post.published }),
+                                }
+                              );
+                              void loadTalentAdmin(session.access_token);
+                            }}
+                            className="px-3 py-1.5 text-xs font-medium border border-slate-300 rounded-lg hover:bg-slate-50"
+                          >
+                            {post.published ? 'Hide' : 'Publish'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await fetch(
+                                `/api/admin/talent/posts/${encodeURIComponent(post.id)}`,
+                                {
+                                  method: 'DELETE',
+                                  headers: { Authorization: `Bearer ${session.access_token}` },
+                                }
+                              );
+                              void loadTalentAdmin(session.access_token);
+                            }}
+                            className="p-2 text-red-600 border border-red-200 rounded-lg hover:bg-red-50"
+                            aria-label={`Delete ${post.title}`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           )}

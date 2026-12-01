@@ -12,6 +12,7 @@ import { AboutPage } from './pages/AboutPage';
 import { ProgrammesPage } from './pages/ProgrammesPage';
 import { ImpactPage } from './pages/ImpactPage';
 import { NewsPage } from './pages/NewsPage';
+import { TalentUnboundPage } from './pages/TalentUnboundPage';
 import { GalleryPage } from './pages/GalleryPage';
 import { PartnerPage } from './pages/PartnerPage';
 import { DonatePage } from './pages/DonatePage';
@@ -31,6 +32,7 @@ export default function App() {
             <Route path="/programmes" element={<ProgrammesPage />} />
             <Route path="/impact" element={<ImpactPage />} />
             <Route path="/news" element={<NewsPage />} />
+            <Route path="/talent-unbound" element={<TalentUnboundPage />} />
             <Route path="/gallery" element={<GalleryPage />} />
             <Route path="/partner" element={<PartnerPage />} />
             <Route path="/donate" element={<DonatePage />} />

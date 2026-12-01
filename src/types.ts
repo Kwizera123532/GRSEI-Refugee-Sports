@@ -105,3 +105,44 @@ export interface FormSubmission {
   emailDelivered?: boolean;
   emailChannel?: 'smtp' | 'resend' | 'none' | 'error';
 }
+
+export type TalentLevel =
+  | 'Starter'
+  | 'Level 1: Bronze'
+  | 'Level 2: Silver'
+  | 'Level 3: Gold';
+
+export interface TalentCreator {
+  id: string;
+  email: string;
+  fullName: string;
+  stageName?: string;
+  category: string;
+  bio?: string;
+  authProvider: 'google' | 'facebook' | 'email';
+  socialLink1: string;
+  socialLink2: string;
+  status: 'pending' | 'approved' | 'rejected';
+  submittedAt: string;
+  reviewedAt?: string;
+  referralCode: string;
+  referredByCode?: string;
+  referralCount: number;
+  level: TalentLevel;
+}
+
+export interface TalentPost {
+  id: string;
+  creatorId: string;
+  creatorName: string;
+  creatorCategory: string;
+  creatorLevel: TalentLevel;
+  title: string;
+  caption: string;
+  mediaType: 'photo' | 'video' | 'youtube';
+  mediaUrl: string;
+  youtubeUrl?: string;
+  published: boolean;
+  createdAt: string;
+}
+

@@ -99,6 +99,7 @@ export function Footer() {
               <li><Link to="/programmes" className="text-slate-200 hover:text-white transition-colors">Our Programmes</Link></li>
               <li><Link to="/impact" className="text-slate-200 hover:text-white transition-colors">Our Impact</Link></li>
               <li><Link to="/news" className="text-slate-200 hover:text-white transition-colors">News &amp; Blog</Link></li>
+              <li><Link to="/talent-unbound" className="text-slate-200 hover:text-white transition-colors">Talent Unbound</Link></li>
               <li><Link to="/gallery" className="text-slate-200 hover:text-white transition-colors">Media Gallery</Link></li>
             </ul>
           </div>
