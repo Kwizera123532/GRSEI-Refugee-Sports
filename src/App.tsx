@@ -1,0 +1,46 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React from 'react';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { CmsProvider } from './context/CmsContext';
+import { Layout } from './components/Layout';
+import { HomePage } from './pages/HomePage';
+import { AboutPage } from './pages/AboutPage';
+import { ProgrammesPage } from './pages/ProgrammesPage';
+import { ImpactPage } from './pages/ImpactPage';
+import { NewsPage } from './pages/NewsPage';
+import { GalleryPage } from './pages/GalleryPage';
+import { PartnerPage } from './pages/PartnerPage';
+import { DonatePage } from './pages/DonatePage';
+import { ContactPage } from './pages/ContactPage';
+import { AdminPage } from './pages/AdminPage';
+import { DeploymentPage } from './pages/DeploymentPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+
+export default function App() {
+  return (
+    <CmsProvider>
+      <BrowserRouter>
+        <Layout>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="/programmes" element={<ProgrammesPage />} />
+            <Route path="/impact" element={<ImpactPage />} />
+            <Route path="/news" element={<NewsPage />} />
+            <Route path="/gallery" element={<GalleryPage />} />
+            <Route path="/partner" element={<PartnerPage />} />
+            <Route path="/donate" element={<DonatePage />} />
+            <Route path="/contact" element={<ContactPage />} />
+            <Route path="/admin" element={<AdminPage />} />
+            <Route path="/deployment" element={<DeploymentPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Layout>
+      </BrowserRouter>
+    </CmsProvider>
+  );
+}

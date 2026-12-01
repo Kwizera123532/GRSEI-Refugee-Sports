@@ -1,0 +1,433 @@
+import React, { useState } from 'react';
+import { CheckCircle2, Handshake, ShieldAlert, Send, Mail } from 'lucide-react';
+import { useCms } from '../context/CmsContext';
+import { SeoHead } from '../components/SeoHead';
+import { ORGANIZATION_INFO } from '../data/defaults';
+import { isSafeHttpUrl } from '../lib/supabase';
+
+const PARTNER_TYPES = [
+  {
+    title: 'International NGOs',
+    description:
+      'Co-design child protection, youth sports, and community livelihoods initiatives in Giharo with grounded local coordination.',
+  },
+  {
+    title: 'Foundations & Philanthropy',
+    description:
+      'Support catalytic multi-year capacity, equipment grants, and community training programmes with clear financial reporting.',
+  },
+  {
+    title: 'UN Agencies',
+    description:
+      'Align grassroots youth inclusion, peacebuilding, and host-refugee cohesion activities with broader humanitarian frameworks.',
+  },
+  {
+    title: 'Sports Organizations',
+    description:
+      'Contribute coaching curricula, sports gear, referee training, or youth tournament exchanges.',
+  },
+  {
+    title: 'Educational Institutions',
+    description:
+      'Collaborate on youth literacy, digital curriculum resources, mentorship exchanges, and research evaluations.',
+  },
+  {
+    title: 'Corporate Sponsors & Individual Supporters',
+    description:
+      'Sponsor specific community workshops, digital kits, or women-led livelihood cohorts.',
+  },
+];
+
+export function PartnerPage() {
+  const { cms } = useCms();
+
+  const [formLoadedAt] = useState<number>(() => Date.now());
+  const [organization, setOrganization] = useState('');
+  const [organizationType, setOrganizationType] = useState('International NGO');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [scope, setScope] = useState('Programme Co-Implementation');
+  const [message, setMessage] = useState('');
+  const [honeypot, setHoneypot] = useState('');
+
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [submissionResult, setSubmissionResult] = useState<{
+    emailDelivered: boolean;
+    mailtoHref: string;
+  } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+
+    if (!organization.trim() || !name.trim() || !email.trim() || message.trim().length < 15) {
+      setErrorMsg('Please complete all required fields with a brief partnership message.');
+      return;
+    }
+
+    const cleanOrg = organization.trim();
+    const cleanName = name.trim();
+    const cleanEmail = email.trim();
+    const cleanMessage = message.trim();
+
+    const mailtoSubject = `[GRSEI Partnership] ${scope} — ${cleanOrg}`;
+    const mailtoBody = [
+      `Organization: ${cleanOrg} (${organizationType})`,
+      `Contact Person: ${cleanName}`,
+      `Reply Email: ${cleanEmail}`,
+      `Collaboration Area: ${scope}`,
+      ``,
+      cleanMessage,
+    ].join('\n');
+    const mailtoHref = `mailto:${ORGANIZATION_INFO.generalEmail}?cc=${encodeURIComponent(
+      ORGANIZATION_INFO.founderEmail
+    )}&subject=${encodeURIComponent(mailtoSubject)}&body=${encodeURIComponent(mailtoBody)}`;
+
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/partnership', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          organization: cleanOrg,
+          organizationType,
+          name: cleanName,
+          email: cleanEmail,
+          subject: scope,
+          message: cleanMessage,
+          website_url: honeypot,
+          formLoadedAt,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErrorMsg(data.error || 'Unable to submit partnership inquiry right now.');
+      } else {
+        setSubmissionResult({
+          emailDelivered: Boolean(data.emailDelivered),
+          mailtoHref,
+        });
+        setSubmitted(true);
+        setOrganization('');
+        setName('');
+        setEmail('');
+        setMessage('');
+      }
+    } catch {
+      setErrorMsg('Network error submitting your inquiry. Please email contact@grseirefugeesports.org directly.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <>
+      <SeoHead
+        title="Partner With Us – International NGOs, Foundations & Supporters | GRSEI"
+        description="Explore institutional partnerships with GRSEI in Burundi across sports development, youth education, digital skills, and community peacebuilding."
+      />
+
+      {/* Page Header */}
+      <section className="bg-gradient-to-br from-[#062044] via-[#0A3161] to-[#114686] text-white py-16 sm:py-24">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-3xl space-y-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
+              International Partnerships
+            </p>
+            <h1 className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight">
+              Partner With GRSEI
+            </h1>
+            <p className="text-base sm:text-lg text-slate-200 leading-relaxed">
+              We partner with mission-aligned institutions, sports networks, educators, and philanthropic supporters to expand dignified opportunities in Giharo, Burundi.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Partnership Categories */}
+      <section className="py-16 sm:py-24 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+          <div className="max-w-2xl space-y-2.5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#15803D]">
+              Collaboration Pathways
+            </p>
+            <h2 className="font-serif text-3xl font-semibold text-[#0A3161]">
+              Who We Collaborate With
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {PARTNER_TYPES.map((item) => (
+              <div
+                key={item.title}
+                className="border border-slate-200 rounded-xl p-6 bg-[#F6F9FC] space-y-2.5"
+              >
+                <Handshake className="w-5 h-5 text-[#D97706]" aria-hidden="true" />
+                <h3 className="font-serif text-xl font-semibold text-[#0A3161]">
+                  {item.title}
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  {item.description}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Partners, Collaborators & Sector Networks */}
+      <section className="py-16 sm:py-20 bg-[#F6F9FC] border-y border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+            <div className="max-w-2xl space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#D97706]">
+                Partners &amp; Collaboration
+              </p>
+              <h2 className="font-serif text-3xl font-semibold text-[#0A3161]">
+                Partners, Collaborators &amp; Sector Networks
+              </h2>
+            </div>
+            <div className="flex items-start gap-2 max-w-md text-xs text-slate-600 bg-white border border-slate-200 rounded-lg p-3.5">
+              <ShieldAlert className="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" aria-hidden="true" />
+              <span>
+                Confirmed partners and prospective sector alignment networks are displayed transparently below with their organizational background.
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {cms.partners.map((p) => {
+              const safeLogo =
+                p.logoUrl && (isSafeHttpUrl(p.logoUrl) || p.logoUrl.startsWith('/'))
+                  ? p.logoUrl
+                  : null;
+
+              return (
+                <div
+                  key={p.id}
+                  className="bg-white border border-slate-200 rounded-xl p-6 space-y-3"
+                >
+                  <div className="flex items-start gap-3.5">
+                    {safeLogo && (
+                      <div className="w-14 h-14 rounded-lg bg-[#F6F9FC] border border-slate-200 p-1.5 flex items-center justify-center shrink-0 overflow-hidden">
+                        <img
+                          src={safeLogo}
+                          alt={`${p.name} official logo`}
+                          className="w-full h-full object-contain"
+                          loading="lazy"
+                        />
+                      </div>
+                    )}
+                    <div className="space-y-1 min-w-0">
+                      <h3 className="font-serif text-lg font-semibold text-[#0A3161]">
+                        {p.name}
+                      </h3>
+                      <p className="text-xs font-medium text-[#0072CE]">{p.sector}</p>
+                    </div>
+                  </div>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line">
+                    {p.relationshipNote}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Partnership Inquiry Form */}
+      <section className="py-16 sm:py-24 bg-white">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="border border-slate-200 rounded-2xl p-6 sm:p-10 bg-white space-y-6">
+            <div className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#15803D]">
+                Start a Conversation
+              </p>
+              <h2 className="font-serif text-3xl font-semibold text-[#0A3161]">
+                Partnership Inquiry Form
+              </h2>
+              <p className="text-sm text-slate-600">
+                Share your organization&apos;s focus area and how you would like to collaborate with GRSEI in Burundi.
+              </p>
+            </div>
+
+            {submitted ? (
+              <div className="p-6 rounded-xl bg-emerald-50 border border-emerald-200 space-y-4">
+                <div className="flex items-center gap-2 text-[#15803D] font-semibold">
+                  <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
+                  <span>
+                    {submissionResult?.emailDelivered
+                      ? 'Partnership Inquiry Sent to GRSEI Email & Admin Inbox'
+                      : 'Partnership Inquiry Received'}
+                  </span>
+                </div>
+                <p className="text-sm text-slate-700 leading-relaxed">
+                  {submissionResult?.emailDelivered
+                    ? `Thank you for reaching out to GRSEI. Your partnership inquiry has been forwarded directly to ${ORGANIZATION_INFO.generalEmail} and ${ORGANIZATION_INFO.founderEmail} for Kwizera Sebastien and our coordination team.`
+                    : `Thank you for reaching out to GRSEI. Your inquiry is saved in the GRSEI administration inbox for Kwizera Sebastien and our coordination team.`}
+                </p>
+                <div className="flex flex-wrap items-center gap-4 pt-1">
+                  {!submissionResult?.emailDelivered && submissionResult?.mailtoHref && (
+                    <a
+                      href={submissionResult.mailtoHref}
+                      className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#0A3161] hover:bg-[#114686] rounded-lg transition-colors whitespace-nowrap"
+                    >
+                      <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Send Copy via Email App</span>
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSubmitted(false);
+                      setSubmissionResult(null);
+                    }}
+                    className="text-sm font-semibold text-[#0A3161] underline"
+                  >
+                    Submit another inquiry
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+                {/* Honeypot anti-spam trap */}
+                <div className="hidden" aria-hidden="true">
+                  <label htmlFor="partner-website-url">Website</label>
+                  <input
+                    id="partner-website-url"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={honeypot}
+                    onChange={(e) => setHoneypot(e.target.value)}
+                  />
+                </div>
+
+                {errorMsg && (
+                  <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800" role="alert">
+                    {errorMsg}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  <div className="space-y-1.5">
+                    <label htmlFor="partner-org" className="block text-sm font-medium text-slate-800">
+                      Organization / Group Name *
+                    </label>
+                    <input
+                      id="partner-org"
+                      type="text"
+                      required
+                      value={organization}
+                      onChange={(e) => setOrganization(e.target.value)}
+                      placeholder="e.g. Global Youth Sports Fund"
+                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0072CE]"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label htmlFor="partner-type" className="block text-sm font-medium text-slate-800">
+                      Organization Category *
+                    </label>
+                    <select
+                      id="partner-type"
+                      value={organizationType}
+                      onChange={(e) => setOrganizationType(e.target.value)}
+                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:border-[#0072CE]"
+                    >
+                      <option>International NGO</option>
+                      <option>Foundation</option>
+                      <option>UN Agency</option>
+                      <option>Sports Organization</option>
+                      <option>Educational Institution</option>
+                      <option>Corporate Sponsor</option>
+                      <option>Individual Supporter</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  <div className="space-y-1.5">
+                    <label htmlFor="partner-name" className="block text-sm font-medium text-slate-800">
+                      Contact Person *
+                    </label>
+                    <input
+                      id="partner-name"
+                      type="text"
+                      required
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Full name"
+                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0072CE]"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label htmlFor="partner-email" className="block text-sm font-medium text-slate-800">
+                      Work or Contact Email *
+                    </label>
+                    <input
+                      id="partner-email"
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="name@organization.org"
+                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0072CE]"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="partner-scope" className="block text-sm font-medium text-slate-800">
+                    Area of Collaboration
+                  </label>
+                  <select
+                    id="partner-scope"
+                    value={scope}
+                    onChange={(e) => setScope(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:border-[#0072CE]"
+                  >
+                    <option>Programme Co-Implementation</option>
+                    <option>Grant &amp; Institutional Funding</option>
+                    <option>Sports Equipment &amp; Coaching Support</option>
+                    <option>Digital Skills &amp; Educational Resources</option>
+                    <option>Women&apos;s Livelihoods Support</option>
+                    <option>General Partnership Discussion</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="partner-message" className="block text-sm font-medium text-slate-800">
+                    Partnership Proposal or Message *
+                  </label>
+                  <textarea
+                    id="partner-message"
+                    rows={5}
+                    required
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    placeholder="Briefly describe your goals, timeline, and how we can collaborate..."
+                    className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0072CE]"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-[#0A3161] hover:bg-[#114686] disabled:opacity-60 rounded-lg transition-colors"
+                >
+                  <Send className="w-4 h-4" aria-hidden="true" />
+                  <span>{submitting ? 'Submitting Inquiry...' : 'Submit Partnership Inquiry'}</span>
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}

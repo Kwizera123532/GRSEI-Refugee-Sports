@@ -1,0 +1,148 @@
+import { createClient, User } from '@supabase/supabase-js';
+import type { GrseiMedia } from '../types';
+
+export const SUPABASE_URL =
+  import.meta.env.VITE_SUPABASE_URL || 'https://sppegdlvstfbhovhparh.supabase.co';
+
+export const SUPABASE_PUBLISHABLE_KEY =
+  import.meta.env.VITE_SUPABASE_ANON_KEY ||
+  'sb_publishable_CNny01IpoucG7K_U2tGKpg_iLV75s4h';
+
+export const AUTHORIZED_ADMIN_EMAIL = (
+  import.meta.env.VITE_ADMIN_EMAIL || 'sebastien@grseirefugeesports.org'
+).toLowerCase();
+
+export const STORAGE_BUCKET = 'grsei-media';
+export const MEDIA_TABLE = 'grsei_media';
+
+export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+  },
+});
+
+export function isAuthorizedAdmin(user: User | null | undefined): boolean {
+  if (!user || !user.email) return false;
+  return user.email.toLowerCase() === AUTHORIZED_ADMIN_EMAIL;
+}
+
+export function isSafeHttpUrl(url: string | null | undefined): boolean {
+  if (!url) return false;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+export function extractYouTubeId(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  const patterns = [
+    /(?:youtu\.be\/)([a-zA-Z0-9_-]{11})/,
+    /(?:youtube\.com\/watch\?.*v=)([a-zA-Z0-9_-]{11})/,
+    /(?:youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/,
+    /(?:youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/,
+    /(?:youtube\.com\/live\/)([a-zA-Z0-9_-]{11})/,
+  ];
+  for (const pattern of patterns) {
+    const match = trimmed.match(pattern);
+    if (match && match[1]) return match[1];
+  }
+  return null;
+}
+
+export function getYouTubeEmbedUrl(url: string | null | undefined): string | null {
+  const id = extractYouTubeId(url);
+  if (!id) return null;
+  return `https://www.youtube-nocookie.com/embed/${id}?rel=0`;
+}
+
+export function getYouTubeThumbnailUrl(url: string | null | undefined): string | null {
+  const id = extractYouTubeId(url);
+  if (!id) return null;
+  return `https://img.youtube.com/vi/${id}/hqdefault.jpg`;
+}
+
+export function getMediaPublicUrl(filePath: string | null | undefined): string | null {
+  if (!filePath) return null;
+  if (filePath.startsWith('http://') || filePath.startsWith('https://')) {
+    return isSafeHttpUrl(filePath) ? filePath : null;
+  }
+  const cleanPath = filePath.replace(/^\/+/, '');
+  const { data } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(cleanPath);
+  return data?.publicUrl || null;
+}
+
+export function normalizeMediaType(item: Pick<GrseiMedia, 'media_type' | 'youtube_url' | 'file_path'>): 'photo' | 'video' | 'youtube' {
+  const raw = (item.media_type || '').toLowerCase().trim();
+  if (raw === 'youtube' || (item.youtube_url && extractYouTubeId(item.youtube_url))) {
+    return 'youtube';
+  }
+  if (raw === 'video' || (item.file_path && /\.(mp4|webm|mov|m4v)(\?|$)/i.test(item.file_path))) {
+    return 'video';
+  }
+  return 'photo';
+}
+
+export async function fetchPublishedMedia(): Promise<{ data: GrseiMedia[]; error: string | null }> {
+  try {
+    const { data, error } = await supabase
+      .from(MEDIA_TABLE)
+      .select('id, title, description, media_type, file_path, youtube_url, category, published, created_at')
+      .eq('published', true)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      return { data: [], error: error.message };
+    }
+    return { data: (data as GrseiMedia[]) || [], error: null };
+  } catch (err) {
+    return {
+      data: [],
+      error: err instanceof Error ? err.message : 'Unable to connect to media archive.',
+    };
+  }
+}
+
+export async function fetchAllAdminMedia(): Promise<{ data: GrseiMedia[]; error: string | null }> {
+  try {
+    const { data, error } = await supabase
+      .from(MEDIA_TABLE)
+      .select('id, title, description, media_type, file_path, youtube_url, category, published, created_at')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      return { data: [], error: error.message };
+    }
+    return { data: (data as GrseiMedia[]) || [], error: null };
+  } catch (err) {
+    return {
+      data: [],
+      error: err instanceof Error ? err.message : 'Failed to load media records.',
+    };
+  }
+}
+
+export async function uploadFileToStorage(file: File, categoryFolder: string): Promise<{ filePath: string | null; error: string | null }> {
+  const safeFolder = categoryFolder
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '') || 'general';
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const objectPath = `${safeFolder}/${Date.now()}-${safeName}`;
+
+  const { error } = await supabase.storage.from(STORAGE_BUCKET).upload(objectPath, file, {
+    cacheControl: '3600',
+    upsert: false,
+    contentType: file.type || undefined,
+  });
+
+  if (error) {
+    return { filePath: null, error: error.message };
+  }
+  return { filePath: objectPath, error: null };
+}

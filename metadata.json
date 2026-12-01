@@ -1,0 +1,6 @@
+{
+  "name": "GRSEI – Giharo Refugee Sports & Entertainment Initiative",
+  "description": "Empowering refugee and vulnerable children, youth, women, and families in Burundi through sports, education, creative arts, digital skills, and peacebuilding.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

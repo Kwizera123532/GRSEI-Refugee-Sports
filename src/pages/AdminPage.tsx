@@ -1,0 +1,2811 @@
+import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { Link } from 'react-router-dom';
+import type { Session } from '@supabase/supabase-js';
+import {
+  LogOut,
+  Upload,
+  Youtube,
+  Trash2,
+  Eye,
+  EyeOff,
+  Edit3,
+  Plus,
+  Inbox,
+  FileText,
+  CreditCard,
+  Download,
+  CheckCircle2,
+  RefreshCw,
+  Save,
+  X,
+  Mail,
+  Handshake,
+  Send,
+  Newspaper,
+  ImagePlus,
+  Star,
+} from 'lucide-react';
+import {
+  AUTHORIZED_ADMIN_EMAIL,
+  extractYouTubeId,
+  fetchAllAdminMedia,
+  getMediaPublicUrl,
+  getYouTubeThumbnailUrl,
+  isAuthorizedAdmin,
+  isSafeHttpUrl,
+  MEDIA_TABLE,
+  normalizeMediaType,
+  STORAGE_BUCKET,
+  supabase,
+  uploadFileToStorage,
+} from '../lib/supabase';
+import { ORGANIZATION_INFO, PROGRAMME_CATEGORIES } from '../data/defaults';
+import { useCms } from '../context/CmsContext';
+import type {
+  CmsState,
+  FormSubmission,
+  GrseiMedia,
+  PartnerReference,
+  PaymentProviderConfig,
+  StoryItem,
+  TeamMember,
+} from '../types';
+import { ResilientImage } from '../components/ResilientImage';
+import { SeoHead } from '../components/SeoHead';
+
+type AdminTab = 'media' | 'content' | 'stories_team' | 'submissions' | 'payments_export';
+
+const NEWS_CATEGORIES = [
+  'Community Update',
+  'Sports & Tournaments',
+  'Creative Arts & Culture',
+  'Digital Skills & Youth',
+  'Women & Livelihoods',
+  'Peacebuilding & Events',
+  'Partnership Announcement',
+];
+
+export function AdminPage() {
+  const { cms, refreshMedia, refreshCms, updateCmsLocal } = useCms();
+
+  const [session, setSession] = useState<Session | null>(null);
+  const [authChecking, setAuthChecking] = useState(true);
+  const [loginEmail, setLoginEmail] = useState(AUTHORIZED_ADMIN_EMAIL);
+  const [loginPassword, setLoginPassword] = useState('');
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authInfo, setAuthInfo] = useState<string | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
+  const [sendingReset, setSendingReset] = useState(false);
+  const [isRecoveryMode, setIsRecoveryMode] = useState(false);
+  const [newAdminPassword, setNewAdminPassword] = useState('');
+  const [updatingPassword, setUpdatingPassword] = useState(false);
+
+  const [activeTab, setActiveTab] = useState<AdminTab>('media');
+  const [statusNotice, setStatusNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  // Media manager state
+  const [adminMedia, setAdminMedia] = useState<GrseiMedia[]>([]);
+  const [mediaLoading, setMediaLoading] = useState(false);
+  const [mediaMode, setMediaMode] = useState<'upload' | 'youtube'>('upload');
+  const [newTitle, setNewTitle] = useState('');
+  const [newDesc, setNewDesc] = useState('');
+  const [newCategory, setNewCategory] = useState<string>(PROGRAMME_CATEGORIES[0]);
+  const [newPublished, setNewPublished] = useState(true);
+  const [newFile, setNewFile] = useState<File | null>(null);
+  const [newYoutubeUrl, setNewYoutubeUrl] = useState('');
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+
+  // Editing existing media item
+  const [editingMedia, setEditingMedia] = useState<GrseiMedia | null>(null);
+  const [savingMediaEdit, setSavingMediaEdit] = useState(false);
+
+  // Editable CMS draft
+  const [cmsDraft, setCmsDraft] = useState<CmsState>(cms);
+  const [savingCms, setSavingCms] = useState(false);
+
+  // Submissions inbox
+  const [submissions, setSubmissions] = useState<FormSubmission[]>([]);
+  const [submissionsLoading, setSubmissionsLoading] = useState(false);
+  const [emailRelayStatus, setEmailRelayStatus] = useState<{
+    configured: boolean;
+    channel: 'smtp' | 'resend' | 'none';
+    recipients: string[];
+  } | null>(null);
+
+  // Add New Partner / Collaborator state
+  const [newPartnerName, setNewPartnerName] = useState('');
+  const [newPartnerSector, setNewPartnerSector] = useState('Official Partner & Collaborator');
+  const [newPartnerHistory, setNewPartnerHistory] = useState('');
+  const [newPartnerLogoFile, setNewPartnerLogoFile] = useState<File | null>(null);
+  const [savingPartner, setSavingPartner] = useState(false);
+  const [uploadingPartnerId, setUploadingPartnerId] = useState<string | null>(null);
+  const newPartnerLogoInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Submissions filter & newsletter broadcast state
+  const [submissionFilter, setSubmissionFilter] = useState<'all' | 'inquiries' | 'newsletter'>('all');
+  const [broadcastSubject, setBroadcastSubject] = useState('');
+  const [broadcastMessage, setBroadcastMessage] = useState('');
+  const [sendingBroadcast, setSendingBroadcast] = useState(false);
+
+  // Blog & Latest News quick-publisher state
+  const [newPostTitle, setNewPostTitle] = useState('');
+  const [newPostCategory, setNewPostCategory] = useState('Community Update');
+  const [newPostDate, setNewPostDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [newPostAuthor, setNewPostAuthor] = useState('GRSEI Editorial Team');
+  const [newPostSummary, setNewPostSummary] = useState('');
+  const [newPostContent, setNewPostContent] = useState('');
+  const [newPostImageFile, setNewPostImageFile] = useState<File | null>(null);
+  const [newPostPublished, setNewPostPublished] = useState(true);
+  const [savingPost, setSavingPost] = useState(false);
+  const [uploadingStoryId, setUploadingStoryId] = useState<string | null>(null);
+  const newPostImageInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Add new Donate Option state
+  const [newPayName, setNewPayName] = useState('');
+  const [newPayUrl, setNewPayUrl] = useState('');
+  const [newPayDescription, setNewPayDescription] = useState('');
+  const [newPayInstructions, setNewPayInstructions] = useState('');
+  const [newPayStatus, setNewPayStatus] = useState<'active' | 'configurable'>('active');
+  const [newPayPrimary, setNewPayPrimary] = useState(false);
+
+  useEffect(() => {
+    setCmsDraft(cms);
+  }, [cms]);
+
+  const showNotice = useCallback((type: 'ok' | 'err', text: string) => {
+    setStatusNotice({ type, text });
+  }, []);
+
+  // Auth listener
+  useEffect(() => {
+    let mounted = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      if (data.session && !isAuthorizedAdmin(data.session.user)) {
+        void supabase.auth.signOut();
+        setSession(null);
+        setAuthError(
+          `Access restricted to authorized administrator (${AUTHORIZED_ADMIN_EMAIL}).`
+        );
+      } else {
+        setSession(data.session);
+      }
+      setAuthChecking(false);
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsRecoveryMode(true);
+      }
+      if (nextSession && !isAuthorizedAdmin(nextSession.user)) {
+        void supabase.auth.signOut();
+        setSession(null);
+        setAuthError(
+          `Access restricted to authorized administrator (${AUTHORIZED_ADMIN_EMAIL}).`
+        );
+      } else {
+        setSession(nextSession);
+      }
+    });
+
+    return () => {
+      mounted = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  const loadAdminMedia = useCallback(async () => {
+    setMediaLoading(true);
+    const { data, error } = await fetchAllAdminMedia();
+    if (error) {
+      showNotice('err', `Could not load media from Supabase: ${error}`);
+    } else {
+      setAdminMedia(data);
+    }
+    setMediaLoading(false);
+  }, [showNotice]);
+
+  const loadSubmissions = useCallback(
+    async (accessToken: string) => {
+      setSubmissionsLoading(true);
+      try {
+        const [subRes, relayRes] = await Promise.all([
+          fetch('/api/admin/submissions', {
+            headers: { Authorization: `Bearer ${accessToken}` },
+          }),
+          fetch('/api/admin/email-status', {
+            headers: { Authorization: `Bearer ${accessToken}` },
+          }),
+        ]);
+        if (subRes.ok) {
+          const data = await subRes.json();
+          setSubmissions(Array.isArray(data.submissions) ? data.submissions : []);
+        }
+        if (relayRes.ok) {
+          const relayData = await relayRes.json();
+          setEmailRelayStatus(relayData);
+        }
+      } catch {
+        // Ignore when running purely static
+      } finally {
+        setSubmissionsLoading(false);
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (session && isAuthorizedAdmin(session.user)) {
+      void loadAdminMedia();
+      void loadSubmissions(session.access_token);
+    }
+  }, [session, loadAdminMedia, loadSubmissions]);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    setAuthInfo(null);
+
+    if (loginEmail.trim().toLowerCase() !== AUTHORIZED_ADMIN_EMAIL) {
+      setAuthError(`Only ${AUTHORIZED_ADMIN_EMAIL} is authorized to access this dashboard.`);
+      return;
+    }
+
+    setSigningIn(true);
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: loginEmail.trim(),
+      password: loginPassword,
+    });
+
+    if (error) {
+      setAuthError(error.message);
+    } else if (!isAuthorizedAdmin(data.user)) {
+      await supabase.auth.signOut();
+      setAuthError('Unauthorized account.');
+    } else {
+      setLoginPassword('');
+    }
+    setSigningIn(false);
+  };
+
+  const handleSendResetEmail = async () => {
+    setAuthError(null);
+    setAuthInfo(null);
+
+    if (loginEmail.trim().toLowerCase() !== AUTHORIZED_ADMIN_EMAIL) {
+      setAuthError(`Password reset is restricted to ${AUTHORIZED_ADMIN_EMAIL}.`);
+      return;
+    }
+
+    setSendingReset(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(loginEmail.trim(), {
+      redirectTo: `${window.location.origin}/admin`,
+    });
+    setSendingReset(false);
+
+    if (error) {
+      setAuthError(error.message);
+    } else {
+      setAuthInfo(
+        `Password reset email sent to ${loginEmail.trim()}. Check your inbox (and spam folder) and open the link to set a new password.`
+      );
+    }
+  };
+
+  const handleCompletePasswordReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    if (newAdminPassword.length < 8) {
+      setAuthError('Please choose a strong password of at least 8 characters.');
+      return;
+    }
+
+    setUpdatingPassword(true);
+    const { error } = await supabase.auth.updateUser({ password: newAdminPassword });
+    setUpdatingPassword(false);
+
+    if (error) {
+      setAuthError(error.message);
+    } else {
+      setNewAdminPassword('');
+      setIsRecoveryMode(false);
+      showNotice('ok', 'Administrator password updated successfully.');
+    }
+  };
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    setSession(null);
+    setIsRecoveryMode(false);
+    setAdminMedia([]);
+  };
+
+  // Create new photo/video upload or YouTube entry
+  const handleCreateMedia = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatusNotice(null);
+
+    if (!newTitle.trim()) {
+      showNotice('err', 'Please provide a title for this media entry.');
+      return;
+    }
+
+    setUploadingMedia(true);
+    try {
+      if (mediaMode === 'youtube') {
+        const ytId = extractYouTubeId(newYoutubeUrl);
+        if (!ytId) {
+          showNotice('err', 'Please enter a valid YouTube video URL (e.g. https://youtu.be/...).');
+          setUploadingMedia(false);
+          return;
+        }
+
+        const { error } = await supabase.from(MEDIA_TABLE).insert({
+          title: newTitle.trim(),
+          description: newDesc.trim() || null,
+          media_type: 'youtube',
+          file_path: null,
+          youtube_url: newYoutubeUrl.trim(),
+          category: newCategory,
+          published: newPublished,
+        });
+
+        if (error) {
+          showNotice('err', `Supabase insert failed: ${error.message}`);
+        } else {
+          showNotice('ok', 'YouTube video added to grsei_media successfully.');
+          setNewTitle('');
+          setNewDesc('');
+          setNewYoutubeUrl('');
+          await loadAdminMedia();
+          await refreshMedia();
+        }
+      } else {
+        if (!newFile) {
+          showNotice('err', 'Please select a photo or video file to upload.');
+          setUploadingMedia(false);
+          return;
+        }
+
+        const isVideo = newFile.type.startsWith('video/');
+        const { filePath, error: uploadErr } = await uploadFileToStorage(newFile, newCategory);
+        if (uploadErr || !filePath) {
+          showNotice('err', `Storage upload failed: ${uploadErr || 'Unknown error'}`);
+          setUploadingMedia(false);
+          return;
+        }
+
+        const candidateTypes = isVideo ? ['video'] : ['image', 'photo'];
+        let insertErrorMsg: string | null = null;
+
+        for (const mediaTypeCandidate of candidateTypes) {
+          const { error: insertErr } = await supabase.from(MEDIA_TABLE).insert({
+            title: newTitle.trim(),
+            description: newDesc.trim() || null,
+            media_type: mediaTypeCandidate,
+            file_path: filePath,
+            youtube_url: null,
+            category: newCategory,
+            published: newPublished,
+          });
+
+          if (!insertErr) {
+            insertErrorMsg = null;
+            break;
+          }
+
+          insertErrorMsg = insertErr.message;
+          if (!insertErr.message.includes('grsei_media_media_type_check')) {
+            break;
+          }
+        }
+
+        if (insertErrorMsg) {
+          await supabase.storage.from(STORAGE_BUCKET).remove([filePath]);
+          showNotice('err', `Database insert failed: ${insertErrorMsg}`);
+        } else {
+          showNotice('ok', 'Media uploaded and saved to grsei_media successfully.');
+          setNewTitle('');
+          setNewDesc('');
+          setNewFile(null);
+          await loadAdminMedia();
+          await refreshMedia();
+        }
+      }
+    } finally {
+      setUploadingMedia(false);
+    }
+  };
+
+  const handleTogglePublish = async (item: GrseiMedia) => {
+    const { error } = await supabase
+      .from(MEDIA_TABLE)
+      .update({ published: !item.published })
+      .eq('id', item.id);
+
+    if (error) {
+      showNotice('err', `Failed to update publish status: ${error.message}`);
+    } else {
+      showNotice(
+        'ok',
+        `"${item.title}" is now ${!item.published ? 'Published' : 'Unpublished'}.`
+      );
+      await loadAdminMedia();
+      await refreshMedia();
+    }
+  };
+
+  const handleSaveMediaEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingMedia) return;
+    setSavingMediaEdit(true);
+
+    const { error } = await supabase
+      .from(MEDIA_TABLE)
+      .update({
+        title: editingMedia.title.trim(),
+        description: editingMedia.description?.trim() || null,
+        category: editingMedia.category,
+        youtube_url: editingMedia.youtube_url?.trim() || null,
+        published: editingMedia.published,
+      })
+      .eq('id', editingMedia.id);
+
+    setSavingMediaEdit(false);
+    if (error) {
+      showNotice('err', `Failed to save changes: ${error.message}`);
+    } else {
+      showNotice('ok', 'Media record updated.');
+      setEditingMedia(null);
+      await loadAdminMedia();
+      await refreshMedia();
+    }
+  };
+
+  const handleDeleteMedia = async (item: GrseiMedia) => {
+    if (!window.confirm(`Delete "${item.title}" permanently?`)) return;
+
+    if (item.file_path && !item.file_path.startsWith('http')) {
+      await supabase.storage.from(STORAGE_BUCKET).remove([item.file_path]);
+    }
+
+    const { error } = await supabase.from(MEDIA_TABLE).delete().eq('id', item.id);
+    if (error) {
+      showNotice('err', `Failed to delete record: ${error.message}`);
+    } else {
+      showNotice('ok', 'Media deleted.');
+      await loadAdminMedia();
+      await refreshMedia();
+    }
+  };
+
+  // Save CMS changes (Homepage, Programmes, Stories, Team, Payment Config)
+  const saveCmsToServer = async (nextState: CmsState) => {
+    if (!session) return;
+    setSavingCms(true);
+    try {
+      const res = await fetch('/api/admin/cms', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify(nextState),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showNotice('err', data.error || 'Failed to save website content.');
+      } else {
+        updateCmsLocal(nextState);
+        await refreshCms();
+        showNotice('ok', 'Website content saved and published.');
+      }
+    } catch {
+      showNotice('err', 'Network error saving website content.');
+    } finally {
+      setSavingCms(false);
+    }
+  };
+
+  const handleAddPartner = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!session) return;
+
+    const cleanName = newPartnerName.trim();
+    const cleanHistory = newPartnerHistory.trim();
+    const cleanSector = newPartnerSector.trim() || 'Partner & Collaborator';
+
+    if (!cleanName || !cleanHistory) {
+      showNotice('err', 'Please enter both the organization name and its history/background.');
+      return;
+    }
+
+    setSavingPartner(true);
+    try {
+      let logoUrl: string | undefined;
+      if (newPartnerLogoFile) {
+        if (!newPartnerLogoFile.type.startsWith('image/')) {
+          showNotice('err', 'Please select an image file (PNG, JPG, WebP, or SVG) for the logo.');
+          setSavingPartner(false);
+          return;
+        }
+        const { filePath, error } = await uploadFileToStorage(newPartnerLogoFile, 'partners');
+        if (error || !filePath) {
+          showNotice('err', `Logo upload failed: ${error || 'Storage error'}`);
+          setSavingPartner(false);
+          return;
+        }
+        logoUrl = getMediaPublicUrl(filePath) || undefined;
+      }
+
+      const nextPartner: PartnerReference = {
+        id: `partner-${Date.now()}`,
+        name: cleanName,
+        sector: cleanSector,
+        relationshipNote: cleanHistory,
+        logoUrl,
+      };
+
+      const nextCms: CmsState = {
+        ...cmsDraft,
+        partners: [nextPartner, ...cmsDraft.partners],
+      };
+
+      setCmsDraft(nextCms);
+      await saveCmsToServer(nextCms);
+      setNewPartnerName('');
+      setNewPartnerSector('Official Partner & Collaborator');
+      setNewPartnerHistory('');
+      setNewPartnerLogoFile(null);
+      if (newPartnerLogoInputRef.current) {
+        newPartnerLogoInputRef.current.value = '';
+      }
+    } finally {
+      setSavingPartner(false);
+    }
+  };
+
+  const handlePartnerLogoReplace = async (partnerId: string, file: File) => {
+    if (!file.type.startsWith('image/')) {
+      showNotice('err', 'Please select a valid image file for the partner logo.');
+      return;
+    }
+
+    setUploadingPartnerId(partnerId);
+    try {
+      const { filePath, error } = await uploadFileToStorage(file, 'partners');
+      if (error || !filePath) {
+        showNotice('err', `Logo upload failed: ${error || 'Storage error'}`);
+        return;
+      }
+      const publicUrl = getMediaPublicUrl(filePath);
+      if (!publicUrl) {
+        showNotice('err', 'Could not resolve public URL for uploaded logo.');
+        return;
+      }
+
+      const nextPartners = cmsDraft.partners.map((p) =>
+        p.id === partnerId ? { ...p, logoUrl: publicUrl } : p
+      );
+      const nextCms: CmsState = { ...cmsDraft, partners: nextPartners };
+      setCmsDraft(nextCms);
+      await saveCmsToServer(nextCms);
+    } finally {
+      setUploadingPartnerId(null);
+    }
+  };
+
+  const handleAddBlogPost = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!session) return;
+
+    const cleanTitle = newPostTitle.trim();
+    const cleanSummary = newPostSummary.trim();
+    const cleanContent = newPostContent.trim();
+
+    if (!cleanTitle || !cleanSummary || !cleanContent) {
+      showNotice('err', 'Please fill in the article title, short summary, and full content.');
+      return;
+    }
+
+    setSavingPost(true);
+    try {
+      let coverUrl: string | undefined;
+      if (newPostImageFile) {
+        if (!newPostImageFile.type.startsWith('image/')) {
+          showNotice('err', 'Please select a valid image file (PNG, JPG, WebP) for the cover photo.');
+          setSavingPost(false);
+          return;
+        }
+        const { filePath, error } = await uploadFileToStorage(newPostImageFile, 'news');
+        if (error || !filePath) {
+          showNotice('err', `Cover image upload failed: ${error || 'Storage error'}`);
+          setSavingPost(false);
+          return;
+        }
+        coverUrl = getMediaPublicUrl(filePath) || undefined;
+      }
+
+      const newPost: StoryItem = {
+        id: `post-${Date.now()}`,
+        title: cleanTitle,
+        category: newPostCategory.trim() || 'Community Update',
+        date: newPostDate.trim() || new Date().toISOString().slice(0, 10),
+        author: newPostAuthor.trim() || 'GRSEI Editorial Team',
+        summary: cleanSummary,
+        content: cleanContent,
+        image: coverUrl,
+        published: newPostPublished,
+      };
+
+      const nextCms: CmsState = {
+        ...cmsDraft,
+        stories: [newPost, ...cmsDraft.stories],
+      };
+
+      setCmsDraft(nextCms);
+      await saveCmsToServer(nextCms);
+      setNewPostTitle('');
+      setNewPostSummary('');
+      setNewPostContent('');
+      setNewPostImageFile(null);
+      setNewPostPublished(true);
+      if (newPostImageInputRef.current) {
+        newPostImageInputRef.current.value = '';
+      }
+    } finally {
+      setSavingPost(false);
+    }
+  };
+
+  const handleStoryImageReplace = async (storyId: string, file: File) => {
+    if (!file.type.startsWith('image/')) {
+      showNotice('err', 'Please select a valid image file for the article cover.');
+      return;
+    }
+
+    setUploadingStoryId(storyId);
+    try {
+      const { filePath, error } = await uploadFileToStorage(file, 'news');
+      if (error || !filePath) {
+        showNotice('err', `Cover upload failed: ${error || 'Storage error'}`);
+        return;
+      }
+      const publicUrl = getMediaPublicUrl(filePath);
+      if (!publicUrl) {
+        showNotice('err', 'Could not resolve public URL for uploaded cover image.');
+        return;
+      }
+
+      const nextStories = cmsDraft.stories.map((s) =>
+        s.id === storyId ? { ...s, image: publicUrl } : s
+      );
+      const nextCms: CmsState = { ...cmsDraft, stories: nextStories };
+      setCmsDraft(nextCms);
+      await saveCmsToServer(nextCms);
+    } finally {
+      setUploadingStoryId(null);
+    }
+  };
+
+  const handleAddPaymentProvider = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!session) return;
+
+    const cleanName = newPayName.trim();
+    const cleanUrl = newPayUrl.trim();
+    const cleanDesc = newPayDescription.trim();
+    const cleanInstructions = newPayInstructions.trim();
+
+    if (!cleanName || !cleanDesc) {
+      showNotice('err', 'Please enter a name and description for this donation channel.');
+      return;
+    }
+
+    if (cleanUrl && !isSafeHttpUrl(cleanUrl)) {
+      showNotice('err', 'Hosted checkout URL must start with https:// or http://.');
+      return;
+    }
+
+    const newProvider: PaymentProviderConfig = {
+      id: `donate-${Date.now()}`,
+      name: cleanName,
+      status: newPayStatus,
+      description: cleanDesc,
+      hostedCheckoutUrl: cleanUrl,
+      instructions: cleanInstructions || undefined,
+      isPrimary: newPayPrimary,
+    };
+
+    const existingList = newPayPrimary
+      ? cmsDraft.paymentProviders.map((p) => ({ ...p, isPrimary: false }))
+      : cmsDraft.paymentProviders;
+
+    const nextCms: CmsState = {
+      ...cmsDraft,
+      paymentProviders: [...existingList, newProvider],
+    };
+
+    setCmsDraft(nextCms);
+    await saveCmsToServer(nextCms);
+    setNewPayName('');
+    setNewPayUrl('');
+    setNewPayDescription('');
+    setNewPayInstructions('');
+    setNewPayStatus('active');
+    setNewPayPrimary(false);
+  };
+
+  const handleMarkSubmissionReviewed = async (sub: FormSubmission) => {
+    if (!session) return;
+    const res = await fetch(`/api/admin/submissions/${encodeURIComponent(sub.id)}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${session.access_token}`,
+      },
+      body: JSON.stringify({ reviewed: !sub.reviewed }),
+    });
+    if (res.ok) {
+      await loadSubmissions(session.access_token);
+    }
+  };
+
+  const handleDeleteSubmission = async (sub: FormSubmission) => {
+    if (!session) return;
+    const res = await fetch(`/api/admin/submissions/${encodeURIComponent(sub.id)}`, {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${session.access_token}`,
+      },
+    });
+    if (res.ok) {
+      await loadSubmissions(session.access_token);
+      showNotice('ok', 'Submission deleted.');
+    }
+  };
+
+  const handleSendNewsletterBroadcast = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!session) return;
+    if (!broadcastSubject.trim() || broadcastMessage.trim().length < 10) {
+      showNotice('err', 'Please provide both a newsletter subject and message (min. 10 characters).');
+      return;
+    }
+
+    setSendingBroadcast(true);
+    try {
+      const res = await fetch('/api/admin/newsletter/send', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          subject: broadcastSubject.trim(),
+          message: broadcastMessage.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showNotice('err', data.error || 'Failed to send newsletter update.');
+      } else {
+        showNotice(
+          'ok',
+          `Newsletter update sent successfully to ${data.sentCount || 0} subscriber(s).`
+        );
+        setBroadcastSubject('');
+        setBroadcastMessage('');
+      }
+    } catch {
+      showNotice('err', 'Network error sending newsletter update.');
+    } finally {
+      setSendingBroadcast(false);
+    }
+  };
+
+  if (authChecking) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center bg-[#F6F9FC]">
+        <p className="text-sm text-slate-600">Verifying administrator session...</p>
+      </div>
+    );
+  }
+
+  // Password Recovery View (after clicking reset link in email)
+  if (session && isRecoveryMode && isAuthorizedAdmin(session.user)) {
+    return (
+      <>
+        <SeoHead
+          title="Set New Administrator Password | GRSEI"
+          description="Set a new password for your GRSEI administrator account."
+        />
+        <section className="min-h-[75vh] flex items-center justify-center bg-[#F6F9FC] py-16 px-4">
+          <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-8 space-y-6 shadow-sm">
+            <div className="space-y-2 text-center">
+              <img
+                src={ORGANIZATION_INFO.logoUrl}
+                alt="GRSEI Official Logo"
+                className="w-16 h-16 object-contain mx-auto"
+              />
+              <h1 className="font-serif text-2xl font-semibold text-[#0A3161]">
+                Set New Password
+              </h1>
+              <p className="text-sm text-slate-600">
+                Enter a new password for {session.user.email}.
+              </p>
+            </div>
+
+            {authError && (
+              <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800" role="alert">
+                {authError}
+              </div>
+            )}
+
+            <form onSubmit={handleCompletePasswordReset} className="space-y-4">
+              <div className="space-y-1.5">
+                <label htmlFor="new-admin-password" className="block text-sm font-medium text-slate-800">
+                  New Password (min. 8 characters)
+                </label>
+                <input
+                  id="new-admin-password"
+                  type="password"
+                  required
+                  minLength={8}
+                  value={newAdminPassword}
+                  onChange={(e) => setNewAdminPassword(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0072CE]"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={updatingPassword}
+                className="w-full py-3 px-4 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 rounded-lg transition-colors"
+              >
+                {updatingPassword ? 'Saving Password...' : 'Save New Password'}
+              </button>
+            </form>
+          </div>
+        </section>
+      </>
+    );
+  }
+
+  // Unauthenticated Login View
+  if (!session || !isAuthorizedAdmin(session.user)) {
+    return (
+      <>
+        <SeoHead
+          title="Administrator Sign In | GRSEI"
+          description="Secure administrator portal for GRSEI website and media management."
+        />
+        <section className="min-h-[75vh] flex items-center justify-center bg-[#F6F9FC] py-16 px-4">
+          <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-8 space-y-6 shadow-sm">
+            <div className="space-y-2 text-center">
+              <img
+                src={ORGANIZATION_INFO.logoUrl}
+                alt="GRSEI Official Logo"
+                className="w-16 h-16 object-contain mx-auto"
+              />
+              <h1 className="font-serif text-2xl font-semibold text-[#0A3161]">
+                GRSEI Admin Dashboard
+              </h1>
+              <p className="text-sm text-slate-600">
+                Sign in with your authorized Supabase administrator account to manage gallery media, blog news, and programmes.
+              </p>
+            </div>
+
+            {authError && (
+              <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800" role="alert">
+                {authError}
+              </div>
+            )}
+
+            {authInfo && (
+              <div className="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-sm text-emerald-900" role="status">
+                {authInfo}
+              </div>
+            )}
+
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div className="space-y-1.5">
+                <label htmlFor="admin-email" className="block text-sm font-medium text-slate-800">
+                  Administrator Email
+                </label>
+                <input
+                  id="admin-email"
+                  type="email"
+                  required
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0072CE]"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="admin-password" className="block text-sm font-medium text-slate-800">
+                    Password
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => void handleSendResetEmail()}
+                    disabled={sendingReset}
+                    className="text-xs font-medium text-[#15803D] hover:underline disabled:opacity-60"
+                  >
+                    {sendingReset ? 'Sending reset...' : 'Forgot password?'}
+                  </button>
+                </div>
+                <input
+                  id="admin-password"
+                  type="password"
+                  required
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  placeholder="Enter your Supabase password"
+                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0072CE]"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={signingIn}
+                className="w-full py-3 px-4 text-sm font-semibold text-white bg-[#0A3161] hover:bg-[#114686] disabled:opacity-60 rounded-lg transition-colors"
+              >
+                {signingIn ? 'Signing In...' : 'Sign In Securely'}
+              </button>
+            </form>
+
+            <div className="pt-3 border-t border-slate-200 text-xs text-slate-500 space-y-1.5">
+              <p>
+                First time signing in or forgot password? Set or reset the password for{' '}
+                <span className="font-mono text-slate-700">{AUTHORIZED_ADMIN_EMAIL}</span> in{' '}
+                <strong>Supabase Dashboard → Authentication → Users</strong>, or click{' '}
+                <strong>Forgot password?</strong> above.
+              </p>
+            </div>
+          </div>
+        </section>
+      </>
+    );
+  }
+
+  // Authenticated Admin Workspace
+  return (
+    <>
+      <SeoHead
+        title="Admin Dashboard | GRSEI"
+        description="Manage GRSEI gallery media, blog news, programmes, team, partners, and donation options."
+      />
+
+      {/* Admin Top Bar */}
+      <section className="bg-gradient-to-r from-[#062044] via-[#0A3161] to-[#114686] text-white border-b border-[#1B5AA6]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-mono text-[#F59E0B]">
+              Signed in as {session.user.email}
+            </p>
+            <h1 className="font-serif text-2xl sm:text-3xl font-semibold mt-0.5">
+              GRSEI Administration Workspace
+            </h1>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              to="/news"
+              className="px-3.5 py-2 text-xs sm:text-sm font-medium border border-white/25 rounded-lg hover:bg-white/10 transition-colors"
+            >
+              View Live Blog &amp; News
+            </Link>
+            <Link
+              to="/gallery"
+              className="px-3.5 py-2 text-xs sm:text-sm font-medium border border-white/25 rounded-lg hover:bg-white/10 transition-colors"
+            >
+              View Live Gallery
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium bg-white/10 hover:bg-white/20 rounded-lg transition-colors"
+            >
+              <LogOut className="w-4 h-4" aria-hidden="true" />
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Navigation Tabs */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 overflow-x-auto">
+          <div className="flex items-center gap-1 min-w-max border-t border-[#1B5AA6] pt-2">
+            {[
+              { id: 'media', label: 'Media & Gallery', icon: Upload },
+              { id: 'content', label: 'Homepage & Programmes', icon: FileText },
+              { id: 'stories_team', label: 'Blog & News, Team & Partners', icon: Newspaper },
+              { id: 'submissions', label: `Submissions (${submissions.length})`, icon: Inbox },
+              { id: 'payments_export', label: 'Payments & Export', icon: CreditCard },
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id as AdminTab)}
+                  className={`inline-flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
+                    active
+                      ? 'border-[#F59E0B] text-white'
+                      : 'border-transparent text-slate-300 hover:text-white'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" aria-hidden="true" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      <section className="py-10 bg-[#F6F9FC] min-h-[70vh]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          {statusNotice && (
+            <div
+              className={`p-4 rounded-xl border flex items-center justify-between gap-4 text-sm ${
+                statusNotice.type === 'ok'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                  : 'bg-red-50 border-red-200 text-red-900'
+              }`}
+              role="status"
+            >
+              <span className="flex items-center gap-2">
+                {statusNotice.type === 'ok' && <CheckCircle2 className="w-4 h-4 text-[#15803D]" />}
+                <span>{statusNotice.text}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setStatusNotice(null)}
+                aria-label="Dismiss notification"
+                className="p-1 hover:opacity-70"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          {/* TAB 1: MEDIA & GALLERY (SUPABASE) */}
+          {activeTab === 'media' && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+              {/* Upload / Add YouTube Panel */}
+              <div className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-6 space-y-6">
+                <div className="space-y-1">
+                  <h2 className="font-serif text-xl font-semibold text-[#0A3161]">
+                    Add Media to Gallery
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Uploads directly to bucket <span className="font-mono">{STORAGE_BUCKET}</span> and table <span className="font-mono">{MEDIA_TABLE}</span>.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-lg">
+                  <button
+                    type="button"
+                    onClick={() => setMediaMode('upload')}
+                    className={`py-2 px-3 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 ${
+                      mediaMode === 'upload' ? 'bg-white text-[#0A3161] shadow-sm' : 'text-slate-600'
+                    }`}
+                  >
+                    <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Upload Photo / Video</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMediaMode('youtube')}
+                    className={`py-2 px-3 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 ${
+                      mediaMode === 'youtube' ? 'bg-white text-[#0A3161] shadow-sm' : 'text-slate-600'
+                    }`}
+                  >
+                    <Youtube className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Add YouTube Video</span>
+                  </button>
+                </div>
+
+                <form onSubmit={handleCreateMedia} className="space-y-4">
+                  <div className="space-y-1.5">
+                    <label className="block text-sm font-medium text-slate-800">Title *</label>
+                    <input
+                      type="text"
+                      required
+                      value={newTitle}
+                      onChange={(e) => setNewTitle(e.target.value)}
+                      placeholder="e.g. Saturday Youth Football Session"
+                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-sm font-medium text-slate-800">
+                      Programme Category
+                    </label>
+                    <select
+                      value={newCategory}
+                      onChange={(e) => setNewCategory(e.target.value)}
+                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg bg-white"
+                    >
+                      {PROGRAMME_CATEGORIES.map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {mediaMode === 'upload' ? (
+                    <div className="space-y-1.5">
+                      <label className="block text-sm font-medium text-slate-800">
+                        Select Photo or Video File *
+                      </label>
+                      <input
+                        type="file"
+                        accept="image/*,video/*"
+                        onChange={(e) => setNewFile(e.target.files?.[0] || null)}
+                        className="w-full text-sm text-slate-700 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#0A3161] file:text-white hover:file:bg-[#114686]"
+                      />
+                    </div>
+                  ) : (
+                    <div className="space-y-1.5">
+                      <label className="block text-sm font-medium text-slate-800">
+                        YouTube URL *
+                      </label>
+                      <input
+                        type="url"
+                        value={newYoutubeUrl}
+                        onChange={(e) => setNewYoutubeUrl(e.target.value)}
+                        placeholder="https://youtu.be/1mh415H4FsE"
+                        className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
+                      />
+                    </div>
+                  )}
+
+                  <div className="space-y-1.5">
+                    <label className="block text-sm font-medium text-slate-800">Description</label>
+                    <textarea
+                      rows={3}
+                      value={newDesc}
+                      onChange={(e) => setNewDesc(e.target.value)}
+                      placeholder="Describe the activity or story..."
+                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
+                    />
+                  </div>
+
+                  <label className="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={newPublished}
+                      onChange={(e) => setNewPublished(e.target.checked)}
+                      className="w-4 h-4 rounded border-slate-300 text-[#15803D]"
+                    />
+                    <span>Publish immediately to public website</span>
+                  </label>
+
+                  <button
+                    type="submit"
+                    disabled={uploadingMedia}
+                    className="w-full py-3 px-4 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 rounded-lg transition-colors"
+                  >
+                    {uploadingMedia ? 'Saving Media...' : 'Save to GRSEI Gallery'}
+                  </button>
+                </form>
+              </div>
+
+              {/* Existing Records List */}
+              <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-6 space-y-5">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <h2 className="font-serif text-xl font-semibold text-[#0A3161]">
+                      Supabase Media Records ({adminMedia.length})
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Publish, unpublish, edit titles/categories, or delete items.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void loadAdminMedia()}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border border-slate-300 rounded-lg hover:bg-slate-50"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Refresh</span>
+                  </button>
+                </div>
+
+                {mediaLoading ? (
+                  <p className="text-sm text-slate-500 py-8 text-center">Loading Supabase media...</p>
+                ) : adminMedia.length === 0 ? (
+                  <div className="py-12 text-center border border-dashed border-slate-300 rounded-xl text-sm text-slate-600">
+                    No records found in <span className="font-mono">{MEDIA_TABLE}</span> yet. Add your first photo or YouTube video on the left.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-slate-200">
+                    {adminMedia.map((item) => {
+                      const kind = normalizeMediaType(item);
+                      const thumb =
+                        kind === 'youtube'
+                          ? getYouTubeThumbnailUrl(item.youtube_url)
+                          : getMediaPublicUrl(item.file_path);
+
+                      return (
+                        <div
+                          key={item.id}
+                          className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                        >
+                          <div className="flex items-start gap-4 min-w-0">
+                            <div className="w-24 h-16 rounded-lg overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
+                              <ResilientImage
+                                src={thumb}
+                                alt={item.title}
+                                className="w-full h-full object-cover"
+                                fallbackTitle={kind}
+                              />
+                            </div>
+                            <div className="min-w-0 space-y-1">
+                              <p className="font-serif text-base font-semibold text-[#0A3161] truncate">
+                                {item.title}
+                              </p>
+                              <p className="text-xs text-slate-500">
+                                {item.category || 'Uncategorized'} · {kind} ·{' '}
+                                <span
+                                  className={
+                                    item.published ? 'text-[#15803D] font-semibold' : 'text-amber-700 font-semibold'
+                                  }
+                                >
+                                  {item.published ? 'Published' : 'Unpublished'}
+                                </span>
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => void handleTogglePublish(item)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-slate-300 rounded-lg hover:bg-slate-50"
+                              title={item.published ? 'Unpublish' : 'Publish'}
+                            >
+                              {item.published ? (
+                                <>
+                                  <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
+                                  <span>Unpublish</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                                  <span>Publish</span>
+                                </>
+                              )}
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => setEditingMedia(item)}
+                              className="p-2 text-slate-600 hover:text-[#0A3161] border border-slate-300 rounded-lg"
+                              aria-label={`Edit ${item.title}`}
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteMedia(item)}
+                              className="p-2 text-red-600 hover:bg-red-50 border border-red-200 rounded-lg"
+                              aria-label={`Delete ${item.title}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: HOMEPAGE & PROGRAMMES */}
+          {activeTab === 'content' && (
+            <div className="space-y-8">
+              <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+                  <div>
+                    <h2 className="font-serif text-2xl font-semibold text-[#0A3161]">
+                      Homepage Featured Content
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Update your hero message and featured video without editing code.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={savingCms}
+                    onClick={() => void saveCmsToServer(cmsDraft)}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg"
+                  >
+                    <Save className="w-4 h-4" aria-hidden="true" />
+                    <span>{savingCms ? 'Saving...' : 'Save All Content'}</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div className="space-y-1.5">
+                    <label className="block text-sm font-medium text-slate-800">Hero Headline</label>
+                    <input
+                      type="text"
+                      value={cmsDraft.homepage.heroHeadline}
+                      onChange={(e) =>
+                        setCmsDraft({
+                          ...cmsDraft,
+                          homepage: { ...cmsDraft.homepage, heroHeadline: e.target.value },
+                        })
+                      }
+                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="block text-sm font-medium text-slate-800">
+                      Featured YouTube Video URL
+                    </label>
+                    <input
+                      type="url"
+                      value={cmsDraft.homepage.featuredVideoUrl}
+                      onChange={(e) =>
+                        setCmsDraft({
+                          ...cmsDraft,
+                          homepage: { ...cmsDraft.homepage, featuredVideoUrl: e.target.value },
+                        })
+                      }
+                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-sm font-medium text-slate-800">Hero Supporting Text</label>
+                  <textarea
+                    rows={3}
+                    value={cmsDraft.homepage.heroSubheadline}
+                    onChange={(e) =>
+                      setCmsDraft({
+                        ...cmsDraft,
+                        homepage: { ...cmsDraft.homepage, heroSubheadline: e.target.value },
+                      })
+                    }
+                    className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div className="space-y-1.5">
+                    <label className="block text-sm font-medium text-slate-800">
+                      Featured Video Title
+                    </label>
+                    <input
+                      type="text"
+                      value={cmsDraft.homepage.featuredVideoTitle}
+                      onChange={(e) =>
+                        setCmsDraft({
+                          ...cmsDraft,
+                          homepage: { ...cmsDraft.homepage, featuredVideoTitle: e.target.value },
+                        })
+                      }
+                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="block text-sm font-medium text-slate-800">
+                      Featured Video Description
+                    </label>
+                    <input
+                      type="text"
+                      value={cmsDraft.homepage.featuredVideoDescription}
+                      onChange={(e) =>
+                        setCmsDraft({
+                          ...cmsDraft,
+                          homepage: {
+                            ...cmsDraft.homepage,
+                            featuredVideoDescription: e.target.value,
+                          },
+                        })
+                      }
+                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Edit Programme Descriptions */}
+              <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
+                <h2 className="font-serif text-2xl font-semibold text-[#0A3161]">
+                  Edit Programme Descriptions
+                </h2>
+
+                <div className="space-y-6">
+                  {cmsDraft.programmes.map((prog, idx) => (
+                    <div
+                      key={prog.id}
+                      className="p-5 border border-slate-200 rounded-xl bg-[#F6F9FC] space-y-4"
+                    >
+                      <h3 className="font-serif text-lg font-semibold text-[#0A3161]">
+                        {idx + 1}. {prog.title}
+                      </h3>
+                      <div className="space-y-1.5">
+                        <label className="block text-xs font-medium text-slate-600">
+                          Short Card Summary
+                        </label>
+                        <input
+                          type="text"
+                          value={prog.shortSummary}
+                          onChange={(e) => {
+                            const updated = [...cmsDraft.programmes];
+                            updated[idx] = { ...prog, shortSummary: e.target.value };
+                            setCmsDraft({ ...cmsDraft, programmes: updated });
+                          }}
+                          className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="block text-xs font-medium text-slate-600">
+                          Full Programme Description
+                        </label>
+                        <textarea
+                          rows={3}
+                          value={prog.description}
+                          onChange={(e) => {
+                            const updated = [...cmsDraft.programmes];
+                            updated[idx] = { ...prog, description: e.target.value };
+                            setCmsDraft({ ...cmsDraft, programmes: updated });
+                          }}
+                          className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    disabled={savingCms}
+                    onClick={() => void saveCmsToServer(cmsDraft)}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg"
+                  >
+                    <Save className="w-4 h-4" aria-hidden="true" />
+                    <span>{savingCms ? 'Saving...' : 'Save Programme Updates'}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 3: BLOG & LATEST NEWS, TEAM & PARTNERS */}
+          {activeTab === 'stories_team' && (
+            <div className="space-y-8">
+              {/* Blog & Latest News Section */}
+              <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <Newspaper className="w-5 h-5 text-[#0072CE]" aria-hidden="true" />
+                      <h2 className="font-serif text-2xl font-semibold text-[#0A3161]">
+                        Blog &amp; Latest News
+                      </h2>
+                    </div>
+                    <p className="text-xs text-slate-500">
+                      Publish news articles, field stories, and event announcements with cover photos. Posts appear automatically on the News &amp; Blog page, Homepage, and Our Impact.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={savingCms}
+                    onClick={() => void saveCmsToServer(cmsDraft)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg"
+                  >
+                    <Save className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Save All News Edits</span>
+                  </button>
+                </div>
+
+                {/* Publish New Blog / News Post Form */}
+                <form
+                  onSubmit={handleAddBlogPost}
+                  className="p-5 sm:p-6 border border-slate-200 rounded-xl bg-[#F6F9FC] space-y-4"
+                >
+                  <p className="text-sm font-semibold text-[#0A3161]">
+                    Publish New Blog / News Article
+                  </p>
+
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div className="md:col-span-2 space-y-1.5">
+                      <label htmlFor="new-post-title" className="block text-xs font-medium text-slate-700">
+                        Article Headline *
+                      </label>
+                      <input
+                        id="new-post-title"
+                        type="text"
+                        required
+                        value={newPostTitle}
+                        onChange={(e) => setNewPostTitle(e.target.value)}
+                        placeholder="e.g. Giharo Youth Peace Cup Welcomes 12 Teams"
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label htmlFor="new-post-cat" className="block text-xs font-medium text-slate-700">
+                        Category
+                      </label>
+                      <select
+                        id="new-post-cat"
+                        value={newPostCategory}
+                        onChange={(e) => setNewPostCategory(e.target.value)}
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                      >
+                        {NEWS_CATEGORIES.map((c) => (
+                          <option key={c} value={c}>{c}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label htmlFor="new-post-date" className="block text-xs font-medium text-slate-700">
+                        Publish Date
+                      </label>
+                      <input
+                        id="new-post-date"
+                        type="text"
+                        value={newPostDate}
+                        onChange={(e) => setNewPostDate(e.target.value)}
+                        placeholder="YYYY-MM-DD"
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label htmlFor="new-post-author" className="block text-xs font-medium text-slate-700">
+                        Author / Reporter
+                      </label>
+                      <input
+                        id="new-post-author"
+                        type="text"
+                        value={newPostAuthor}
+                        onChange={(e) => setNewPostAuthor(e.target.value)}
+                        placeholder="e.g. Kwizera Sebastien"
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label htmlFor="new-post-cover" className="block text-xs font-medium text-slate-700">
+                        Cover Photo (Optional · PNG / JPG)
+                      </label>
+                      <input
+                        ref={newPostImageInputRef}
+                        id="new-post-cover"
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => setNewPostImageFile(e.target.files?.[0] || null)}
+                        className="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#0A3161] file:text-white hover:file:bg-[#114686]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label htmlFor="new-post-summary" className="block text-xs font-medium text-slate-700">
+                      Short Preview Summary *
+                    </label>
+                    <input
+                      id="new-post-summary"
+                      type="text"
+                      required
+                      value={newPostSummary}
+                      onChange={(e) => setNewPostSummary(e.target.value)}
+                      placeholder="1–2 sentence preview shown on news cards..."
+                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label htmlFor="new-post-content" className="block text-xs font-medium text-slate-700">
+                      Full Article Story *
+                    </label>
+                    <textarea
+                      id="new-post-content"
+                      rows={4}
+                      required
+                      value={newPostContent}
+                      onChange={(e) => setNewPostContent(e.target.value)}
+                      placeholder="Write the full news update or story from Giharo..."
+                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={newPostPublished}
+                        onChange={(e) => setNewPostPublished(e.target.checked)}
+                      />
+                      <span>Publish immediately to website</span>
+                    </label>
+
+                    <button
+                      type="submit"
+                      disabled={savingPost}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-[#0A3161] hover:bg-[#114686] disabled:opacity-60 rounded-lg transition-colors"
+                    >
+                      <Plus className="w-4 h-4" aria-hidden="true" />
+                      <span>{savingPost ? 'Publishing Post...' : 'Publish Blog / News Post'}</span>
+                    </button>
+                  </div>
+                </form>
+
+                {/* Existing Blog & News Articles */}
+                <div className="space-y-4">
+                  {cmsDraft.stories.map((story, idx) => {
+                    const safeCover =
+                      story.image && (isSafeHttpUrl(story.image) || story.image.startsWith('/'))
+                        ? story.image
+                        : null;
+
+                    return (
+                      <div
+                        key={story.id}
+                        className="p-5 border border-slate-200 rounded-xl bg-[#F6F9FC] space-y-3"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-4">
+                          <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700">
+                            <input
+                              type="checkbox"
+                              checked={story.published}
+                              onChange={(e) => {
+                                const updated = [...cmsDraft.stories];
+                                updated[idx] = { ...story, published: e.target.checked };
+                                setCmsDraft({ ...cmsDraft, stories: updated });
+                              }}
+                            />
+                            <span>Published on website</span>
+                          </label>
+
+                          <div className="flex items-center gap-3">
+                            <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0072CE] hover:text-[#0A3161] cursor-pointer underline">
+                              <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>
+                                {uploadingStoryId === story.id
+                                  ? 'Uploading...'
+                                  : safeCover
+                                  ? 'Change Cover Photo'
+                                  : 'Add Cover Photo'}
+                              </span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                disabled={uploadingStoryId === story.id}
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  if (f) void handleStoryImageReplace(story.id, f);
+                                }}
+                                className="hidden"
+                              />
+                            </label>
+                            {safeCover && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const updated = [...cmsDraft.stories];
+                                  updated[idx] = { ...story, image: undefined };
+                                  setCmsDraft({ ...cmsDraft, stories: updated });
+                                }}
+                                className="text-xs text-slate-500 hover:underline"
+                              >
+                                Remove Cover
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCmsDraft({
+                                  ...cmsDraft,
+                                  stories: cmsDraft.stories.filter((s) => s.id !== story.id),
+                                });
+                              }}
+                              className="text-xs text-red-600 hover:underline"
+                            >
+                              Delete Post
+                            </button>
+                          </div>
+                        </div>
+
+                        {safeCover && (
+                          <div className="w-44 h-24 rounded-lg overflow-hidden border border-slate-200 bg-white">
+                            <img
+                              src={safeCover}
+                              alt={story.title}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        )}
+
+                        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                          <input
+                            type="text"
+                            value={story.title}
+                            onChange={(e) => {
+                              const updated = [...cmsDraft.stories];
+                              updated[idx] = { ...story, title: e.target.value };
+                              setCmsDraft({ ...cmsDraft, stories: updated });
+                            }}
+                            placeholder="Article headline"
+                            className="md:col-span-2 px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                          />
+                          <input
+                            type="text"
+                            value={story.category}
+                            onChange={(e) => {
+                              const updated = [...cmsDraft.stories];
+                              updated[idx] = { ...story, category: e.target.value };
+                              setCmsDraft({ ...cmsDraft, stories: updated });
+                            }}
+                            placeholder="Category"
+                            className="px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                          />
+                          <input
+                            type="text"
+                            value={story.date}
+                            onChange={(e) => {
+                              const updated = [...cmsDraft.stories];
+                              updated[idx] = { ...story, date: e.target.value };
+                              setCmsDraft({ ...cmsDraft, stories: updated });
+                            }}
+                            placeholder="Date"
+                            className="px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                          />
+                        </div>
+
+                        <input
+                          type="text"
+                          value={story.author || ''}
+                          onChange={(e) => {
+                            const updated = [...cmsDraft.stories];
+                            updated[idx] = { ...story, author: e.target.value };
+                            setCmsDraft({ ...cmsDraft, stories: updated });
+                          }}
+                          placeholder="Author name (optional)"
+                          className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                        />
+
+                        <input
+                          type="text"
+                          value={story.summary}
+                          onChange={(e) => {
+                            const updated = [...cmsDraft.stories];
+                            updated[idx] = { ...story, summary: e.target.value };
+                            setCmsDraft({ ...cmsDraft, stories: updated });
+                          }}
+                          placeholder="Short summary"
+                          className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                        />
+
+                        <textarea
+                          rows={3}
+                          value={story.content}
+                          onChange={(e) => {
+                            const updated = [...cmsDraft.stories];
+                            updated[idx] = { ...story, content: e.target.value };
+                            setCmsDraft({ ...cmsDraft, stories: updated });
+                          }}
+                          placeholder="Full article narrative"
+                          className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Team Section Management */}
+              <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h2 className="font-serif text-2xl font-semibold text-[#0A3161]">
+                      Team Members (About GRSEI Page)
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Add or update leadership and programme coordinators displayed on the About page.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const member: TeamMember = {
+                          id: `team-${Date.now()}`,
+                          name: 'New Team Member',
+                          role: 'Programme Coordinator',
+                          bio: 'Brief role description and community background.',
+                        };
+                        setCmsDraft({
+                          ...cmsDraft,
+                          team: [...cmsDraft.team, member],
+                        });
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0A3161] border border-slate-300 rounded-lg hover:bg-slate-50"
+                    >
+                      <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Add Team Member</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingCms}
+                      onClick={() => void saveCmsToServer(cmsDraft)}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg"
+                    >
+                      <Save className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Save Team</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {cmsDraft.team.map((member, idx) => (
+                    <div
+                      key={member.id}
+                      className="p-5 border border-slate-200 rounded-xl bg-[#F6F9FC] space-y-3"
+                    >
+                      <div className="flex justify-between items-center">
+                        <span className="text-xs font-mono text-slate-500">Member #{idx + 1}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCmsDraft({
+                              ...cmsDraft,
+                              team: cmsDraft.team.filter((m) => m.id !== member.id),
+                            })
+                          }
+                          className="text-xs text-red-600 hover:underline"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        value={member.name}
+                        onChange={(e) => {
+                          const updated = [...cmsDraft.team];
+                          updated[idx] = { ...member, name: e.target.value };
+                          setCmsDraft({ ...cmsDraft, team: updated });
+                        }}
+                        placeholder="Full name"
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                      />
+                      <input
+                        type="text"
+                        value={member.role}
+                        onChange={(e) => {
+                          const updated = [...cmsDraft.team];
+                          updated[idx] = { ...member, role: e.target.value };
+                          setCmsDraft({ ...cmsDraft, team: updated });
+                        }}
+                        placeholder="Role title"
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                      />
+                      <input
+                        type="email"
+                        value={member.email || ''}
+                        onChange={(e) => {
+                          const updated = [...cmsDraft.team];
+                          updated[idx] = { ...member, email: e.target.value };
+                          setCmsDraft({ ...cmsDraft, team: updated });
+                        }}
+                        placeholder="Optional email"
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                      />
+                      <textarea
+                        rows={2}
+                        value={member.bio}
+                        onChange={(e) => {
+                          const updated = [...cmsDraft.team];
+                          updated[idx] = { ...member, bio: e.target.value };
+                          setCmsDraft({ ...cmsDraft, team: updated });
+                        }}
+                        placeholder="Short bio"
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Partners & Collaborators Management */}
+              <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <Handshake className="w-5 h-5 text-[#D97706]" aria-hidden="true" />
+                      <h2 className="font-serif text-2xl font-semibold text-[#0A3161]">
+                        Partners &amp; Collaborators
+                      </h2>
+                    </div>
+                    <p className="text-xs text-slate-500">
+                      Add partner or collaborating organizations with their logo, name, and background history. Displayed on the Home and Partner With Us pages.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={savingCms}
+                    onClick={() => void saveCmsToServer(cmsDraft)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg"
+                  >
+                    <Save className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Save All Partners</span>
+                  </button>
+                </div>
+
+                {/* Quick Add Partner Form */}
+                <form
+                  onSubmit={handleAddPartner}
+                  className="p-5 sm:p-6 border border-slate-200 rounded-xl bg-[#F6F9FC] space-y-4"
+                >
+                  <p className="text-sm font-semibold text-[#0A3161]">
+                    Add New Partner or Collaborator
+                  </p>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="space-y-1.5">
+                      <label htmlFor="new-partner-name" className="block text-xs font-medium text-slate-700">
+                        Organization Name *
+                      </label>
+                      <input
+                        id="new-partner-name"
+                        type="text"
+                        required
+                        value={newPartnerName}
+                        onChange={(e) => setNewPartnerName(e.target.value)}
+                        placeholder="e.g. SSCN"
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label htmlFor="new-partner-sector" className="block text-xs font-medium text-slate-700">
+                        Relationship / Focus Area
+                      </label>
+                      <input
+                        id="new-partner-sector"
+                        type="text"
+                        value={newPartnerSector}
+                        onChange={(e) => setNewPartnerSector(e.target.value)}
+                        placeholder="e.g. Official Partner & Collaborator"
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label htmlFor="new-partner-logo" className="block text-xs font-medium text-slate-700">
+                        Organization Logo (PNG / JPG)
+                      </label>
+                      <input
+                        ref={newPartnerLogoInputRef}
+                        id="new-partner-logo"
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => setNewPartnerLogoFile(e.target.files?.[0] || null)}
+                        className="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#0A3161] file:text-white hover:file:bg-[#114686]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label htmlFor="new-partner-history" className="block text-xs font-medium text-slate-700">
+                      History &amp; Background of the Organization *
+                    </label>
+                    <textarea
+                      id="new-partner-history"
+                      rows={3}
+                      required
+                      value={newPartnerHistory}
+                      onChange={(e) => setNewPartnerHistory(e.target.value)}
+                      placeholder="Write the history of this organization and how they collaborate with GRSEI..."
+                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={savingPartner}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-[#0A3161] hover:bg-[#114686] disabled:opacity-60 rounded-lg transition-colors"
+                  >
+                    <Plus className="w-4 h-4" aria-hidden="true" />
+                    <span>{savingPartner ? 'Uploading & Saving...' : 'Add Partner / Collaborator'}</span>
+                  </button>
+                </form>
+
+                {/* Existing Partners List */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {cmsDraft.partners.map((partner, idx) => {
+                    const safeLogo =
+                      partner.logoUrl &&
+                      (isSafeHttpUrl(partner.logoUrl) || partner.logoUrl.startsWith('/'))
+                        ? partner.logoUrl
+                        : null;
+
+                    return (
+                      <div
+                        key={partner.id}
+                        className="p-5 border border-slate-200 rounded-xl bg-white space-y-3"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-3">
+                            <div className="w-14 h-14 rounded-lg border border-slate-200 bg-[#F6F9FC] flex items-center justify-center overflow-hidden shrink-0 p-1">
+                              {safeLogo ? (
+                                <img
+                                  src={safeLogo}
+                                  alt={`${partner.name} logo`}
+                                  className="w-full h-full object-contain"
+                                />
+                              ) : (
+                                <Handshake className="w-5 h-5 text-slate-400" aria-hidden="true" />
+                              )}
+                            </div>
+                            <div className="space-y-1">
+                              <span className="text-xs font-mono text-slate-500">
+                                Partner #{idx + 1}
+                              </span>
+                              <div>
+                                <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0A3161] hover:text-[#15803D] cursor-pointer underline">
+                                  <Upload className="w-3 h-3" aria-hidden="true" />
+                                  <span>
+                                    {uploadingPartnerId === partner.id
+                                      ? 'Uploading logo...'
+                                      : safeLogo
+                                      ? 'Change Logo'
+                                      : 'Upload Logo'}
+                                  </span>
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    disabled={uploadingPartnerId === partner.id}
+                                    onChange={(e) => {
+                                      const f = e.target.files?.[0];
+                                      if (f) void handlePartnerLogoReplace(partner.id, f);
+                                    }}
+                                    className="hidden"
+                                  />
+                                </label>
+                              </div>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCmsDraft({
+                                ...cmsDraft,
+                                partners: cmsDraft.partners.filter((p) => p.id !== partner.id),
+                              })
+                            }
+                            className="text-xs text-red-600 hover:underline shrink-0"
+                          >
+                            Remove
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="space-y-1">
+                            <label className="block text-[11px] font-medium text-slate-500">
+                              Organization Name
+                            </label>
+                            <input
+                              type="text"
+                              value={partner.name}
+                              onChange={(e) => {
+                                const updated = [...cmsDraft.partners];
+                                updated[idx] = { ...partner, name: e.target.value };
+                                setCmsDraft({ ...cmsDraft, partners: updated });
+                              }}
+                              placeholder="Organization name"
+                              className="w-full px-3 py-2 text-sm bg-[#F6F9FC] border border-slate-300 rounded-lg"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="block text-[11px] font-medium text-slate-500">
+                              Sector / Relationship
+                            </label>
+                            <input
+                              type="text"
+                              value={partner.sector}
+                              onChange={(e) => {
+                                const updated = [...cmsDraft.partners];
+                                updated[idx] = { ...partner, sector: e.target.value };
+                                setCmsDraft({ ...cmsDraft, partners: updated });
+                              }}
+                              placeholder="Sector or partnership role"
+                              className="w-full px-3 py-2 text-sm bg-[#F6F9FC] border border-slate-300 rounded-lg"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="block text-[11px] font-medium text-slate-500">
+                            History &amp; Background
+                          </label>
+                          <textarea
+                            rows={3}
+                            value={partner.relationshipNote}
+                            onChange={(e) => {
+                              const updated = [...cmsDraft.partners];
+                              updated[idx] = { ...partner, relationshipNote: e.target.value };
+                              setCmsDraft({ ...cmsDraft, partners: updated });
+                            }}
+                            placeholder="Organization history and background..."
+                            className="w-full px-3 py-2 text-sm bg-[#F6F9FC] border border-slate-300 rounded-lg"
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 4: CONTACT, PARTNERSHIP & NEWSLETTER SUBMISSIONS */}
+          {activeTab === 'submissions' && (() => {
+            const newsletterSubscribers = submissions.filter((s) => s.type === 'newsletter');
+            const inquirySubmissions = submissions.filter((s) => s.type !== 'newsletter');
+            const filteredSubmissions =
+              submissionFilter === 'newsletter'
+                ? newsletterSubscribers
+                : submissionFilter === 'inquiries'
+                ? inquirySubmissions
+                : submissions;
+            const subscriberEmails = Array.from(
+              new Set(newsletterSubscribers.map((s) => s.email.toLowerCase()))
+            );
+
+            return (
+              <div className="space-y-8">
+                <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <h2 className="font-serif text-2xl font-semibold text-[#0A3161]">
+                        Inbox: Contact, Partnerships &amp; Newsletter
+                      </h2>
+                      <p className="text-xs text-slate-500">
+                        Messages and newsletter subscribers forwarded to your GRSEI email addresses.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void loadSubmissions(session.access_token)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border border-slate-300 rounded-lg hover:bg-slate-50"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Refresh</span>
+                    </button>
+                  </div>
+
+                  {emailRelayStatus && (
+                    <div
+                      className={`p-4 rounded-xl border text-xs leading-relaxed flex items-start gap-3 ${
+                        emailRelayStatus.configured
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                          : 'bg-amber-50 border-amber-200 text-amber-950'
+                      }`}
+                    >
+                      <Mail className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <div className="space-y-1">
+                        {emailRelayStatus.configured ? (
+                          <>
+                            <p className="font-semibold">
+                              Automatic Email Forwarding Active ({emailRelayStatus.channel.toUpperCase()})
+                            </p>
+                            <p>
+                              New Contact, Partnership, and Newsletter signups are forwarded immediately to:{' '}
+                              <span className="font-mono">{emailRelayStatus.recipients.join(', ')}</span>.
+                            </p>
+                          </>
+                        ) : (
+                          <>
+                            <p className="font-semibold">
+                              Direct Email Forwarding Waiting for SMTP / Resend Secrets
+                            </p>
+                            <p>
+                              Inquiries and subscribers are saved here in your Admin Inbox immediately. Configure{' '}
+                              <span className="font-mono">SMTP_HOST</span>, <span className="font-mono">SMTP_USER</span>, and{' '}
+                              <span className="font-mono">SMTP_PASS</span> to enable automatic email forwarding.
+                            </p>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Newsletter Broadcast Panel */}
+                  <div className="p-5 sm:p-6 border border-slate-200 rounded-xl bg-[#F6F9FC] space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <h3 className="font-serif text-lg font-semibold text-[#0A3161]">
+                          Send Message to Newsletter Subscribers ({subscriberEmails.length})
+                        </h3>
+                        <p className="text-xs text-slate-600">
+                          Send an update directly from GRSEI via BCC (keeps subscriber emails private) or copy addresses into Gmail.
+                        </p>
+                      </div>
+                      {subscriberEmails.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              void navigator.clipboard?.writeText(subscriberEmails.join(', '));
+                              showNotice('ok', 'Copied all subscriber email addresses.');
+                            }}
+                            className="px-3 py-1.5 text-xs font-medium text-[#0A3161] bg-white border border-slate-300 rounded-lg hover:bg-slate-50"
+                          >
+                            Copy All Emails
+                          </button>
+                          <a
+                            href={`mailto:${ORGANIZATION_INFO.generalEmail}?bcc=${encodeURIComponent(
+                              subscriberEmails.join(',')
+                            )}&subject=${encodeURIComponent('GRSEI Community Update')}`}
+                            className="px-3 py-1.5 text-xs font-medium text-[#0A3161] bg-white border border-slate-300 rounded-lg hover:bg-slate-50"
+                          >
+                            Open in Gmail / Mail App
+                          </a>
+                        </div>
+                      )}
+                    </div>
+
+                    <form onSubmit={handleSendNewsletterBroadcast} className="space-y-3">
+                      <input
+                        type="text"
+                        value={broadcastSubject}
+                        onChange={(e) => setBroadcastSubject(e.target.value)}
+                        placeholder="Newsletter Subject (e.g. Giharo Youth Tournament & Monthly Update)"
+                        className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                      />
+                      <textarea
+                        rows={3}
+                        value={broadcastMessage}
+                        onChange={(e) => setBroadcastMessage(e.target.value)}
+                        placeholder="Write your newsletter message to send to all subscribed supporters..."
+                        className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                      />
+                      <button
+                        type="submit"
+                        disabled={sendingBroadcast || subscriberEmails.length === 0}
+                        className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-50 rounded-lg transition-colors"
+                      >
+                        <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>
+                          {sendingBroadcast
+                            ? 'Sending Update...'
+                            : `Send Email Update (${subscriberEmails.length})`}
+                        </span>
+                      </button>
+                    </form>
+                  </div>
+
+                  {/* Filter Tabs */}
+                  <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+                    <button
+                      type="button"
+                      onClick={() => setSubmissionFilter('all')}
+                      className={`px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap ${
+                        submissionFilter === 'all'
+                          ? 'bg-[#0A3161] text-white'
+                          : 'text-slate-600 hover:bg-slate-100'
+                      }`}
+                    >
+                      All ({submissions.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSubmissionFilter('inquiries')}
+                      className={`px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap ${
+                        submissionFilter === 'inquiries'
+                          ? 'bg-[#0A3161] text-white'
+                          : 'text-slate-600 hover:bg-slate-100'
+                      }`}
+                    >
+                      Contact &amp; Partnerships ({inquirySubmissions.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSubmissionFilter('newsletter')}
+                      className={`px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap ${
+                        submissionFilter === 'newsletter'
+                          ? 'bg-[#0A3161] text-white'
+                          : 'text-slate-600 hover:bg-slate-100'
+                      }`}
+                    >
+                      Newsletter Subscribers ({newsletterSubscribers.length})
+                    </button>
+                  </div>
+
+                  {submissionsLoading ? (
+                    <p className="text-sm text-slate-500 py-8 text-center">Loading submissions...</p>
+                  ) : filteredSubmissions.length === 0 ? (
+                    <div className="py-12 text-center border border-dashed border-slate-300 rounded-xl text-sm text-slate-600">
+                      No entries found in this category yet.
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {filteredSubmissions.map((sub) => (
+                        <div
+                          key={sub.id}
+                          className={`p-5 rounded-xl border space-y-2.5 ${
+                            sub.reviewed ? 'bg-slate-50 border-slate-200' : 'bg-[#F6F9FC] border-slate-300'
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-xs font-medium text-slate-500">
+                              {sub.type === 'partnership'
+                                ? 'Partnership Inquiry'
+                                : sub.type === 'newsletter'
+                                ? 'Newsletter Subscriber'
+                                : 'Contact Message'}{' '}
+                              · {new Date(sub.createdAt).toLocaleString()} ·{' '}
+                              <span className={sub.reviewed ? 'text-slate-600' : 'text-[#15803D] font-semibold'}>
+                                {sub.reviewed ? 'Reviewed' : 'New'}
+                              </span>
+                              {' · '}
+                              <span className={sub.emailDelivered ? 'text-[#15803D]' : 'text-slate-500'}>
+                                {sub.emailDelivered ? `Email Sent (${sub.emailChannel || 'smtp'})` : 'Admin Inbox Only'}
+                              </span>
+                            </p>
+                            <div className="flex items-center gap-2">
+                              <a
+                                href={`mailto:${sub.email}?subject=${encodeURIComponent(
+                                  sub.type === 'newsletter' ? 'GRSEI Update' : `Re: ${sub.subject}`
+                                )}`}
+                                className="px-2.5 py-1 text-xs font-medium text-[#0A3161] border border-slate-300 rounded-md bg-white hover:bg-slate-50"
+                              >
+                                {sub.type === 'newsletter' ? 'Email Subscriber' : 'Reply via Email'}
+                              </a>
+                              <button
+                                type="button"
+                                onClick={() => void handleMarkSubmissionReviewed(sub)}
+                                className="px-2.5 py-1 text-xs font-medium border border-slate-300 rounded-md bg-white hover:bg-slate-50"
+                              >
+                                {sub.reviewed ? 'Mark Unread' : 'Mark Reviewed'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void handleDeleteSubmission(sub)}
+                                className="px-2.5 py-1 text-xs font-medium text-red-600 border border-red-200 rounded-md bg-white hover:bg-red-50"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </div>
+                          <h3 className="font-serif text-lg font-semibold text-[#0A3161]">
+                            {sub.subject}
+                          </h3>
+                          <p className="text-xs text-slate-600">
+                            From: <strong>{sub.name}</strong> ({sub.email})
+                            {sub.organization ? ` · ${sub.organization} (${sub.organizationType || ''})` : ''}
+                          </p>
+                          <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line pt-1">
+                            {sub.message}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* TAB 5: PAYMENTS CONFIG & ZIP PROJECT EXPORT */}
+          {activeTab === 'payments_export' && (
+            <div className="space-y-8">
+              <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h2 className="font-serif text-2xl font-semibold text-[#0A3161]">
+                      Donate Options &amp; Payment Channels
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Donorbox is your primary verified platform. You can also manage or add other active donation links (PayPal, GoFundMe, Flutterwave, Mobile Money/Lumicash, Bank Transfer) and donor instructions here.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={savingCms}
+                    onClick={() => void saveCmsToServer(cmsDraft)}
+                    className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg"
+                  >
+                    <Save className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Save Donate Options</span>
+                  </button>
+                </div>
+
+                {/* Add New Donate Link / Payment Method Form */}
+                <form
+                  onSubmit={handleAddPaymentProvider}
+                  className="p-5 sm:p-6 border border-slate-200 rounded-xl bg-[#F6F9FC] space-y-4"
+                >
+                  <p className="text-sm font-semibold text-[#0A3161]">
+                    Add New Donate Link / Payment Method
+                  </p>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="space-y-1.5">
+                      <label htmlFor="new-pay-name" className="block text-xs font-medium text-slate-700">
+                        Method / Platform Name *
+                      </label>
+                      <input
+                        id="new-pay-name"
+                        type="text"
+                        required
+                        value={newPayName}
+                        onChange={(e) => setNewPayName(e.target.value)}
+                        placeholder="e.g. PayPal, GoFundMe, Lumicash, Bank Wire"
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label htmlFor="new-pay-url" className="block text-xs font-medium text-slate-700">
+                        Checkout / Donation Link (Optional for Bank/Mobile)
+                      </label>
+                      <input
+                        id="new-pay-url"
+                        type="url"
+                        value={newPayUrl}
+                        onChange={(e) => setNewPayUrl(e.target.value)}
+                        placeholder="https://..."
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label htmlFor="new-pay-status" className="block text-xs font-medium text-slate-700">
+                        Availability Status
+                      </label>
+                      <select
+                        id="new-pay-status"
+                        value={newPayStatus}
+                        onChange={(e) =>
+                          setNewPayStatus(e.target.value as 'active' | 'configurable')
+                        }
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                      >
+                        <option value="active">Active (Live on Donate Page)</option>
+                        <option value="configurable">Planned / Configurable</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label htmlFor="new-pay-desc" className="block text-xs font-medium text-slate-700">
+                        Short Description *
+                      </label>
+                      <input
+                        id="new-pay-desc"
+                        type="text"
+                        required
+                        value={newPayDescription}
+                        onChange={(e) => setNewPayDescription(e.target.value)}
+                        placeholder="e.g. International card & PayPal donations to GRSEI"
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label htmlFor="new-pay-instructions" className="block text-xs font-medium text-slate-700">
+                        Donor Instructions / Account Details
+                      </label>
+                      <input
+                        id="new-pay-instructions"
+                        type="text"
+                        value={newPayInstructions}
+                        onChange={(e) => setNewPayInstructions(e.target.value)}
+                        placeholder="e.g. Account number, mobile number, or checkout note"
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={newPayPrimary}
+                        onChange={(e) => setNewPayPrimary(e.target.checked)}
+                      />
+                      <span>Set as Primary &ldquo;Donate Now&rdquo; Button</span>
+                    </label>
+
+                    <button
+                      type="submit"
+                      disabled={savingCms}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-[#0A3161] hover:bg-[#114686] disabled:opacity-60 rounded-lg transition-colors"
+                    >
+                      <Plus className="w-4 h-4" aria-hidden="true" />
+                      <span>Add Donate Option</span>
+                    </button>
+                  </div>
+                </form>
+
+                {/* Existing Providers List */}
+                <div className="space-y-4">
+                  {cmsDraft.paymentProviders.map((prov, idx) => (
+                    <div
+                      key={prov.id}
+                      className="p-5 border border-slate-200 rounded-xl bg-[#F6F9FC] space-y-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5">
+                          <h3 className="font-serif text-lg font-semibold text-[#0A3161]">
+                            {prov.name}
+                          </h3>
+                          {prov.isPrimary && (
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#15803D]">
+                              <Star className="w-3.5 h-3.5 fill-[#15803D]" aria-hidden="true" />
+                              Primary CTA
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const updated = cmsDraft.paymentProviders.map((p, i) => ({
+                                ...p,
+                                isPrimary: i === idx,
+                              }));
+                              setCmsDraft({ ...cmsDraft, paymentProviders: updated });
+                            }}
+                            className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
+                              prov.isPrimary
+                                ? 'bg-[#15803D] text-white border-[#15803D]'
+                                : 'bg-white text-[#0A3161] border-slate-300 hover:bg-slate-50'
+                            }`}
+                          >
+                            {prov.isPrimary ? 'Primary Donate Link' : 'Set as Primary'}
+                          </button>
+
+                          <select
+                            value={prov.status}
+                            onChange={(e) => {
+                              const updated = [...cmsDraft.paymentProviders];
+                              updated[idx] = {
+                                ...prov,
+                                status: e.target.value as 'active' | 'configurable',
+                              };
+                              setCmsDraft({ ...cmsDraft, paymentProviders: updated });
+                            }}
+                            className="px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
+                          >
+                            <option value="active">Active (Live on Donate Page)</option>
+                            <option value="configurable">Planned / Not Yet Active</option>
+                          </select>
+
+                          {cmsDraft.paymentProviders.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCmsDraft({
+                                  ...cmsDraft,
+                                  paymentProviders: cmsDraft.paymentProviders.filter(
+                                    (p) => p.id !== prov.id
+                                  ),
+                                });
+                              }}
+                              className="text-xs text-red-600 hover:underline px-1.5"
+                            >
+                              Remove
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <input
+                          type="text"
+                          value={prov.name}
+                          onChange={(e) => {
+                            const updated = [...cmsDraft.paymentProviders];
+                            updated[idx] = { ...prov, name: e.target.value };
+                            setCmsDraft({ ...cmsDraft, paymentProviders: updated });
+                          }}
+                          placeholder="Method name"
+                          className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                        />
+                        <input
+                          type="text"
+                          value={prov.description}
+                          onChange={(e) => {
+                            const updated = [...cmsDraft.paymentProviders];
+                            updated[idx] = { ...prov, description: e.target.value };
+                            setCmsDraft({ ...cmsDraft, paymentProviders: updated });
+                          }}
+                          placeholder="Short description"
+                          className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                        />
+                      </div>
+
+                      <input
+                        type="url"
+                        value={prov.hostedCheckoutUrl}
+                        onChange={(e) => {
+                          const updated = [...cmsDraft.paymentProviders];
+                          updated[idx] = { ...prov, hostedCheckoutUrl: e.target.value };
+                          setCmsDraft({ ...cmsDraft, paymentProviders: updated });
+                        }}
+                        placeholder="https://... (Hosted checkout URL — leave blank for direct bank/mobile instructions)"
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                      />
+                      <input
+                        type="text"
+                        value={prov.instructions || ''}
+                        onChange={(e) => {
+                          const updated = [...cmsDraft.paymentProviders];
+                          updated[idx] = { ...prov, instructions: e.target.value };
+                          setCmsDraft({ ...cmsDraft, paymentProviders: updated });
+                        }}
+                        placeholder="Public donor instructions, account number, or availability note"
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bg-gradient-to-r from-[#062044] via-[#0A3161] to-[#114686] text-white rounded-2xl p-6 sm:p-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+                <div className="space-y-2 max-w-xl">
+                  <h2 className="font-serif text-2xl font-semibold">
+                    Download Website Build &amp; Deployment Packages
+                  </h2>
+                  <p className="text-sm text-slate-300 leading-relaxed">
+                    Use <strong>Cloudflare Static ZIP</strong> for Cloudflare Pages Direct Upload (already compiled, no TypeScript files), or <strong>Full Source ZIP</strong> for GitHub, Render, or Railway with Node.js SMTP email support.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-3 shrink-0">
+                  <a
+                    href="/api/export-static-zip"
+                    className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] rounded-lg transition-colors"
+                  >
+                    <Download className="w-4 h-4" aria-hidden="true" />
+                    <span>Cloudflare Static ZIP (dist)</span>
+                  </a>
+                  <a
+                    href="/api/export-zip"
+                    className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors"
+                  >
+                    <Download className="w-4 h-4" aria-hidden="true" />
+                    <span>Full Source ZIP</span>
+                  </a>
+                  <Link
+                    to="/deployment"
+                    className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium border border-white/25 rounded-lg hover:bg-white/10 transition-colors"
+                  >
+                    <span>Deployment Guide</span>
+                  </Link>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Edit Media Modal */}
+      {editingMedia && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#062044]/80 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-lg bg-white rounded-2xl p-6 space-y-5 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="font-serif text-xl font-semibold text-[#0A3161]">
+                Edit Media Entry
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingMedia(null)}
+                className="p-2 text-slate-500 hover:text-[#0A3161]"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveMediaEdit} className="space-y-4">
+              <div className="space-y-1">
+                <label className="block text-sm font-medium text-slate-800">Title</label>
+                <input
+                  type="text"
+                  required
+                  value={editingMedia.title}
+                  onChange={(e) => setEditingMedia({ ...editingMedia, title: e.target.value })}
+                  className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-sm font-medium text-slate-800">Category</label>
+                <select
+                  value={editingMedia.category || PROGRAMME_CATEGORIES[0]}
+                  onChange={(e) => setEditingMedia({ ...editingMedia, category: e.target.value })}
+                  className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                >
+                  {PROGRAMME_CATEGORIES.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
+
+              {editingMedia.media_type === 'youtube' && (
+                <div className="space-y-1">
+                  <label className="block text-sm font-medium text-slate-800">YouTube URL</label>
+                  <input
+                    type="url"
+                    value={editingMedia.youtube_url || ''}
+                    onChange={(e) =>
+                      setEditingMedia({ ...editingMedia, youtube_url: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
+                  />
+                </div>
+              )}
+
+              <div className="space-y-1">
+                <label className="block text-sm font-medium text-slate-800">Description</label>
+                <textarea
+                  rows={3}
+                  value={editingMedia.description || ''}
+                  onChange={(e) =>
+                    setEditingMedia({ ...editingMedia, description: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
+                />
+              </div>
+
+              <label className="flex items-center gap-2 text-sm text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={editingMedia.published}
+                  onChange={(e) =>
+                    setEditingMedia({ ...editingMedia, published: e.target.checked })
+                  }
+                />
+                <span>Published</span>
+              </label>
+
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingMedia(null)}
+                  className="px-4 py-2 text-sm font-medium border border-slate-300 rounded-lg"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingMediaEdit}
+                  className="px-5 py-2 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg"
+                >
+                  {savingMediaEdit ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

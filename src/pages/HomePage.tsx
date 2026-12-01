@@ -1,0 +1,573 @@
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Play, HeartHandshake, ShieldCheck, Globe2, Users } from 'lucide-react';
+import { useCms } from '../context/CmsContext';
+import { GENERATED_IMAGES, ORGANIZATION_INFO } from '../data/defaults';
+import {
+  getMediaPublicUrl,
+  getYouTubeEmbedUrl,
+  getYouTubeThumbnailUrl,
+  isSafeHttpUrl,
+  normalizeMediaType,
+} from '../lib/supabase';
+import type { GrseiMedia } from '../types';
+import { ResilientImage } from '../components/ResilientImage';
+import { MediaModal } from '../components/MediaModal';
+import { SeoHead } from '../components/SeoHead';
+import { DonorboxWidget } from '../components/DonorboxWidget';
+
+export function HomePage() {
+  const { cms, media, mediaLoading } = useCms();
+  const [selectedMedia, setSelectedMedia] = useState<GrseiMedia | null>(null);
+
+  const featuredEmbed = getYouTubeEmbedUrl(cms.homepage.featuredVideoUrl);
+  const publishedStories = cms.stories.filter((s) => s.published).slice(0, 3);
+  const latestMedia = media.slice(0, 3);
+  const primaryProvider =
+    cms.paymentProviders.find((p) => p.status === 'active' && p.isPrimary && isSafeHttpUrl(p.hostedCheckoutUrl)) ||
+    cms.paymentProviders.find((p) => p.status === 'active' && isSafeHttpUrl(p.hostedCheckoutUrl));
+  const primaryDonateUrl =
+    primaryProvider && !primaryProvider.hostedCheckoutUrl.includes('betterworld.org')
+      ? primaryProvider.hostedCheckoutUrl
+      : ORGANIZATION_INFO.donorboxUrl;
+
+  return (
+    <>
+      <SeoHead
+        title="GRSEI – Empowering Young Lives. Building Peace."
+        description="GRSEI empowers refugee and vulnerable children, youth, women, and families in Giharo, Burundi through sports, creative arts, digital skills, education, and peacebuilding."
+      />
+
+      {/* 1. Hero Section */}
+      <section className="relative bg-[#062044] text-white overflow-hidden">
+        <div className="absolute inset-0">
+          <ResilientImage
+            src={GENERATED_IMAGES.heroFootball}
+            alt="East African youth playing football together at golden hour in a community setting"
+            className="w-full h-full object-cover object-center opacity-55"
+            fallbackTitle="GRSEI Youth Sports"
+          />
+          <div
+            className="absolute inset-0 bg-gradient-to-r from-[#062044]/95 via-[#0A3161]/85 to-[#005CA8]/45"
+            aria-hidden="true"
+          />
+        </div>
+
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 lg:py-36">
+          <div className="max-w-2xl space-y-6">
+            <p className="text-xs sm:text-sm font-medium tracking-wider uppercase text-[#F59E0B]">
+              Giharo, Burundi · Reg. {ORGANIZATION_INFO.registrationNumber}
+            </p>
+
+            <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.08] text-white">
+              {cms.homepage.heroHeadline}
+            </h1>
+
+            <p className="text-base sm:text-lg text-slate-200 leading-relaxed max-w-xl">
+              {cms.homepage.heroSubheadline}
+            </p>
+
+            <div className="pt-2 flex flex-wrap items-center gap-4">
+              <Link
+                to="/donate"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0"
+              >
+                <HeartHandshake className="w-4 h-4" aria-hidden="true" />
+                <span>Donate Now</span>
+              </Link>
+              <Link
+                to="/programmes"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white border border-white/35 bg-[#0072CE]/25 hover:bg-[#0072CE]/45 rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0"
+              >
+                <span>Explore Our Programmes</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Verified Organizational Facts Strip (No invented statistics) */}
+      <section className="bg-[#F6F9FC] border-b border-slate-200" aria-label="Organizational Profile Facts">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+            <div className="pt-2 sm:pt-0 sm:pr-6">
+              <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                Official Registration
+              </p>
+              <p className="mt-1 font-mono text-lg font-medium text-[#0A3161] tabular-nums">
+                {ORGANIZATION_INFO.registrationNumber}
+              </p>
+              <p className="mt-1 text-xs text-slate-600">
+                Registered nonprofit organization in Burundi
+              </p>
+            </div>
+
+            <div className="pt-4 sm:pt-0 sm:px-6">
+              <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                Community Scope
+              </p>
+              <p className="mt-1 font-serif text-xl font-semibold text-[#0A3161]">
+                {cms.programmes.length} Core Programmes
+              </p>
+              <p className="mt-1 text-xs text-slate-600">
+                Sports, creative arts, digital skills, leadership, women &amp; peace
+              </p>
+            </div>
+
+            <div className="pt-4 sm:pt-0 sm:px-6">
+              <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                Operating Base
+              </p>
+              <p className="mt-1 font-serif text-xl font-semibold text-[#0A3161]">
+                {ORGANIZATION_INFO.location}
+              </p>
+              <p className="mt-1 text-xs text-slate-600">
+                Serving refugee and host-community families
+              </p>
+            </div>
+
+            <div className="pt-4 sm:pt-0 sm:pl-6">
+              <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                Reporting Transparency
+              </p>
+              <p className="mt-1 font-serif text-xl font-semibold text-[#0A3161]">
+                Verified Metrics Only
+              </p>
+              <p className="mt-1 text-xs text-slate-600">
+                <Link to="/impact" className="text-[#0072CE] font-medium hover:underline">
+                  View documented reports &amp; field media
+                </Link>
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Featured Programmes */}
+      <section className="py-16 sm:py-24 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-10 border-b border-slate-200">
+            <div className="max-w-2xl space-y-3">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#0072CE]">
+                Our Work in Giharo
+              </p>
+              <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0A3161] tracking-tight">
+                Six Integrated Pillars of Youth &amp; Community Empowerment
+              </h2>
+            </div>
+            <Link
+              to="/programmes"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-[#0A3161] hover:text-[#0072CE] transition-colors whitespace-nowrap shrink-0"
+            >
+              <span>View all programmes</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div className="mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {cms.programmes.map((prog, index) => (
+              <article
+                key={prog.id}
+                className="group flex flex-col bg-white border border-slate-200 rounded-xl overflow-hidden hover:border-[#0072CE]/50 transition-colors duration-150"
+              >
+                <div className="aspect-[4/3] overflow-hidden bg-slate-100">
+                  <ResilientImage
+                    src={prog.image}
+                    alt={prog.imageCaption || prog.title}
+                    className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                    fallbackTitle={prog.title}
+                  />
+                </div>
+                <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
+                  <div className="space-y-2.5">
+                    <p className="text-xs font-mono text-[#0072CE]">
+                      {String(index + 1).padStart(2, '0')} · Programme Pillar
+                    </p>
+                    <h3 className="font-serif text-xl font-semibold text-[#0A3161]">
+                      {prog.title}
+                    </h3>
+                    <p className="text-sm text-slate-600 leading-relaxed">
+                      {prog.shortSummary}
+                    </p>
+                  </div>
+
+                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+                    <Link
+                      to={`/programmes#${prog.slug}`}
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0A3161] hover:text-[#15803D] transition-colors"
+                    >
+                      <span>Read objectives</span>
+                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    </Link>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Featured Official Video */}
+      <section className="py-16 sm:py-24 bg-gradient-to-br from-[#062044] via-[#0A3161] to-[#114686] text-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div className="lg:col-span-5 space-y-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
+                Featured Documentary Film
+              </p>
+              <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-white tracking-tight">
+                {cms.homepage.featuredVideoTitle}
+              </h2>
+              <p className="text-base text-slate-200 leading-relaxed">
+                {cms.homepage.featuredVideoDescription}
+              </p>
+              <div className="pt-2 flex flex-wrap items-center gap-4">
+                <Link
+                  to="/gallery"
+                  className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-[#0A3161] bg-white hover:bg-slate-100 rounded-lg transition-colors whitespace-nowrap"
+                >
+                  <span>Explore Media Gallery</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </Link>
+                <a
+                  href={cms.homepage.featuredVideoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 text-sm font-medium text-slate-200 hover:text-white underline underline-offset-4"
+                >
+                  Open on YouTube
+                </a>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7">
+              <div className="aspect-video w-full rounded-xl overflow-hidden bg-slate-950 border border-[#1B5AA6] shadow-xl">
+                {featuredEmbed ? (
+                  <iframe
+                    src={featuredEmbed}
+                    title={cms.homepage.featuredVideoTitle}
+                    className="w-full h-full border-0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-slate-400 text-sm p-6">
+                    Official GRSEI video preview unavailable.
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. Latest News, Blog & Field Media */}
+      <section className="py-16 sm:py-24 bg-[#F6F9FC]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-slate-200">
+            <div className="max-w-2xl space-y-2.5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#15803D]">
+                Blog &amp; Community Updates
+              </p>
+              <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0A3161]">
+                Latest News &amp; Activities
+              </h2>
+            </div>
+            <Link
+              to="/news"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-[#0A3161] hover:text-[#0072CE] transition-colors whitespace-nowrap"
+            >
+              <span>Open News &amp; Blog</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
+          </div>
+
+          {/* Published Blog & News Stories from CMS */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {publishedStories.map((story) => {
+              const safeCover =
+                story.image && (isSafeHttpUrl(story.image) || story.image.startsWith('/'))
+                  ? story.image
+                  : null;
+
+              return (
+                <article
+                  key={story.id}
+                  className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col justify-between"
+                >
+                  <div>
+                    {safeCover && (
+                      <div className="aspect-[16/9] overflow-hidden bg-slate-100">
+                        <ResilientImage
+                          src={safeCover}
+                          alt={story.title}
+                          className="w-full h-full object-cover"
+                          fallbackTitle={story.title}
+                        />
+                      </div>
+                    )}
+                    <div className="p-6 space-y-3">
+                      <p className="text-xs font-medium text-[#0072CE]">
+                        {story.category} <span aria-hidden="true" className="text-slate-400">·</span>{' '}
+                        <span className="text-slate-500">{story.date}</span>
+                      </p>
+                      <h3 className="font-serif text-xl font-semibold text-[#0A3161] leading-snug">
+                        {story.title}
+                      </h3>
+                      <p className="text-sm text-slate-600 leading-relaxed">
+                        {story.summary}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="px-6 pb-6">
+                    <Link
+                      to={`/news?post=${encodeURIComponent(story.id)}`}
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#15803D] hover:underline"
+                    >
+                      <span>Read full article</span>
+                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          {/* Dynamic Published Gallery Highlights from Supabase */}
+          <div className="space-y-6">
+            <div className="flex items-center justify-between">
+              <h3 className="font-serif text-2xl font-semibold text-[#0A3161]">
+                Recent Published Field Media
+              </h3>
+              <Link
+                to="/gallery"
+                className="text-sm font-semibold text-[#0A3161] hover:text-[#0072CE] transition-colors"
+              >
+                Open full gallery
+              </Link>
+            </div>
+
+            {mediaLoading ? (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {[1, 2, 3].map((n) => (
+                  <div key={n} className="h-64 bg-slate-200/70 rounded-xl animate-pulse" />
+                ))}
+              </div>
+            ) : latestMedia.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {latestMedia.map((item) => {
+                  const kind = normalizeMediaType(item);
+                  const thumb =
+                    kind === 'youtube'
+                      ? getYouTubeThumbnailUrl(item.youtube_url)
+                      : getMediaPublicUrl(item.file_path);
+
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setSelectedMedia(item)}
+                      className="group text-left bg-white border border-slate-200 rounded-xl overflow-hidden hover:border-[#0072CE]/50 transition-colors"
+                    >
+                      <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
+                        {kind === 'video' && thumb ? (
+                          <div className="w-full h-full bg-[#0A3161] flex items-center justify-center text-white">
+                            <Play className="w-10 h-10 text-[#F59E0B]" aria-hidden="true" />
+                          </div>
+                        ) : (
+                          <ResilientImage
+                            src={thumb}
+                            alt={item.title}
+                            className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                            fallbackTitle={item.title}
+                          />
+                        )}
+                        {(kind === 'youtube' || kind === 'video') && (
+                          <span className="absolute bottom-3 right-3 w-10 h-10 rounded-full bg-[#0A3161]/90 text-white flex items-center justify-center">
+                            <Play className="w-4 h-4 ml-0.5" aria-hidden="true" />
+                          </span>
+                        )}
+                      </div>
+                      <div className="p-4 space-y-1">
+                        <p className="text-xs text-slate-500">
+                          {item.category || 'Community Activity'} · {kind === 'youtube' ? 'Video' : kind}
+                        </p>
+                        <p className="font-serif text-base font-semibold text-[#0A3161] line-clamp-1">
+                          {item.title}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="bg-white border border-slate-200 rounded-xl p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <p className="font-serif text-lg font-semibold text-[#0A3161]">
+                    Official Video &amp; Programme Gallery Live
+                  </p>
+                  <p className="text-sm text-slate-600">
+                    Visit the Gallery to watch our official GRSEI YouTube documentary and browse published media uploaded by our team in Burundi.
+                  </p>
+                </div>
+                <Link
+                  to="/gallery"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#0A3161] hover:bg-[#114686] rounded-lg whitespace-nowrap shrink-0"
+                >
+                  <span>Open Gallery</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </Link>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* 6. Partners & Collaboration Readiness */}
+      <section className="py-16 sm:py-20 bg-white border-t border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+            <div className="lg:col-span-5 space-y-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#D97706]">
+                Collaboration &amp; Alignment
+              </p>
+              <h2 className="font-serif text-3xl font-semibold text-[#0A3161]">
+                Building Global Alliances for Refugee Youth
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                GRSEI welcomes transparent, accountable partnerships with international NGOs, foundations, UN agencies, sports coalitions, and educational institutions. The networks listed alongside represent prospective collaboration and sector alignment areas—we never claim formal endorsement without signed agreements.
+              </p>
+              <Link
+                to="/partner"
+                className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-[#0A3161] border border-[#0A3161] hover:bg-[#0A3161] hover:text-white rounded-lg transition-colors"
+              >
+                <span>Submit Partnership Inquiry</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
+            </div>
+
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {cms.partners.map((partner) => {
+                const safeLogo =
+                  partner.logoUrl &&
+                  (isSafeHttpUrl(partner.logoUrl) || partner.logoUrl.startsWith('/'))
+                    ? partner.logoUrl
+                    : null;
+
+                return (
+                  <div
+                    key={partner.id}
+                    className="p-5 border border-slate-200 rounded-xl bg-[#F6F9FC] flex flex-col justify-between space-y-3"
+                  >
+                    <div className="flex items-start gap-3.5">
+                      {safeLogo && (
+                        <div className="w-12 h-12 rounded-lg bg-white border border-slate-200 p-1 flex items-center justify-center shrink-0 overflow-hidden">
+                          <img
+                            src={safeLogo}
+                            alt={`${partner.name} official logo`}
+                            className="w-full h-full object-contain"
+                            loading="lazy"
+                          />
+                        </div>
+                      )}
+                      <div className="space-y-1 min-w-0">
+                        <p className="text-xs text-[#0072CE] font-medium">{partner.sector}</p>
+                        <h3 className="font-serif text-lg font-semibold text-[#0A3161]">
+                          {partner.name}
+                        </h3>
+                      </div>
+                    </div>
+                    <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line">
+                      {partner.relationshipNote}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 7. Strong Donation Call to Action with Donorbox Popup */}
+      <section
+        id="donate-home"
+        className="py-16 sm:py-24 bg-[#F6F9FC] border-t border-slate-200"
+        aria-label="Support GRSEI Fundraising Campaign"
+      >
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="bg-gradient-to-br from-[#062044] via-[#0A3161] to-[#114686] text-white rounded-2xl p-8 sm:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center shadow-lg">
+            <div className="lg:col-span-7 space-y-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
+                Active International Fundraising
+              </p>
+              <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-white leading-tight">
+                {ORGANIZATION_INFO.campaignTitle}
+              </h2>
+              <p className="text-base text-slate-200 leading-relaxed">
+                Your support equips refugee and vulnerable children, youth, and women in Giharo with safe sports equipment, mentorship, creative workshops, digital literacy, and inclusive learning spaces.
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs text-slate-200">
+                <span className="inline-flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-[#F59E0B] shrink-0" aria-hidden="true" />
+                  <span>Instant popup checkout via Donorbox</span>
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <Globe2 className="w-4 h-4 text-[#F59E0B] shrink-0" aria-hidden="true" />
+                  <span>International supporters welcome</span>
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <Users className="w-4 h-4 text-[#F59E0B] shrink-0" aria-hidden="true" />
+                  <span>100% community-centered impact</span>
+                </span>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5">
+              <div className="bg-white text-slate-900 rounded-xl p-6 sm:p-7 space-y-5 shadow-md border border-white/20">
+                <div className="space-y-1.5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#0072CE]">
+                    Direct Online Giving
+                  </p>
+                  <h3 className="font-serif text-xl sm:text-2xl font-semibold text-[#0A3161]">
+                    Empowering Young Lives. Building Peace.
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    Donate securely right here using our official Donorbox popup form — fast, encrypted, and open worldwide.
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-xl bg-[#F6F9FC] border border-[#0072CE]/20 space-y-3">
+                  <DonorboxWidget className="min-h-[44px] flex items-center" />
+                  <p className="text-[11px] text-slate-500 leading-relaxed">
+                    Opens an encrypted Donorbox checkout popup without leaving this page.
+                  </p>
+                </div>
+
+                <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <Link
+                    to="/donate"
+                    className="font-semibold text-[#0A3161] hover:text-[#0072CE] inline-flex items-center gap-1 transition-colors"
+                  >
+                    <span>Donation Details &amp; Impact</span>
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </Link>
+                  <a
+                    href={primaryDonateUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-[#15803D] hover:underline"
+                  >
+                    Open Donorbox Campaign ↗
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <MediaModal item={selectedMedia} onClose={() => setSelectedMedia(null)} />
+    </>
+  );
+}
