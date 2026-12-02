@@ -18,10 +18,12 @@ export function ContactPage() {
     mailtoHref: string;
   } | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [fallbackMailtoHref, setFallbackMailtoHref] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+    setFallbackMailtoHref(null);
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!name.trim()) {
@@ -74,6 +76,15 @@ export function ContactPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (
+          res.status === 404 ||
+          res.status === 405 ||
+          res.status === 502 ||
+          res.status === 503 ||
+          data.code === 'EMAIL_SERVICE_UNCONFIGURED'
+        ) {
+          setFallbackMailtoHref(mailtoHref);
+        }
         setErrorMsg(data.error || 'Could not send message right now. Please try email or WhatsApp.');
       } else {
         setSubmissionResult({
@@ -87,7 +98,8 @@ export function ContactPage() {
         setMessage('');
       }
     } catch {
-      setErrorMsg('Connection error. Please email contact@grseirefugeesports.org directly.');
+      setFallbackMailtoHref(mailtoHref);
+      setErrorMsg('Connection error. Use the button below to send directly via your email app.');
     } finally {
       setSubmitting(false);
     }
@@ -257,8 +269,17 @@ export function ContactPage() {
                   </div>
 
                   {errorMsg && (
-                    <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800" role="alert">
-                      {errorMsg}
+                    <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800 space-y-2.5" role="alert">
+                      <p>{errorMsg}</p>
+                      {fallbackMailtoHref && (
+                        <a
+                          href={fallbackMailtoHref}
+                          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#0A3161] hover:bg-[#114686] rounded-lg transition-colors"
+                        >
+                          <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Send Message via Email App</span>
+                        </a>
+                      )}
                     </div>
                   )}
 

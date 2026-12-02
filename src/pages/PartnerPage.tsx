@@ -57,10 +57,12 @@ export function PartnerPage() {
     mailtoHref: string;
   } | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [fallbackMailtoHref, setFallbackMailtoHref] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+    setFallbackMailtoHref(null);
 
     if (!organization.trim() || !name.trim() || !email.trim() || message.trim().length < 15) {
       setErrorMsg('Please complete all required fields with a brief partnership message.');
@@ -104,6 +106,15 @@ export function PartnerPage() {
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (
+          res.status === 404 ||
+          res.status === 405 ||
+          res.status === 502 ||
+          res.status === 503 ||
+          data.code === 'EMAIL_SERVICE_UNCONFIGURED'
+        ) {
+          setFallbackMailtoHref(mailtoHref);
+        }
         setErrorMsg(data.error || 'Unable to submit partnership inquiry right now.');
       } else {
         setSubmissionResult({
@@ -117,7 +128,8 @@ export function PartnerPage() {
         setMessage('');
       }
     } catch {
-      setErrorMsg('Network error submitting your inquiry. Please email contact@grseirefugeesports.org directly.');
+      setFallbackMailtoHref(mailtoHref);
+      setErrorMsg('Network error submitting your inquiry. Use the button below to send via email.');
     } finally {
       setSubmitting(false);
     }
@@ -307,8 +319,17 @@ export function PartnerPage() {
                 </div>
 
                 {errorMsg && (
-                  <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800" role="alert">
-                    {errorMsg}
+                  <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800 space-y-2.5" role="alert">
+                    <p>{errorMsg}</p>
+                    {fallbackMailtoHref && (
+                      <a
+                        href={fallbackMailtoHref}
+                        className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#0A3161] hover:bg-[#114686] rounded-lg transition-colors"
+                      >
+                        <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Send Inquiry via Email App</span>
+                      </a>
+                    )}
                   </div>
                 )}
 

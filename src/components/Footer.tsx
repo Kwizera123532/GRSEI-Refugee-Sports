@@ -12,17 +12,32 @@ export function Footer() {
   const [submitting, setSubmitting] = useState(false);
   const [subscribedMsg, setSubscribedMsg] = useState<string | null>(null);
   const [subError, setSubError] = useState<string | null>(null);
+  const [subFallbackHref, setSubFallbackHref] = useState<string | null>(null);
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubError(null);
     setSubscribedMsg(null);
+    setSubFallbackHref(null);
 
     const cleanEmail = subEmail.trim();
+    const cleanName = subName.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setSubError('Please enter a valid email address.');
       return;
     }
+
+    const mailtoBody = [
+      `Please subscribe me to the GRSEI Newsletter.`,
+      ``,
+      `Name: ${cleanName || 'Subscriber'}`,
+      `Email: ${cleanEmail}`,
+    ].join('\n');
+    const mailtoHref = `mailto:${ORGANIZATION_INFO.generalEmail}?cc=${encodeURIComponent(
+      ORGANIZATION_INFO.founderEmail
+    )}&subject=${encodeURIComponent('[GRSEI Newsletter Subscription]')}&body=${encodeURIComponent(
+      mailtoBody
+    )}`;
 
     setSubmitting(true);
     try {
@@ -30,7 +45,7 @@ export function Footer() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: subName.trim(),
+          name: cleanName,
           email: cleanEmail,
           website_url: honeypot,
           formLoadedAt,
@@ -38,7 +53,21 @@ export function Footer() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setSubError(data.error || 'Could not subscribe right now. Please try again.');
+        if (
+          res.status === 404 ||
+          res.status === 405 ||
+          res.status === 502 ||
+          res.status === 503 ||
+          data.code === 'EMAIL_SERVICE_UNCONFIGURED'
+        ) {
+          setSubFallbackHref(mailtoHref);
+          setSubError(
+            data.error ||
+              'Automatic newsletter email is not active on this server yet. Click below to complete via email.'
+          );
+        } else {
+          setSubError(data.error || 'Could not subscribe right now. Please try again.');
+        }
       } else if (data.alreadySubscribed) {
         setSubscribedMsg('You are already subscribed to GRSEI updates.');
         setSubEmail('');
@@ -53,7 +82,8 @@ export function Footer() {
         setSubName('');
       }
     } catch {
-      setSubError('Connection error. Please email contact@grseirefugeesports.org to join.');
+      setSubFallbackHref(mailtoHref);
+      setSubError('Connection issue. Click below to complete your subscription by email.');
     } finally {
       setSubmitting(false);
     }
@@ -225,9 +255,18 @@ export function Footer() {
                   </div>
 
                   {subError && (
-                    <p className="text-xs text-red-300" role="alert">
-                      {subError}
-                    </p>
+                    <div className="space-y-2" role="alert">
+                      <p className="text-xs text-red-300">{subError}</p>
+                      {subFallbackHref && (
+                        <a
+                          href={subFallbackHref}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#0A3161] bg-[#F59E0B] hover:bg-[#D97706] rounded-lg transition-colors"
+                        >
+                          <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Complete Subscription via Email</span>
+                        </a>
+                      )}
+                    </div>
                   )}
                 </form>
               )}

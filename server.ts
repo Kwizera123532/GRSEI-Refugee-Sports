@@ -1477,6 +1477,7 @@ async function startServer() {
         'vite.config.ts',
         'vercel.json',
         'wrangler.jsonc',
+        'worker.ts',
         'server.ts',
         '.env.example',
         'metadata.json',
