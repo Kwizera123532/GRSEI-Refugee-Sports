@@ -392,8 +392,13 @@ export const DEFAULT_CMS_STATE: CmsState = {
   googleAds: {
     googleAdsId: (import.meta.env.VITE_GOOGLE_ADS_ID || 'AW-18595148019').trim(),
     gaMeasurementId: (import.meta.env.VITE_GA_MEASUREMENT_ID || '').trim(),
+    pageViewLabel: (
+      import.meta.env.VITE_GADS_PAGEVIEW_LABEL || 'ZmKkCLyn0sIdEPPh7aJF'
+    ).trim(),
     donationLabel: (import.meta.env.VITE_GADS_DONATION_LABEL || '').trim(),
-    contactLabel: (import.meta.env.VITE_GADS_CONTACT_LABEL || '').trim(),
+    contactLabel: (
+      import.meta.env.VITE_GADS_CONTACT_LABEL || 'bIEPCLegt8QdEPPh7aJF'
+    ).trim(),
     partnerLabel: (import.meta.env.VITE_GADS_PARTNER_LABEL || '').trim(),
     newsletterLabel: (import.meta.env.VITE_GADS_NEWSLETTER_LABEL || '').trim(),
     talentLabel: (import.meta.env.VITE_GADS_TALENT_LABEL || '').trim(),

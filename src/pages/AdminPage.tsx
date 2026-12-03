@@ -2788,7 +2788,33 @@ export function AdminPage() {
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+                        <div className="space-y-1">
+                          <label htmlFor="gads-pageview-label" className="block text-[11px] font-medium text-slate-600">
+                            Page View Label (/donate)
+                          </label>
+                          <input
+                            id="gads-pageview-label"
+                            type="text"
+                            value={adsDraft.pageViewLabel || ''}
+                            onChange={(e) => updateAdsField('pageViewLabel', e.target.value)}
+                            placeholder="ZmKkCLyn0sIdEPPh7aJF"
+                            className="w-full px-2.5 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label htmlFor="gads-contact-label" className="block text-[11px] font-medium text-slate-600">
+                            Contact Submit Label
+                          </label>
+                          <input
+                            id="gads-contact-label"
+                            type="text"
+                            value={adsDraft.contactLabel || ''}
+                            onChange={(e) => updateAdsField('contactLabel', e.target.value)}
+                            placeholder="bIEPCLegt8QdEPPh7aJF"
+                            className="w-full px-2.5 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg"
+                          />
+                        </div>
                         <div className="space-y-1">
                           <label htmlFor="gads-donation-label" className="block text-[11px] font-medium text-slate-600">
                             Donation Label
@@ -2798,19 +2824,6 @@ export function AdminPage() {
                             type="text"
                             value={adsDraft.donationLabel || ''}
                             onChange={(e) => updateAdsField('donationLabel', e.target.value)}
-                            placeholder="Optional label"
-                            className="w-full px-2.5 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg"
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <label htmlFor="gads-contact-label" className="block text-[11px] font-medium text-slate-600">
-                            Contact Form Label
-                          </label>
-                          <input
-                            id="gads-contact-label"
-                            type="text"
-                            value={adsDraft.contactLabel || ''}
-                            onChange={(e) => updateAdsField('contactLabel', e.target.value)}
                             placeholder="Optional label"
                             className="w-full px-2.5 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg"
                           />

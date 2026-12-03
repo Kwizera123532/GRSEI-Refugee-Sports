@@ -5,10 +5,14 @@ declare global {
     dataLayer?: unknown[];
     gtag?: (...args: unknown[]) => void;
     __grseiConfiguredTagIds?: Set<string>;
+    __grseiFiredConversions?: Set<string>;
   }
 }
 
 export const DEFAULT_GOOGLE_ADS_ID = 'AW-18595148019';
+export const DEFAULT_PAGE_VIEW_CONVERSION_LABEL = 'ZmKkCLyn0sIdEPPh7aJF';
+export const DEFAULT_CONTACT_CONVERSION_LABEL = 'bIEPCLegt8QdEPPh7aJF';
+export const PAGE_VIEW_CONVERSION_ROUTE = '/donate';
 
 export type GoogleConversionAction =
   | 'donation'
@@ -34,6 +38,14 @@ function sanitizeLabel(label: string | undefined | null): string {
   return /^[A-Za-z0-9_-]{2,80}$/.test(trimmed) ? trimmed : '';
 }
 
+function getFiredConversionSet(): Set<string> | null {
+  if (typeof window === 'undefined') return null;
+  if (!window.__grseiFiredConversions) {
+    window.__grseiFiredConversions = new Set<string>();
+  }
+  return window.__grseiFiredConversions;
+}
+
 export function resolveGoogleAdsConfig(cmsConfig?: GoogleAdsConfig): GoogleAdsConfig {
   const envAds = (import.meta.env.VITE_GOOGLE_ADS_ID || '').trim();
   const envGa = (import.meta.env.VITE_GA_MEASUREMENT_ID || '').trim();
@@ -41,6 +53,11 @@ export function resolveGoogleAdsConfig(cmsConfig?: GoogleAdsConfig): GoogleAdsCo
   return {
     googleAdsId: (cmsConfig?.googleAdsId || envAds || DEFAULT_GOOGLE_ADS_ID).trim(),
     gaMeasurementId: (cmsConfig?.gaMeasurementId || envGa).trim(),
+    pageViewLabel: (
+      cmsConfig?.pageViewLabel ||
+      import.meta.env.VITE_GADS_PAGEVIEW_LABEL ||
+      DEFAULT_PAGE_VIEW_CONVERSION_LABEL
+    ).trim(),
     donationLabel: (
       cmsConfig?.donationLabel ||
       import.meta.env.VITE_GADS_DONATION_LABEL ||
@@ -49,7 +66,7 @@ export function resolveGoogleAdsConfig(cmsConfig?: GoogleAdsConfig): GoogleAdsCo
     contactLabel: (
       cmsConfig?.contactLabel ||
       import.meta.env.VITE_GADS_CONTACT_LABEL ||
-      ''
+      DEFAULT_CONTACT_CONVERSION_LABEL
     ).trim(),
     partnerLabel: (
       cmsConfig?.partnerLabel ||
@@ -139,14 +156,51 @@ export function trackGooglePageView(
   });
 }
 
+/**
+ * Fires the Google Ads Page view conversion event (AW-18595148019/ZmKkCLyn0sIdEPPh7aJF)
+ * strictly on the dedicated conversion page (/donate), deduplicated per session.
+ */
+export function trackGoogleAdsPageViewConversion(
+  rawConfig: GoogleAdsConfig | undefined,
+  pathname: string
+) {
+  const normalizedPath = pathname.replace(/\/+$/, '') || '/';
+  if (normalizedPath !== PAGE_VIEW_CONVERSION_ROUTE) return;
+
+  const cfg = resolveGoogleAdsConfig(rawConfig);
+  const { adsId } = ensureGoogleTagsInitialized(cfg);
+  if (!adsId || typeof window === 'undefined' || !window.gtag) return;
+
+  const label = sanitizeLabel(cfg.pageViewLabel);
+  if (!label) return;
+
+  const dedupeKey = `pageview:${adsId}/${label}:${normalizedPath}`;
+  const fired = getFiredConversionSet();
+  if (fired?.has(dedupeKey)) return;
+  fired?.add(dedupeKey);
+
+  window.gtag('event', 'conversion', {
+    send_to: `${adsId}/${label}`,
+  });
+}
+
 export function trackGoogleAdsConversion(
   rawConfig: GoogleAdsConfig | undefined,
   action: GoogleConversionAction,
-  options?: { value?: number; labelOverride?: string }
+  options?: { value?: number; currency?: string; labelOverride?: string; dedupeKey?: string }
 ) {
   const cfg = resolveGoogleAdsConfig(rawConfig);
   const { adsId, gaId } = ensureGoogleTagsInitialized(cfg);
   if ((!adsId && !gaId) || typeof window === 'undefined' || !window.gtag) return;
+
+  const fired = getFiredConversionSet();
+  if (options?.dedupeKey) {
+    const key = `action:${action}:${options.dedupeKey}`;
+    if (fired?.has(key)) return;
+    fired?.add(key);
+  }
+
+  const currency = (options?.currency || 'USD').toUpperCase();
 
   const eventMap: Record<GoogleConversionAction, string> = {
     donation: 'begin_checkout',
@@ -162,7 +216,7 @@ export function trackGoogleAdsConversion(
     event_label: action,
     ...(adsId ? { send_to: adsId } : {}),
     ...(typeof options?.value === 'number'
-      ? { value: options.value, currency: 'USD' }
+      ? { value: options.value, currency }
       : {}),
   });
 
@@ -182,7 +236,7 @@ export function trackGoogleAdsConversion(
     window.gtag('event', 'conversion', {
       send_to: `${adsId}/${label}`,
       ...(typeof options?.value === 'number'
-        ? { value: options.value, currency: 'USD' }
+        ? { value: options.value, currency }
         : {}),
     });
   }

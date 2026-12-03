@@ -148,6 +148,7 @@ export interface ImpactReportItem {
 export interface GoogleAdsConfig {
   googleAdsId: string;
   gaMeasurementId?: string;
+  pageViewLabel?: string;
   donationLabel?: string;
   contactLabel?: string;
   partnerLabel?: string;

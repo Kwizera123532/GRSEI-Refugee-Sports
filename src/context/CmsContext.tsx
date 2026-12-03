@@ -95,6 +95,14 @@ function mergeCmsWithDefaults(loaded: CmsState): CmsState {
         loaded.googleAds?.gaMeasurementId ||
         DEFAULT_CMS_STATE.googleAds?.gaMeasurementId ||
         '',
+      pageViewLabel:
+        loaded.googleAds?.pageViewLabel ||
+        DEFAULT_CMS_STATE.googleAds?.pageViewLabel ||
+        '',
+      contactLabel:
+        loaded.googleAds?.contactLabel ||
+        DEFAULT_CMS_STATE.googleAds?.contactLabel ||
+        '',
     },
   };
 }

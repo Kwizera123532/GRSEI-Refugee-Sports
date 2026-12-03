@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, Phone, MapPin, Send, CheckCircle2, ExternalLink } from 'lucide-react';
 import { ORGANIZATION_INFO } from '../data/defaults';
@@ -16,6 +16,8 @@ export function ContactPage() {
   const [honeypot, setHoneypot] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+  const submissionSeqRef = useRef(0);
   const [submitted, setSubmitted] = useState(false);
   const [submissionResult, setSubmissionResult] = useState<{
     emailDelivered: boolean;
@@ -26,6 +28,7 @@ export function ContactPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     setErrorMsg(null);
     setFallbackMailtoHref(null);
 
@@ -66,6 +69,7 @@ export function ContactPage() {
       mailtoBody
     )}`;
 
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       const res = await fetch('/api/contact', {
@@ -93,7 +97,12 @@ export function ContactPage() {
         }
         setErrorMsg(data.error || 'Could not send message right now. Please try email or WhatsApp.');
       } else {
-        trackGoogleAdsConversion(cms.googleAds, 'contact');
+        submissionSeqRef.current += 1;
+        trackGoogleAdsConversion(cms.googleAds, 'contact', {
+          value: 1.0,
+          currency: 'USD',
+          dedupeKey: `contact-form-${formLoadedAt}-${submissionSeqRef.current}`,
+        });
         setSubmissionResult({
           emailDelivered: Boolean(data.emailDelivered),
           mailtoHref,
@@ -108,6 +117,7 @@ export function ContactPage() {
       setFallbackMailtoHref(mailtoHref);
       setErrorMsg('Connection error. Use the button below to send directly via your email app.');
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -156,7 +166,6 @@ export function ContactPage() {
                       </p>
                       <a
                         href={`mailto:${cms.siteSettings?.generalEmail || ORGANIZATION_INFO.generalEmail}`}
-                        onClick={() => trackGoogleAdsConversion(cms.googleAds, 'contact')}
                         className="font-medium text-[#0A3161] hover:text-[#0072CE] break-all"
                       >
                         {cms.siteSettings?.generalEmail || ORGANIZATION_INFO.generalEmail}
@@ -172,7 +181,6 @@ export function ContactPage() {
                       </p>
                       <a
                         href={`mailto:${cms.siteSettings?.founderEmail || ORGANIZATION_INFO.founderEmail}`}
-                        onClick={() => trackGoogleAdsConversion(cms.googleAds, 'contact')}
                         className="font-medium text-[#0A3161] hover:text-[#0072CE] break-all"
                       >
                         {cms.siteSettings?.founderEmail || ORGANIZATION_INFO.founderEmail}
@@ -190,7 +198,6 @@ export function ContactPage() {
                         href={cms.siteSettings?.whatsappUrl || ORGANIZATION_INFO.whatsappUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        onClick={() => trackGoogleAdsConversion(cms.googleAds, 'contact')}
                         className="inline-flex items-center gap-1.5 font-medium text-[#0A3161] hover:text-[#15803D]"
                       >
                         <span>{cms.siteSettings?.whatsappDisplay || ORGANIZATION_INFO.whatsappDisplay}</span>
