@@ -1,5 +1,7 @@
 import { createClient, User } from '@supabase/supabase-js';
-import type { GrseiMedia } from '../types';
+import type { CmsState, GrseiMedia } from '../types';
+
+const SYSTEM_CMS_CATEGORY = '__GRSEI_SYSTEM_CMS__';
 
 export const SUPABASE_URL =
   import.meta.env.VITE_SUPABASE_URL || 'https://sppegdlvstfbhovhparh.supabase.co';
@@ -94,12 +96,16 @@ export async function fetchPublishedMedia(): Promise<{ data: GrseiMedia[]; error
       .from(MEDIA_TABLE)
       .select('id, title, description, media_type, file_path, youtube_url, category, published, created_at')
       .eq('published', true)
+      .neq('category', SYSTEM_CMS_CATEGORY)
       .order('created_at', { ascending: false });
 
     if (error) {
       return { data: [], error: error.message };
     }
-    return { data: (data as GrseiMedia[]) || [], error: null };
+    const filtered = ((data as GrseiMedia[]) || []).filter(
+      (item) => item.category !== SYSTEM_CMS_CATEGORY
+    );
+    return { data: filtered, error: null };
   } catch (err) {
     return {
       data: [],
@@ -113,16 +119,100 @@ export async function fetchAllAdminMedia(): Promise<{ data: GrseiMedia[]; error:
     const { data, error } = await supabase
       .from(MEDIA_TABLE)
       .select('id, title, description, media_type, file_path, youtube_url, category, published, created_at')
+      .neq('category', SYSTEM_CMS_CATEGORY)
       .order('created_at', { ascending: false });
 
     if (error) {
       return { data: [], error: error.message };
     }
-    return { data: (data as GrseiMedia[]) || [], error: null };
+    const filtered = ((data as GrseiMedia[]) || []).filter(
+      (item) => item.category !== SYSTEM_CMS_CATEGORY
+    );
+    return { data: filtered, error: null };
   } catch (err) {
     return {
       data: [],
       error: err instanceof Error ? err.message : 'Failed to load media records.',
+    };
+  }
+}
+
+export async function fetchCmsFromSupabase(): Promise<CmsState | null> {
+  try {
+    const { data, error } = await supabase
+      .from(MEDIA_TABLE)
+      .select('id, description, created_at')
+      .eq('category', SYSTEM_CMS_CATEGORY)
+      .eq('published', true)
+      .order('created_at', { ascending: false })
+      .limit(1);
+
+    if (error || !data || data.length === 0) return null;
+    const raw = data[0]?.description;
+    if (!raw || typeof raw !== 'string') return null;
+
+    const parsed = JSON.parse(raw) as CmsState;
+    if (parsed && parsed.homepage && Array.isArray(parsed.programmes)) {
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveCmsToSupabase(
+  nextState: CmsState
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const serialized = JSON.stringify(nextState);
+    const { data: existingRows, error: selectErr } = await supabase
+      .from(MEDIA_TABLE)
+      .select('id')
+      .eq('category', SYSTEM_CMS_CATEGORY)
+      .order('created_at', { ascending: false })
+      .limit(1);
+
+    if (selectErr) {
+      return { ok: false, error: selectErr.message };
+    }
+
+    if (existingRows && existingRows.length > 0 && existingRows[0]?.id) {
+      const { error: updateErr } = await supabase
+        .from(MEDIA_TABLE)
+        .update({
+          title: SYSTEM_CMS_CATEGORY,
+          description: serialized,
+          published: true,
+        })
+        .eq('id', existingRows[0].id);
+
+      if (updateErr) {
+        return { ok: false, error: updateErr.message };
+      }
+      return { ok: true };
+    }
+
+    const { error: insertErr } = await supabase.from(MEDIA_TABLE).insert([
+      {
+        title: SYSTEM_CMS_CATEGORY,
+        description: serialized,
+        media_type: 'photo',
+        file_path: null,
+        youtube_url: null,
+        category: SYSTEM_CMS_CATEGORY,
+        published: true,
+      },
+    ]);
+
+    if (insertErr) {
+      return { ok: false, error: insertErr.message };
+    }
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Unable to save CMS configuration to Supabase.',
     };
   }
 }

@@ -1,7 +1,47 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import type { CmsState, GrseiMedia } from '../types';
 import { DEFAULT_CMS_STATE } from '../data/defaults';
-import { fetchPublishedMedia } from '../lib/supabase';
+import { fetchCmsFromSupabase, fetchPublishedMedia } from '../lib/supabase';
+
+function mergeCmsWithDefaults(loaded: CmsState): CmsState {
+  const defaultWomen = DEFAULT_CMS_STATE.programmes.find(
+    (p) => p.id === 'womens-skills-livelihoods'
+  );
+  const mergedProgrammes = loaded.programmes.map((prog) => {
+    if (
+      prog.id === 'womens-skills-livelihoods' &&
+      defaultWomen &&
+      (!prog.secondaryImage ||
+        prog.image.includes('programme_womens_skills_1796112630320'))
+    ) {
+      return {
+        ...prog,
+        image: defaultWomen.image,
+        imageCaption: defaultWomen.imageCaption,
+        secondaryImage: defaultWomen.secondaryImage,
+        secondaryImageCaption: defaultWomen.secondaryImageCaption,
+      };
+    }
+    return prog;
+  });
+
+  return {
+    ...loaded,
+    programmes: mergedProgrammes,
+    googleAds: {
+      ...(DEFAULT_CMS_STATE.googleAds || { googleAdsId: '' }),
+      ...(loaded.googleAds || {}),
+      googleAdsId:
+        loaded.googleAds?.googleAdsId ||
+        DEFAULT_CMS_STATE.googleAds?.googleAdsId ||
+        '',
+      gaMeasurementId:
+        loaded.googleAds?.gaMeasurementId ||
+        DEFAULT_CMS_STATE.googleAds?.gaMeasurementId ||
+        '',
+    },
+  };
+}
 
 interface CmsContextValue {
   cms: CmsState;
@@ -37,29 +77,20 @@ export function CmsProvider({ children }: { children: React.ReactNode }) {
   const refreshCms = useCallback(async () => {
     try {
       const res = await fetch('/api/cms');
-      if (res.ok) {
-        const payload = await res.json();
+      if (res.ok && res.status !== 204) {
+        const payload = await res.json().catch(() => null);
         if (payload && payload.homepage && Array.isArray(payload.programmes)) {
-          const loaded = payload as CmsState;
-          setCms({
-            ...loaded,
-            googleAds: {
-              ...(DEFAULT_CMS_STATE.googleAds || { googleAdsId: '' }),
-              ...(loaded.googleAds || {}),
-              googleAdsId:
-                loaded.googleAds?.googleAdsId ||
-                DEFAULT_CMS_STATE.googleAds?.googleAdsId ||
-                '',
-              gaMeasurementId:
-                loaded.googleAds?.gaMeasurementId ||
-                DEFAULT_CMS_STATE.googleAds?.gaMeasurementId ||
-                '',
-            },
-          });
+          setCms(mergeCmsWithDefaults(payload as CmsState));
+          return;
         }
       }
     } catch {
-      // Static hosting fallback: keep DEFAULT_CMS_STATE cleanly
+      // Static hosting or offline: fall through to Supabase CMS lookup
+    }
+
+    const supaCms = await fetchCmsFromSupabase();
+    if (supaCms) {
+      setCms(mergeCmsWithDefaults(supaCms));
     }
   }, []);
 

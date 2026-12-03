@@ -36,6 +36,7 @@ import {
   isSafeHttpUrl,
   MEDIA_TABLE,
   normalizeMediaType,
+  saveCmsToSupabase,
   STORAGE_BUCKET,
   supabase,
   uploadFileToStorage,
@@ -517,7 +518,7 @@ export function AdminPage() {
     }
   };
 
-  // Save CMS changes (Homepage, Programmes, Stories, Team, Payment Config)
+  // Save CMS changes (Homepage, Programmes, Stories, Team, Partners, Payment Config)
   const saveCmsToServer = async (nextState: CmsState) => {
     if (!session) return;
     setSavingCms(true);
@@ -532,15 +533,47 @@ export function AdminPage() {
       });
 
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        showNotice('err', data.error || 'Failed to save website content.');
-      } else {
+      if (res.ok) {
+        // Mirror to Supabase as well so Cloudflare and Node remain synchronized
+        void saveCmsToSupabase(nextState);
         updateCmsLocal(nextState);
         await refreshCms();
         showNotice('ok', 'Website content saved and published.');
+        return;
       }
+
+      const canFallbackToSupabase =
+        res.status === 404 ||
+        res.status === 405 ||
+        res.status === 502 ||
+        res.status === 503 ||
+        data.code === 'NODE_BACKEND_REQUIRED';
+
+      if (canFallbackToSupabase) {
+        const supaRes = await saveCmsToSupabase(nextState);
+        if (supaRes.ok) {
+          updateCmsLocal(nextState);
+          await refreshCms();
+          showNotice('ok', 'Website content saved and published.');
+        } else {
+          showNotice(
+            'err',
+            supaRes.error || 'Could not save website content to Supabase.'
+          );
+        }
+        return;
+      }
+
+      showNotice('err', data.error || 'Failed to save website content.');
     } catch {
-      showNotice('err', 'Network error saving website content.');
+      const supaRes = await saveCmsToSupabase(nextState);
+      if (supaRes.ok) {
+        updateCmsLocal(nextState);
+        await refreshCms();
+        showNotice('ok', 'Website content saved and published.');
+      } else {
+        showNotice('err', 'Network error saving website content.');
+      }
     } finally {
       setSavingCms(false);
     }
