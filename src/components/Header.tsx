@@ -176,7 +176,7 @@ export function Header() {
           aria-label="GRSEI Home"
         >
           <img
-            src={ORGANIZATION_INFO.logoUrl}
+            src={cms.siteSettings?.logoUrl || ORGANIZATION_INFO.logoUrl}
             alt="GRSEI Official Logo"
             className="h-10 w-10 object-contain shrink-0"
           />

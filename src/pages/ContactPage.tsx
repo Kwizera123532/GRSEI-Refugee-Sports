@@ -152,10 +152,10 @@ export function ContactPage() {
                         General Inquiries
                       </p>
                       <a
-                        href={`mailto:${ORGANIZATION_INFO.generalEmail}`}
+                        href={`mailto:${cms.siteSettings?.generalEmail || ORGANIZATION_INFO.generalEmail}`}
                         className="font-medium text-[#0A3161] hover:text-[#0072CE] break-all"
                       >
-                        {ORGANIZATION_INFO.generalEmail}
+                        {cms.siteSettings?.generalEmail || ORGANIZATION_INFO.generalEmail}
                       </a>
                     </div>
                   </div>
@@ -167,10 +167,10 @@ export function ContactPage() {
                         Founder &amp; Executive Director ({ORGANIZATION_INFO.founder})
                       </p>
                       <a
-                        href={`mailto:${ORGANIZATION_INFO.founderEmail}`}
+                        href={`mailto:${cms.siteSettings?.founderEmail || ORGANIZATION_INFO.founderEmail}`}
                         className="font-medium text-[#0A3161] hover:text-[#0072CE] break-all"
                       >
-                        {ORGANIZATION_INFO.founderEmail}
+                        {cms.siteSettings?.founderEmail || ORGANIZATION_INFO.founderEmail}
                       </a>
                     </div>
                   </div>
@@ -182,12 +182,12 @@ export function ContactPage() {
                         WhatsApp
                       </p>
                       <a
-                        href={ORGANIZATION_INFO.whatsappUrl}
+                        href={cms.siteSettings?.whatsappUrl || ORGANIZATION_INFO.whatsappUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 font-medium text-[#0A3161] hover:text-[#15803D]"
                       >
-                        <span>{ORGANIZATION_INFO.whatsappDisplay}</span>
+                        <span>{cms.siteSettings?.whatsappDisplay || ORGANIZATION_INFO.whatsappDisplay}</span>
                         <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                       </a>
                     </div>
@@ -199,9 +199,11 @@ export function ContactPage() {
                       <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                         Location &amp; Registration
                       </p>
-                      <p className="font-medium text-[#0A3161]">{ORGANIZATION_INFO.location}</p>
+                      <p className="font-medium text-[#0A3161]">
+                        {cms.siteSettings?.location || ORGANIZATION_INFO.location}
+                      </p>
                       <p className="text-xs font-mono text-slate-500">
-                        Reg. No: {ORGANIZATION_INFO.registrationNumber}
+                        Reg. No: {cms.siteSettings?.registrationNumber || ORGANIZATION_INFO.registrationNumber}
                       </p>
                     </div>
                   </div>

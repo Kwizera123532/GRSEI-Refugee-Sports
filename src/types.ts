@@ -44,6 +44,7 @@ export interface TeamMember {
   role: string;
   bio: string;
   email?: string;
+  photoUrl?: string;
 }
 
 export interface PartnerReference {
@@ -65,13 +66,73 @@ export interface PaymentProviderConfig {
   isPrimary?: boolean;
 }
 
+export interface HomepageFactItem {
+  label: string;
+  value: string;
+  subtitle: string;
+}
+
 export interface HomepageConfig {
   heroHeadline: string;
   heroSubheadline: string;
+  heroBadge?: string;
+  heroImageUrl?: string;
+  heroVideoUrl?: string;
+  heroPrimaryCtaLabel?: string;
+  heroTalentCtaLabel?: string;
+  heroSecondaryCtaLabel?: string;
+  factsStrip?: HomepageFactItem[];
+  programmesEyebrow?: string;
+  programmesHeading?: string;
+  featuredVideoEyebrow?: string;
   featuredVideoTitle: string;
   featuredVideoDescription: string;
   featuredVideoUrl: string;
   featuredAnnouncement: string;
+  newsEyebrow?: string;
+  newsHeading?: string;
+  partnersEyebrow?: string;
+  partnersHeading?: string;
+  partnersDescription?: string;
+  talentEyebrow?: string;
+  talentHeading?: string;
+  talentDescription?: string;
+  donateEyebrow?: string;
+  donateHeading?: string;
+  donateDescription?: string;
+  donateCardTitle?: string;
+  donateCardDescription?: string;
+}
+
+export interface AboutConfig {
+  headerEyebrow: string;
+  headerHeadline: string;
+  headerSubtitle: string;
+  storyEyebrow: string;
+  storyHeadline: string;
+  storyParagraph1: string;
+  storyParagraph2: string;
+  storyImageUrl: string;
+  storyImageCaption: string;
+  missionTitle: string;
+  missionText: string;
+  visionTitle: string;
+  visionText: string;
+  founderQuote: string;
+  founderPhotoUrl?: string;
+}
+
+export interface SiteSettingsConfig {
+  logoUrl: string;
+  generalEmail: string;
+  founderEmail: string;
+  whatsappDisplay: string;
+  whatsappUrl: string;
+  location: string;
+  registrationNumber: string;
+  footerMission: string;
+  footerNewsletterTitle: string;
+  footerNewsletterDescription: string;
 }
 
 export interface ImpactReportItem {
@@ -102,6 +163,8 @@ export interface CmsState {
   paymentProviders: PaymentProviderConfig[];
   reports: ImpactReportItem[];
   googleAds?: GoogleAdsConfig;
+  about?: AboutConfig;
+  siteSettings?: SiteSettingsConfig;
 }
 
 export interface FormSubmission {

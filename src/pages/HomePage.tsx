@@ -20,7 +20,25 @@ export function HomePage() {
   const { cms, media, mediaLoading } = useCms();
   const [selectedMedia, setSelectedMedia] = useState<GrseiMedia | null>(null);
 
-  const featuredEmbed = getYouTubeEmbedUrl(cms.homepage.featuredVideoUrl);
+  const hp = cms.homepage;
+  const site = cms.siteSettings;
+  const heroImg =
+    hp.heroImageUrl && (isSafeHttpUrl(hp.heroImageUrl) || hp.heroImageUrl.startsWith('/'))
+      ? hp.heroImageUrl
+      : GENERATED_IMAGES.heroFootball;
+  const heroVideo =
+    hp.heroVideoUrl && (isSafeHttpUrl(hp.heroVideoUrl) || hp.heroVideoUrl.startsWith('/'))
+      ? hp.heroVideoUrl
+      : null;
+
+  const featuredEmbed = getYouTubeEmbedUrl(hp.featuredVideoUrl);
+  const directFeaturedVideo =
+    !featuredEmbed &&
+    hp.featuredVideoUrl &&
+    (isSafeHttpUrl(hp.featuredVideoUrl) || hp.featuredVideoUrl.startsWith('/'))
+      ? hp.featuredVideoUrl
+      : null;
+
   const publishedStories = cms.stories.filter((s) => s.published).slice(0, 3);
   const latestMedia = media.slice(0, 3);
   const primaryProvider =
@@ -30,6 +48,32 @@ export function HomePage() {
     primaryProvider && !primaryProvider.hostedCheckoutUrl.includes('betterworld.org')
       ? primaryProvider.hostedCheckoutUrl
       : ORGANIZATION_INFO.donorboxUrl;
+
+  const factsStrip =
+    hp.factsStrip && hp.factsStrip.length > 0
+      ? hp.factsStrip
+      : [
+          {
+            label: 'Official Registration',
+            value: site?.registrationNumber || ORGANIZATION_INFO.registrationNumber,
+            subtitle: 'Registered nonprofit organization in Burundi',
+          },
+          {
+            label: 'Community Scope',
+            value: `${cms.programmes.length} Core Programmes`,
+            subtitle: 'Sports, creative arts, digital skills, leadership, women & peace',
+          },
+          {
+            label: 'Operating Base',
+            value: site?.location || ORGANIZATION_INFO.location,
+            subtitle: 'Serving refugee and host-community families',
+          },
+          {
+            label: 'Reporting Transparency',
+            value: 'Verified Metrics Only',
+            subtitle: 'View documented reports & field media',
+          },
+        ];
 
   return (
     <>
@@ -41,12 +85,24 @@ export function HomePage() {
       {/* 1. Hero Section */}
       <section className="relative bg-[#062044] text-white overflow-hidden">
         <div className="absolute inset-0">
-          <ResilientImage
-            src={GENERATED_IMAGES.heroFootball}
-            alt="East African youth playing football together at golden hour in a community setting"
-            className="w-full h-full object-cover object-center opacity-55"
-            fallbackTitle="GRSEI Youth Sports"
-          />
+          {heroVideo ? (
+            <video
+              src={heroVideo}
+              poster={heroImg}
+              autoPlay
+              muted
+              loop
+              playsInline
+              className="w-full h-full object-cover object-center opacity-55"
+            />
+          ) : (
+            <ResilientImage
+              src={heroImg}
+              alt="GRSEI community youth empowerment in Giharo, Burundi"
+              className="w-full h-full object-cover object-center opacity-55"
+              fallbackTitle="GRSEI Youth Sports"
+            />
+          )}
           <div
             className="absolute inset-0 bg-gradient-to-r from-[#062044]/95 via-[#0A3161]/85 to-[#005CA8]/45"
             aria-hidden="true"
@@ -56,15 +112,15 @@ export function HomePage() {
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 lg:py-36">
           <div className="max-w-2xl space-y-6">
             <p className="text-xs sm:text-sm font-medium tracking-wider uppercase text-[#F59E0B]">
-              Giharo, Burundi · Reg. {ORGANIZATION_INFO.registrationNumber}
+              {hp.heroBadge || `Giharo, Burundi · Reg. ${site?.registrationNumber || ORGANIZATION_INFO.registrationNumber}`}
             </p>
 
             <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.08] text-white">
-              {cms.homepage.heroHeadline}
+              {hp.heroHeadline}
             </h1>
 
             <p className="text-base sm:text-lg text-slate-200 leading-relaxed max-w-xl">
-              {cms.homepage.heroSubheadline}
+              {hp.heroSubheadline}
             </p>
 
             <div className="pt-2 flex flex-wrap items-center gap-4">
@@ -73,20 +129,20 @@ export function HomePage() {
                 className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0"
               >
                 <HeartHandshake className="w-4 h-4" aria-hidden="true" />
-                <span>Donate Now</span>
+                <span>{hp.heroPrimaryCtaLabel || 'Donate Now'}</span>
               </Link>
               <Link
                 to="/talent-unbound"
                 className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-[#062044] bg-[#F59E0B] hover:bg-[#D97706] hover:text-white rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0"
               >
                 <UserPlus className="w-4 h-4" aria-hidden="true" />
-                <span>Join Now Talent Unbound</span>
+                <span>{hp.heroTalentCtaLabel || 'Join Now Talent Unbound'}</span>
               </Link>
               <Link
                 to="/programmes"
                 className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white border border-white/35 bg-[#0072CE]/25 hover:bg-[#0072CE]/45 rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0"
               >
-                <span>Explore Our Programmes</span>
+                <span>{hp.heroSecondaryCtaLabel || 'Explore Our Programmes'}</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
             </div>
@@ -94,59 +150,44 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 2. Verified Organizational Facts Strip (No invented statistics) */}
+      {/* 2. Verified Organizational Facts Strip (Admin Editable) */}
       <section className="bg-[#F6F9FC] border-b border-slate-200" aria-label="Organizational Profile Facts">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
-            <div className="pt-2 sm:pt-0 sm:pr-6">
-              <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-                Official Registration
-              </p>
-              <p className="mt-1 font-mono text-lg font-medium text-[#0A3161] tabular-nums">
-                {ORGANIZATION_INFO.registrationNumber}
-              </p>
-              <p className="mt-1 text-xs text-slate-600">
-                Registered nonprofit organization in Burundi
-              </p>
-            </div>
-
-            <div className="pt-4 sm:pt-0 sm:px-6">
-              <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-                Community Scope
-              </p>
-              <p className="mt-1 font-serif text-xl font-semibold text-[#0A3161]">
-                {cms.programmes.length} Core Programmes
-              </p>
-              <p className="mt-1 text-xs text-slate-600">
-                Sports, creative arts, digital skills, leadership, women &amp; peace
-              </p>
-            </div>
-
-            <div className="pt-4 sm:pt-0 sm:px-6">
-              <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-                Operating Base
-              </p>
-              <p className="mt-1 font-serif text-xl font-semibold text-[#0A3161]">
-                {ORGANIZATION_INFO.location}
-              </p>
-              <p className="mt-1 text-xs text-slate-600">
-                Serving refugee and host-community families
-              </p>
-            </div>
-
-            <div className="pt-4 sm:pt-0 sm:pl-6">
-              <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-                Reporting Transparency
-              </p>
-              <p className="mt-1 font-serif text-xl font-semibold text-[#0A3161]">
-                Verified Metrics Only
-              </p>
-              <p className="mt-1 text-xs text-slate-600">
-                <Link to="/impact" className="text-[#0072CE] font-medium hover:underline">
-                  View documented reports &amp; field media
-                </Link>
-              </p>
-            </div>
+            {factsStrip.map((fact, idx) => (
+              <div
+                key={`${fact.label}-${idx}`}
+                className={
+                  idx === 0
+                    ? 'pt-2 sm:pt-0 sm:pr-6'
+                    : idx === factsStrip.length - 1
+                    ? 'pt-4 sm:pt-0 sm:pl-6'
+                    : 'pt-4 sm:pt-0 sm:px-6'
+                }
+              >
+                <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                  {fact.label}
+                </p>
+                <p
+                  className={
+                    idx === 0
+                      ? 'mt-1 font-mono text-lg font-medium text-[#0A3161] tabular-nums'
+                      : 'mt-1 font-serif text-xl font-semibold text-[#0A3161]'
+                  }
+                >
+                  {fact.value}
+                </p>
+                <p className="mt-1 text-xs text-slate-600">
+                  {idx === factsStrip.length - 1 ? (
+                    <Link to="/impact" className="text-[#0072CE] font-medium hover:underline">
+                      {fact.subtitle}
+                    </Link>
+                  ) : (
+                    fact.subtitle
+                  )}
+                </p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -157,10 +198,10 @@ export function HomePage() {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-10 border-b border-slate-200">
             <div className="max-w-2xl space-y-3">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#0072CE]">
-                Our Work in Giharo
+                {hp.programmesEyebrow || 'Our Work in Giharo'}
               </p>
               <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0A3161] tracking-tight">
-                Six Integrated Pillars of Youth &amp; Community Empowerment
+                {hp.programmesHeading || 'Six Integrated Pillars of Youth & Community Empowerment'}
               </h2>
             </div>
             <Link
@@ -238,13 +279,13 @@ export function HomePage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             <div className="lg:col-span-5 space-y-5">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
-                Featured Documentary Film
+                {hp.featuredVideoEyebrow || 'Featured Documentary Film'}
               </p>
               <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-white tracking-tight">
-                {cms.homepage.featuredVideoTitle}
+                {hp.featuredVideoTitle}
               </h2>
               <p className="text-base text-slate-200 leading-relaxed">
-                {cms.homepage.featuredVideoDescription}
+                {hp.featuredVideoDescription}
               </p>
               <div className="pt-2 flex flex-wrap items-center gap-4">
                 <Link
@@ -254,14 +295,16 @@ export function HomePage() {
                   <span>Explore Media Gallery</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
-                <a
-                  href={cms.homepage.featuredVideoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 text-sm font-medium text-slate-200 hover:text-white underline underline-offset-4"
-                >
-                  Open on YouTube
-                </a>
+                {hp.featuredVideoUrl && isSafeHttpUrl(hp.featuredVideoUrl) && (
+                  <a
+                    href={hp.featuredVideoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 text-sm font-medium text-slate-200 hover:text-white underline underline-offset-4"
+                  >
+                    {featuredEmbed ? 'Open on YouTube' : 'Open Video'}
+                  </a>
+                )}
               </div>
             </div>
 
@@ -270,10 +313,18 @@ export function HomePage() {
                 {featuredEmbed ? (
                   <iframe
                     src={featuredEmbed}
-                    title={cms.homepage.featuredVideoTitle}
+                    title={hp.featuredVideoTitle}
                     className="w-full h-full border-0"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
+                  />
+                ) : directFeaturedVideo ? (
+                  <video
+                    src={directFeaturedVideo}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    className="w-full h-full object-contain bg-black"
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-slate-400 text-sm p-6">
@@ -292,10 +343,10 @@ export function HomePage() {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-slate-200">
             <div className="max-w-2xl space-y-2.5">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#15803D]">
-                Blog &amp; Community Updates
+                {hp.newsEyebrow || 'Blog & Community Updates'}
               </p>
               <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0A3161]">
-                Latest News &amp; Activities
+                {hp.newsHeading || 'Latest News & Activities'}
               </h2>
             </div>
             <Link
@@ -454,13 +505,14 @@ export function HomePage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             <div className="lg:col-span-5 space-y-4">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#D97706]">
-                Collaboration &amp; Alignment
+                {hp.partnersEyebrow || 'Collaboration & Alignment'}
               </p>
               <h2 className="font-serif text-3xl font-semibold text-[#0A3161]">
-                Building Global Alliances for Refugee Youth
+                {hp.partnersHeading || 'Building Global Alliances for Refugee Youth'}
               </h2>
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                GRSEI welcomes transparent, accountable partnerships with international NGOs, foundations, UN agencies, sports coalitions, and educational institutions. The networks listed alongside represent prospective collaboration and sector alignment areas—we never claim formal endorsement without signed agreements.
+                {hp.partnersDescription ||
+                  'GRSEI welcomes transparent, accountable partnerships with international NGOs, foundations, UN agencies, sports coalitions, and educational institutions. The networks listed alongside represent prospective collaboration and sector alignment areas—we never claim formal endorsement without signed agreements.'}
               </p>
               <Link
                 to="/partner"
@@ -519,13 +571,14 @@ export function HomePage() {
           <div className="rounded-2xl border border-[#0072CE]/25 bg-[#F6F9FC] p-8 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7 space-y-4">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#0072CE]">
-                Official Creator Platform · Giharo &amp; Beyond
+                {hp.talentEyebrow || 'Official Creator Platform · Giharo & Beyond'}
               </p>
               <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0A3161]">
-                GRSEI Talent Unbound
+                {hp.talentHeading || 'GRSEI Talent Unbound'}
               </h2>
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                Are you a young athlete, musician, dancer, painter, or digital creator? Register with Gmail, Facebook, or email, submit two social media links for official verification (15 minutes – 4 hours), publish photos and videos, and invite friends to reach Level 1 Bronze, Level 2 Silver, and Level 3 Gold.
+                {hp.talentDescription ||
+                  'Are you a young athlete, musician, dancer, painter, or digital creator? Register with Gmail, Facebook, or email, submit two social media links for official verification (15 minutes – 4 hours), publish photos and videos, and invite friends to reach Level 1 Bronze, Level 2 Silver, and Level 3 Gold.'}
               </p>
               <div className="pt-2 flex flex-wrap items-center gap-4">
                 <Link
@@ -588,13 +641,14 @@ export function HomePage() {
           <div className="bg-gradient-to-br from-[#062044] via-[#0A3161] to-[#114686] text-white rounded-2xl p-8 sm:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center shadow-lg">
             <div className="lg:col-span-7 space-y-5">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
-                Active International Fundraising
+                {hp.donateEyebrow || 'Active International Fundraising'}
               </p>
               <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-white leading-tight">
-                {ORGANIZATION_INFO.campaignTitle}
+                {hp.donateHeading || ORGANIZATION_INFO.campaignTitle}
               </h2>
               <p className="text-base text-slate-200 leading-relaxed">
-                Your support equips refugee and vulnerable children, youth, and women in Giharo with safe sports equipment, mentorship, creative workshops, digital literacy, and inclusive learning spaces.
+                {hp.donateDescription ||
+                  'Your support equips refugee and vulnerable children, youth, and women in Giharo with safe sports equipment, mentorship, creative workshops, digital literacy, and inclusive learning spaces.'}
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs text-slate-200">
                 <span className="inline-flex items-center gap-2">
@@ -619,10 +673,11 @@ export function HomePage() {
                     Direct Online Giving
                   </p>
                   <h3 className="font-serif text-xl sm:text-2xl font-semibold text-[#0A3161]">
-                    Empowering Young Lives. Building Peace.
+                    {hp.donateCardTitle || 'Empowering Young Lives. Building Peace.'}
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    Donate securely right here using our official Donorbox popup form — fast, encrypted, and open worldwide.
+                    {hp.donateCardDescription ||
+                      'Donate securely right here using our official Donorbox popup form — fast, encrypted, and open worldwide.'}
                   </p>
                 </div>
 

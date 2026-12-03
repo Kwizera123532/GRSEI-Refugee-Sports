@@ -31,6 +31,9 @@ const CORE_VALUES = [
 
 export function AboutPage() {
   const { cms } = useCms();
+  const about = cms.about;
+  const site = cms.siteSettings;
+  const storyImg = about?.storyImageUrl || GENERATED_IMAGES.peacebuilding;
 
   return (
     <>
@@ -44,13 +47,14 @@ export function AboutPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl space-y-4">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
-              About Our Organization
+              {about?.headerEyebrow || 'About Our Organization'}
             </p>
             <h1 className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight">
-              Rooted in Giharo. Committed to Youth Dignity and Peace.
+              {about?.headerHeadline || 'Rooted in Giharo. Committed to Youth Dignity and Peace.'}
             </h1>
             <p className="text-base sm:text-lg text-slate-200 leading-relaxed">
-              {ORGANIZATION_INFO.fullName} is a legally registered grassroots nonprofit organization in Burundi dedicated to unlocking resilience, education, and community cohesion for refugee and vulnerable populations.
+              {about?.headerSubtitle ||
+                `${ORGANIZATION_INFO.fullName} is a legally registered grassroots nonprofit organization in Burundi dedicated to unlocking resilience, education, and community cohesion for refugee and vulnerable populations.`}
             </p>
           </div>
         </div>
@@ -62,17 +66,19 @@ export function AboutPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
             <div className="lg:col-span-6 space-y-6">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#15803D]">
-                Our Story &amp; Community Approach
+                {about?.storyEyebrow || 'Our Story & Community Approach'}
               </p>
               <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0A3161]">
-                Why Sports, Arts, and Skills Matter in Displacement
+                {about?.storyHeadline || 'Why Sports, Arts, and Skills Matter in Displacement'}
               </h2>
               <div className="space-y-4 text-slate-700 leading-relaxed">
                 <p>
-                  Displacement interrupts far more than housing—it disrupts schooling, social belonging, mentorship, and safe spaces to grow. In Giharo, Burundi, GRSEI emerged from a clear conviction: young people and families need structured, joyful spaces where healing and practical skill-building happen together.
+                  {about?.storyParagraph1 ||
+                    'Displacement interrupts far more than housing—it disrupts schooling, social belonging, mentorship, and safe spaces to grow. In Giharo, Burundi, GRSEI emerged from a clear conviction: young people and families need structured, joyful spaces where healing and practical skill-building happen together.'}
                 </p>
                 <p>
-                  Our community-centered approach begins by bringing refugee and host-community youth onto the same pitch and into the same learning circles. Through football, creative arts, digital literacy, women&apos;s livelihoods, and peace dialogues, participants build trust across backgrounds while gaining tools for self-reliance.
+                  {about?.storyParagraph2 ||
+                    "Our community-centered approach begins by bringing refugee and host-community youth onto the same pitch and into the same learning circles. Through football, creative arts, digital literacy, women's livelihoods, and peace dialogues, participants build trust across backgrounds while gaining tools for self-reliance."}
                 </p>
               </div>
             </div>
@@ -80,14 +86,15 @@ export function AboutPage() {
             <div className="lg:col-span-6 space-y-3">
               <div className="aspect-[16/10] rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
                 <ResilientImage
-                  src={GENERATED_IMAGES.peacebuilding}
-                  alt="Youth and community leaders gathered in an outdoor peacebuilding circle in Burundi"
+                  src={storyImg}
+                  alt={about?.storyImageCaption || 'Youth and community leaders gathered in an outdoor peacebuilding circle in Burundi'}
                   className="w-full h-full object-cover"
                   fallbackTitle="Community Peacebuilding Dialogue"
                 />
               </div>
               <p className="text-xs text-slate-500 italic">
-                Illustrative scene reflecting GRSEI&apos;s intergenerational dialogue and community-centered approach.
+                {about?.storyImageCaption ||
+                  "Illustrative scene reflecting GRSEI's intergenerational dialogue and community-centered approach."}
               </p>
             </div>
           </div>
@@ -103,10 +110,10 @@ export function AboutPage() {
                 Our Mission
               </p>
               <h2 className="font-serif text-2xl font-semibold text-[#0A3161]">
-                Holistic Grassroots Empowerment
+                {about?.missionTitle || 'Holistic Grassroots Empowerment'}
               </h2>
               <p className="text-slate-700 leading-relaxed">
-                {ORGANIZATION_INFO.mission}
+                {about?.missionText || ORGANIZATION_INFO.mission}
               </p>
             </div>
 
@@ -115,10 +122,11 @@ export function AboutPage() {
                 Our Vision
               </p>
               <h2 className="font-serif text-2xl font-semibold text-[#0A3161]">
-                Peaceful, Self-Reliant Communities
+                {about?.visionTitle || 'Peaceful, Self-Reliant Communities'}
               </h2>
               <p className="text-slate-700 leading-relaxed">
-                A welcoming society in Burundi and the wider region where refugee and vulnerable children, youth, and women thrive with dignity, recognized talent, digital readiness, and peaceful coexistence.
+                {about?.visionText ||
+                  'A welcoming society in Burundi and the wider region where refugee and vulnerable children, youth, and women thrive with dignity, recognized talent, digital readiness, and peaceful coexistence.'}
               </p>
             </div>
           </div>
@@ -155,34 +163,49 @@ export function AboutPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             {/* Founder Spotlight */}
             <div className="lg:col-span-7 bg-[#F6F9FC] border border-slate-200 rounded-2xl p-8 sm:p-10 space-y-5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#D97706]">
-                Founder&apos;s Note
-              </p>
-              <h2 className="font-serif text-3xl font-semibold text-[#0A3161]">
-                {ORGANIZATION_INFO.founder}
-              </h2>
-              <p className="text-sm font-medium text-slate-500">
-                Founder &amp; Executive Director · {ORGANIZATION_INFO.location}
-              </p>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-5">
+                {about?.founderPhotoUrl && (
+                  <div className="w-20 h-20 rounded-xl overflow-hidden border border-slate-200 bg-white shrink-0">
+                    <ResilientImage
+                      src={about.founderPhotoUrl}
+                      alt={ORGANIZATION_INFO.founder}
+                      className="w-full h-full object-cover"
+                      fallbackTitle={ORGANIZATION_INFO.founder}
+                    />
+                  </div>
+                )}
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#D97706]">
+                    Founder&apos;s Note
+                  </p>
+                  <h2 className="font-serif text-3xl font-semibold text-[#0A3161] mt-1">
+                    {ORGANIZATION_INFO.founder}
+                  </h2>
+                  <p className="text-sm font-medium text-slate-500">
+                    Founder &amp; Executive Director · {site?.location || ORGANIZATION_INFO.location}
+                  </p>
+                </div>
+              </div>
               <p className="text-slate-700 leading-relaxed">
-                &ldquo;When young people step onto a pitch or pick up a drum, a notebook, or a laptop in a safe environment, they are reminded that displacement does not define the limits of their future. GRSEI exists to stand beside youth, women, and families in Giharo with consistent opportunity and dignity.&rdquo;
+                {about?.founderQuote ||
+                  '"When young people step onto a pitch or pick up a drum, a notebook, or a laptop in a safe environment, they are reminded that displacement does not define the limits of their future. GRSEI exists to stand beside youth, women, and families in Giharo with consistent opportunity and dignity."'}
               </p>
               <div className="pt-2 flex flex-wrap gap-6 text-sm">
                 <a
-                  href={`mailto:${ORGANIZATION_INFO.founderEmail}`}
+                  href={`mailto:${site?.founderEmail || ORGANIZATION_INFO.founderEmail}`}
                   className="inline-flex items-center gap-2 font-medium text-[#0A3161] hover:text-[#0072CE]"
                 >
                   <Mail className="w-4 h-4 text-[#D97706]" aria-hidden="true" />
-                  <span>{ORGANIZATION_INFO.founderEmail}</span>
+                  <span>{site?.founderEmail || ORGANIZATION_INFO.founderEmail}</span>
                 </a>
                 <a
-                  href={ORGANIZATION_INFO.whatsappUrl}
+                  href={site?.whatsappUrl || ORGANIZATION_INFO.whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 font-medium text-[#0A3161] hover:text-[#15803D]"
                 >
                   <Phone className="w-4 h-4 text-[#15803D]" aria-hidden="true" />
-                  <span>{ORGANIZATION_INFO.whatsappDisplay}</span>
+                  <span>{site?.whatsappDisplay || ORGANIZATION_INFO.whatsappDisplay}</span>
                 </a>
               </div>
             </div>
@@ -197,7 +220,7 @@ export function AboutPage() {
                   </h2>
                 </div>
                 <img
-                  src={ORGANIZATION_INFO.logoUrl}
+                  src={site?.logoUrl || ORGANIZATION_INFO.logoUrl}
                   alt="GRSEI Official Emblem"
                   className="h-14 w-14 object-contain shrink-0"
                 />
@@ -212,7 +235,7 @@ export function AboutPage() {
                 <div className="py-3 flex justify-between gap-4">
                   <dt className="text-slate-500">Registration Number</dt>
                   <dd className="font-mono font-medium text-[#0A3161] tabular-nums">
-                    {ORGANIZATION_INFO.registrationNumber}
+                    {site?.registrationNumber || ORGANIZATION_INFO.registrationNumber}
                   </dd>
                 </div>
                 <div className="py-3 flex justify-between gap-4">
@@ -226,7 +249,7 @@ export function AboutPage() {
                 <div className="py-3 flex justify-between gap-4">
                   <dt className="text-slate-500">General Inquiries</dt>
                   <dd className="font-medium text-[#0A3161] break-all">
-                    {ORGANIZATION_INFO.generalEmail}
+                    {site?.generalEmail || ORGANIZATION_INFO.generalEmail}
                   </dd>
                 </div>
               </dl>
@@ -259,13 +282,25 @@ export function AboutPage() {
                   key={member.id}
                   className="border border-slate-200 rounded-xl p-6 bg-white space-y-3"
                 >
-                  <div>
-                    <h3 className="font-serif text-xl font-semibold text-[#0A3161]">
-                      {member.name}
-                    </h3>
-                    <p className="text-sm font-medium text-[#D97706] mt-0.5">
-                      {member.role}
-                    </p>
+                  <div className="flex items-center gap-3.5">
+                    {member.photoUrl && (
+                      <div className="w-14 h-14 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0">
+                        <ResilientImage
+                          src={member.photoUrl}
+                          alt={member.name}
+                          className="w-full h-full object-cover"
+                          fallbackTitle={member.name}
+                        />
+                      </div>
+                    )}
+                    <div>
+                      <h3 className="font-serif text-xl font-semibold text-[#0A3161]">
+                        {member.name}
+                      </h3>
+                      <p className="text-sm font-medium text-[#D97706] mt-0.5">
+                        {member.role}
+                      </p>
+                    </div>
                   </div>
                   <p className="text-sm text-slate-600 leading-relaxed">
                     {member.bio}

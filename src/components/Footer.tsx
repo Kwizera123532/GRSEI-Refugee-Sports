@@ -102,7 +102,7 @@ export function Footer() {
             <Link to="/" className="inline-flex items-center gap-3 group">
               <span className="inline-flex items-center justify-center bg-white rounded-xl p-1.5 shadow-sm shrink-0">
                 <img
-                  src={ORGANIZATION_INFO.logoUrl}
+                  src={cms.siteSettings?.logoUrl || ORGANIZATION_INFO.logoUrl}
                   alt="GRSEI Official Logo"
                   className="h-12 w-12 object-contain"
                 />
@@ -115,11 +115,11 @@ export function Footer() {
               {ORGANIZATION_INFO.fullName}
             </p>
             <p className="text-sm text-slate-200 leading-relaxed max-w-md">
-              {ORGANIZATION_INFO.mission}
+              {cms.siteSettings?.footerMission || ORGANIZATION_INFO.mission}
             </p>
             <div className="pt-2 text-xs font-mono text-slate-300 space-y-1">
-              <p>Burundi Nonprofit Registration: {ORGANIZATION_INFO.registrationNumber}</p>
-              <p>Founded by {ORGANIZATION_INFO.founder} · {ORGANIZATION_INFO.location}</p>
+              <p>Burundi Nonprofit Registration: {cms.siteSettings?.registrationNumber || ORGANIZATION_INFO.registrationNumber}</p>
+              <p>Founded by {ORGANIZATION_INFO.founder} · {cms.siteSettings?.location || ORGANIZATION_INFO.location}</p>
             </div>
           </div>
 
@@ -159,28 +159,28 @@ export function Footer() {
               <li className="flex items-start gap-2.5">
                 <Mail className="w-4 h-4 text-[#F59E0B] mt-0.5 shrink-0" aria-hidden="true" />
                 <div className="space-y-1">
-                  <a href={`mailto:${ORGANIZATION_INFO.generalEmail}`} className="block hover:text-white transition-colors break-all">
-                    {ORGANIZATION_INFO.generalEmail}
+                  <a href={`mailto:${cms.siteSettings?.generalEmail || ORGANIZATION_INFO.generalEmail}`} className="block hover:text-white transition-colors break-all">
+                    {cms.siteSettings?.generalEmail || ORGANIZATION_INFO.generalEmail}
                   </a>
-                  <a href={`mailto:${ORGANIZATION_INFO.founderEmail}`} className="block text-xs text-slate-300 hover:text-white transition-colors break-all">
-                    Founder: {ORGANIZATION_INFO.founderEmail}
+                  <a href={`mailto:${cms.siteSettings?.founderEmail || ORGANIZATION_INFO.founderEmail}`} className="block text-xs text-slate-300 hover:text-white transition-colors break-all">
+                    Founder: {cms.siteSettings?.founderEmail || ORGANIZATION_INFO.founderEmail}
                   </a>
                 </div>
               </li>
               <li className="flex items-center gap-2.5">
                 <Phone className="w-4 h-4 text-[#F59E0B] shrink-0" aria-hidden="true" />
                 <a
-                  href={ORGANIZATION_INFO.whatsappUrl}
+                  href={cms.siteSettings?.whatsappUrl || ORGANIZATION_INFO.whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hover:text-white transition-colors"
                 >
-                  WhatsApp: {ORGANIZATION_INFO.whatsappDisplay}
+                  WhatsApp: {cms.siteSettings?.whatsappDisplay || ORGANIZATION_INFO.whatsappDisplay}
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
                 <Globe className="w-4 h-4 text-[#F59E0B] shrink-0" aria-hidden="true" />
-                <span>{ORGANIZATION_INFO.location}</span>
+                <span>{cms.siteSettings?.location || ORGANIZATION_INFO.location}</span>
               </li>
             </ul>
           </div>
@@ -194,10 +194,11 @@ export function Footer() {
                 GRSEI Newsletter
               </p>
               <h3 className="font-serif text-xl sm:text-2xl font-semibold text-white">
-                Receive Stories &amp; Updates From Giharo
+                {cms.siteSettings?.footerNewsletterTitle || 'Receive Stories & Updates From Giharo'}
               </h3>
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                Join our mailing list to receive youth programme milestones, community events, and partnership updates.
+                {cms.siteSettings?.footerNewsletterDescription ||
+                  'Join our mailing list to receive youth programme milestones, community events, and partnership updates.'}
               </p>
             </div>
 

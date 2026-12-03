@@ -25,8 +25,26 @@ function mergeCmsWithDefaults(loaded: CmsState): CmsState {
     return prog;
   });
 
+  const mergedHomepage = {
+    ...DEFAULT_CMS_STATE.homepage,
+    ...(loaded.homepage || {}),
+    factsStrip:
+      loaded.homepage?.factsStrip && loaded.homepage.factsStrip.length > 0
+        ? loaded.homepage.factsStrip
+        : DEFAULT_CMS_STATE.homepage.factsStrip,
+  };
+
   return {
     ...loaded,
+    homepage: mergedHomepage,
+    about: {
+      ...DEFAULT_CMS_STATE.about!,
+      ...(loaded.about || {}),
+    },
+    siteSettings: {
+      ...DEFAULT_CMS_STATE.siteSettings!,
+      ...(loaded.siteSettings || {}),
+    },
     programmes: mergedProgrammes,
     googleAds: {
       ...(DEFAULT_CMS_STATE.googleAds || { googleAdsId: '' }),

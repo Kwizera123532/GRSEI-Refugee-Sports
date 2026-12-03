@@ -56,6 +56,7 @@ import type {
 } from '../types';
 import { ResilientImage } from '../components/ResilientImage';
 import { SeoHead } from '../components/SeoHead';
+import { AdminSiteEditor } from '../components/AdminSiteEditor';
 import {
   isValidGaMeasurementId,
   isValidGoogleAdsId,
@@ -139,6 +140,7 @@ export function AdminPage() {
   const [newPartnerLogoFile, setNewPartnerLogoFile] = useState<File | null>(null);
   const [savingPartner, setSavingPartner] = useState(false);
   const [uploadingPartnerId, setUploadingPartnerId] = useState<string | null>(null);
+  const [uploadingTeamId, setUploadingTeamId] = useState<string | null>(null);
   const newPartnerLogoInputRef = useRef<HTMLInputElement | null>(null);
 
   // Submissions filter & newsletter broadcast state
@@ -667,6 +669,36 @@ export function AdminPage() {
     }
   };
 
+  const handleTeamPhotoUpload = async (memberId: string, file: File) => {
+    if (!file.type.startsWith('image/')) {
+      showNotice('err', 'Please select a valid image file for the team member photo.');
+      return;
+    }
+
+    setUploadingTeamId(memberId);
+    try {
+      const { filePath, error } = await uploadFileToStorage(file, 'team');
+      if (error || !filePath) {
+        showNotice('err', `Photo upload failed: ${error || 'Storage error'}`);
+        return;
+      }
+      const publicUrl = getMediaPublicUrl(filePath);
+      if (!publicUrl) {
+        showNotice('err', 'Could not resolve public URL for uploaded portrait.');
+        return;
+      }
+
+      const nextTeam = cmsDraft.team.map((m) =>
+        m.id === memberId ? { ...m, photoUrl: publicUrl } : m
+      );
+      const nextCms: CmsState = { ...cmsDraft, team: nextTeam };
+      setCmsDraft(nextCms);
+      await saveCmsToServer(nextCms);
+    } finally {
+      setUploadingTeamId(null);
+    }
+  };
+
   const handleAddBlogPost = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!session) return;
@@ -1090,7 +1122,7 @@ export function AdminPage() {
           <div className="flex items-center gap-1 min-w-max border-t border-[#1B5AA6] pt-2">
             {[
               { id: 'media', label: 'Media & Gallery', icon: Upload },
-              { id: 'content', label: 'Homepage & Programmes', icon: FileText },
+              { id: 'content', label: 'Site Editor (Home, Media & Pages)', icon: FileText },
               { id: 'stories_team', label: 'Blog & News, Team & Partners', icon: Newspaper },
               { id: 'submissions', label: `Submissions (${submissions.length})`, icon: Inbox },
               {
@@ -1385,179 +1417,15 @@ export function AdminPage() {
             </div>
           )}
 
-          {/* TAB 2: HOMEPAGE & PROGRAMMES */}
+          {/* TAB 2: FULL SITE EDITOR (HOME, PHOTOS, VIDEOS, PROGRAMMES, ABOUT & CONTACT) */}
           {activeTab === 'content' && (
-            <div className="space-y-8">
-              <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
-                  <div>
-                    <h2 className="font-serif text-2xl font-semibold text-[#0A3161]">
-                      Homepage Featured Content
-                    </h2>
-                    <p className="text-xs text-slate-500">
-                      Update your hero message and featured video without editing code.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={savingCms}
-                    onClick={() => void saveCmsToServer(cmsDraft)}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg"
-                  >
-                    <Save className="w-4 h-4" aria-hidden="true" />
-                    <span>{savingCms ? 'Saving...' : 'Save All Content'}</span>
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  <div className="space-y-1.5">
-                    <label className="block text-sm font-medium text-slate-800">Hero Headline</label>
-                    <input
-                      type="text"
-                      value={cmsDraft.homepage.heroHeadline}
-                      onChange={(e) =>
-                        setCmsDraft({
-                          ...cmsDraft,
-                          homepage: { ...cmsDraft.homepage, heroHeadline: e.target.value },
-                        })
-                      }
-                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="block text-sm font-medium text-slate-800">
-                      Featured YouTube Video URL
-                    </label>
-                    <input
-                      type="url"
-                      value={cmsDraft.homepage.featuredVideoUrl}
-                      onChange={(e) =>
-                        setCmsDraft({
-                          ...cmsDraft,
-                          homepage: { ...cmsDraft.homepage, featuredVideoUrl: e.target.value },
-                        })
-                      }
-                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="block text-sm font-medium text-slate-800">Hero Supporting Text</label>
-                  <textarea
-                    rows={3}
-                    value={cmsDraft.homepage.heroSubheadline}
-                    onChange={(e) =>
-                      setCmsDraft({
-                        ...cmsDraft,
-                        homepage: { ...cmsDraft.homepage, heroSubheadline: e.target.value },
-                      })
-                    }
-                    className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  <div className="space-y-1.5">
-                    <label className="block text-sm font-medium text-slate-800">
-                      Featured Video Title
-                    </label>
-                    <input
-                      type="text"
-                      value={cmsDraft.homepage.featuredVideoTitle}
-                      onChange={(e) =>
-                        setCmsDraft({
-                          ...cmsDraft,
-                          homepage: { ...cmsDraft.homepage, featuredVideoTitle: e.target.value },
-                        })
-                      }
-                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="block text-sm font-medium text-slate-800">
-                      Featured Video Description
-                    </label>
-                    <input
-                      type="text"
-                      value={cmsDraft.homepage.featuredVideoDescription}
-                      onChange={(e) =>
-                        setCmsDraft({
-                          ...cmsDraft,
-                          homepage: {
-                            ...cmsDraft.homepage,
-                            featuredVideoDescription: e.target.value,
-                          },
-                        })
-                      }
-                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Edit Programme Descriptions */}
-              <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
-                <h2 className="font-serif text-2xl font-semibold text-[#0A3161]">
-                  Edit Programme Descriptions
-                </h2>
-
-                <div className="space-y-6">
-                  {cmsDraft.programmes.map((prog, idx) => (
-                    <div
-                      key={prog.id}
-                      className="p-5 border border-slate-200 rounded-xl bg-[#F6F9FC] space-y-4"
-                    >
-                      <h3 className="font-serif text-lg font-semibold text-[#0A3161]">
-                        {idx + 1}. {prog.title}
-                      </h3>
-                      <div className="space-y-1.5">
-                        <label className="block text-xs font-medium text-slate-600">
-                          Short Card Summary
-                        </label>
-                        <input
-                          type="text"
-                          value={prog.shortSummary}
-                          onChange={(e) => {
-                            const updated = [...cmsDraft.programmes];
-                            updated[idx] = { ...prog, shortSummary: e.target.value };
-                            setCmsDraft({ ...cmsDraft, programmes: updated });
-                          }}
-                          className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
-                        />
-                      </div>
-                      <div className="space-y-1.5">
-                        <label className="block text-xs font-medium text-slate-600">
-                          Full Programme Description
-                        </label>
-                        <textarea
-                          rows={3}
-                          value={prog.description}
-                          onChange={(e) => {
-                            const updated = [...cmsDraft.programmes];
-                            updated[idx] = { ...prog, description: e.target.value };
-                            setCmsDraft({ ...cmsDraft, programmes: updated });
-                          }}
-                          className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="pt-2">
-                  <button
-                    type="button"
-                    disabled={savingCms}
-                    onClick={() => void saveCmsToServer(cmsDraft)}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg"
-                  >
-                    <Save className="w-4 h-4" aria-hidden="true" />
-                    <span>{savingCms ? 'Saving...' : 'Save Programme Updates'}</span>
-                  </button>
-                </div>
-              </div>
-            </div>
+            <AdminSiteEditor
+              cmsDraft={cmsDraft}
+              setCmsDraft={setCmsDraft}
+              savingCms={savingCms}
+              onSave={saveCmsToServer}
+              showNotice={showNotice}
+            />
           )}
 
           {/* TAB 3: BLOG & LATEST NEWS, TEAM & PARTNERS */}
@@ -1937,20 +1805,53 @@ export function AdminPage() {
                       key={member.id}
                       className="p-5 border border-slate-200 rounded-xl bg-[#F6F9FC] space-y-3"
                     >
-                      <div className="flex justify-between items-center">
-                        <span className="text-xs font-mono text-slate-500">Member #{idx + 1}</span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setCmsDraft({
-                              ...cmsDraft,
-                              team: cmsDraft.team.filter((m) => m.id !== member.id),
-                            })
-                          }
-                          className="text-xs text-red-600 hover:underline"
-                        >
-                          Remove
-                        </button>
+                      <div className="flex justify-between items-center gap-3">
+                        <div className="flex items-center gap-3">
+                          {member.photoUrl && (
+                            <div className="w-11 h-11 rounded-lg overflow-hidden border border-slate-200 bg-white shrink-0">
+                              <ResilientImage
+                                src={member.photoUrl}
+                                alt={member.name}
+                                className="w-full h-full object-cover"
+                                fallbackTitle={member.name}
+                              />
+                            </div>
+                          )}
+                          <span className="text-xs font-mono text-slate-500">Member #{idx + 1}</span>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <label className="inline-flex items-center gap-1 text-xs font-medium text-[#0072CE] hover:text-[#0A3161] cursor-pointer underline">
+                            <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>
+                              {uploadingTeamId === member.id
+                                ? 'Uploading...'
+                                : member.photoUrl
+                                ? 'Change Photo'
+                                : 'Upload Photo'}
+                            </span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                if (f) void handleTeamPhotoUpload(member.id, f);
+                              }}
+                              className="hidden"
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCmsDraft({
+                                ...cmsDraft,
+                                team: cmsDraft.team.filter((m) => m.id !== member.id),
+                              })
+                            }
+                            className="text-xs text-red-600 hover:underline"
+                          >
+                            Remove
+                          </button>
+                        </div>
                       </div>
                       <input
                         type="text"

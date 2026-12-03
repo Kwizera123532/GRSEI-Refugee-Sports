@@ -80,7 +80,7 @@ export function ProgrammesPage() {
                   : 'bg-white text-slate-700 border border-slate-200 hover:border-[#0072CE]/50'
               }`}
             >
-              All 6 Programmes
+              All {cms.programmes.length} Programmes
             </button>
             {cms.programmes.map((prog) => (
               <button

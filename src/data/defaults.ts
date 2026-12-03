@@ -42,15 +42,99 @@ export const PROGRAMME_CATEGORIES = [
 
 export const DEFAULT_CMS_STATE: CmsState = {
   homepage: {
+    heroBadge: `Giharo, Burundi · Reg. ${ORGANIZATION_INFO.registrationNumber}`,
     heroHeadline: 'Empowering Young Lives. Building Peace.',
     heroSubheadline:
       'In Giharo, Burundi, GRSEI creates safe, inclusive spaces where refugee and vulnerable children, youth, women, and families build resilience through sports, creative arts, education, and digital opportunity.',
+    heroImageUrl: GENERATED_IMAGES.heroFootball,
+    heroVideoUrl: '',
+    heroPrimaryCtaLabel: 'Donate Now',
+    heroTalentCtaLabel: 'Join Now Talent Unbound',
+    heroSecondaryCtaLabel: 'Explore Our Programmes',
+    factsStrip: [
+      {
+        label: 'Official Registration',
+        value: ORGANIZATION_INFO.registrationNumber,
+        subtitle: 'Registered nonprofit organization in Burundi',
+      },
+      {
+        label: 'Community Scope',
+        value: '6 Core Programmes',
+        subtitle: 'Sports, creative arts, digital skills, leadership, women & peace',
+      },
+      {
+        label: 'Operating Base',
+        value: ORGANIZATION_INFO.location,
+        subtitle: 'Serving refugee and host-community families',
+      },
+      {
+        label: 'Reporting Transparency',
+        value: 'Verified Metrics Only',
+        subtitle: 'View documented reports & field media',
+      },
+    ],
+    programmesEyebrow: 'Our Work in Giharo',
+    programmesHeading: 'Six Integrated Pillars of Youth & Community Empowerment',
+    featuredVideoEyebrow: 'Featured Documentary Film',
     featuredVideoTitle: 'GRSEI in Action: Youth Resilience & Community Spirit',
     featuredVideoDescription:
       'Watch our official video introduction highlighting how organized sport, creative expression, and community solidarity bring young people together in Giharo.',
     featuredVideoUrl: ORGANIZATION_INFO.officialYoutubeUrl,
     featuredAnnouncement:
       'Officially registered in Burundi (Reg. No. 730/43/P/CAB/2025) and welcoming international partnerships and campaign support.',
+    newsEyebrow: 'Blog & Community Updates',
+    newsHeading: 'Latest News & Activities',
+    partnersEyebrow: 'Collaboration & Alignment',
+    partnersHeading: 'Building Global Alliances for Refugee Youth',
+    partnersDescription:
+      'GRSEI welcomes transparent, accountable partnerships with international NGOs, foundations, UN agencies, sports coalitions, and educational institutions. The networks listed alongside represent prospective collaboration and sector alignment areas—we never claim formal endorsement without signed agreements.',
+    talentEyebrow: 'Official Creator Platform · Giharo & Beyond',
+    talentHeading: 'GRSEI Talent Unbound',
+    talentDescription:
+      'Are you a young athlete, musician, dancer, painter, or digital creator? Register with Gmail, Facebook, or email, submit two social media links for official verification (15 minutes – 4 hours), publish photos and videos, and invite friends to reach Level 1 Bronze, Level 2 Silver, and Level 3 Gold.',
+    donateEyebrow: 'Active International Fundraising',
+    donateHeading: ORGANIZATION_INFO.campaignTitle,
+    donateDescription:
+      'Your support equips refugee and vulnerable children, youth, and women in Giharo with safe sports equipment, mentorship, creative workshops, digital literacy, and inclusive learning spaces.',
+    donateCardTitle: 'Empowering Young Lives. Building Peace.',
+    donateCardDescription:
+      'Donate securely right here using our official Donorbox popup form — fast, encrypted, and open worldwide.',
+  },
+  about: {
+    headerEyebrow: 'About Our Organization',
+    headerHeadline: 'Rooted in Giharo. Committed to Youth Dignity and Peace.',
+    headerSubtitle:
+      'GRSEI – Giharo Refugee Sports & Entertainment Initiative is a legally registered grassroots nonprofit organization in Burundi dedicated to unlocking resilience, education, and community cohesion for refugee and vulnerable populations.',
+    storyEyebrow: 'Our Story & Community Approach',
+    storyHeadline: 'Why Sports, Arts, and Skills Matter in Displacement',
+    storyParagraph1:
+      'Displacement interrupts far more than housing—it disrupts schooling, social belonging, mentorship, and safe spaces to grow. In Giharo, Burundi, GRSEI emerged from a clear conviction: young people and families need structured, joyful spaces where healing and practical skill-building happen together.',
+    storyParagraph2:
+      "Our community-centered approach begins by bringing refugee and host-community youth onto the same pitch and into the same learning circles. Through football, creative arts, digital literacy, women's livelihoods, and peace dialogues, participants build trust across backgrounds while gaining tools for self-reliance.",
+    storyImageUrl: GENERATED_IMAGES.peacebuilding,
+    storyImageCaption:
+      "Illustrative scene reflecting GRSEI's intergenerational dialogue and community-centered approach.",
+    missionTitle: 'Holistic Grassroots Empowerment',
+    missionText: ORGANIZATION_INFO.mission,
+    visionTitle: 'Peaceful, Self-Reliant Communities',
+    visionText:
+      'A welcoming society in Burundi and the wider region where refugee and vulnerable children, youth, and women thrive with dignity, recognized talent, digital readiness, and peaceful coexistence.',
+    founderQuote:
+      '"When young people step onto a pitch or pick up a drum, a notebook, or a laptop in a safe environment, they are reminded that displacement does not define the limits of their future. GRSEI exists to stand beside youth, women, and families in Giharo with consistent opportunity and dignity."',
+    founderPhotoUrl: '',
+  },
+  siteSettings: {
+    logoUrl: ORGANIZATION_INFO.logoUrl,
+    generalEmail: ORGANIZATION_INFO.generalEmail,
+    founderEmail: ORGANIZATION_INFO.founderEmail,
+    whatsappDisplay: ORGANIZATION_INFO.whatsappDisplay,
+    whatsappUrl: ORGANIZATION_INFO.whatsappUrl,
+    location: ORGANIZATION_INFO.location,
+    registrationNumber: ORGANIZATION_INFO.registrationNumber,
+    footerMission: ORGANIZATION_INFO.mission,
+    footerNewsletterTitle: 'Receive Stories & Updates From Giharo',
+    footerNewsletterDescription:
+      'Join our mailing list to receive youth programme milestones, community events, and partnership updates.',
   },
   programmes: [
     {
