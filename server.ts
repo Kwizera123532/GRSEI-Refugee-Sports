@@ -588,7 +588,8 @@ function addDirectoryToZip(zip: JSZip, dirName: string) {
       } else if (entry.isFile()) {
         if (
           entry.name.startsWith('API_KEY_YA_RESEND') ||
-          entry.name.startsWith('Screenshot_2026-12-02_')
+          entry.name.startsWith('Screenshot_2026-12-02_') ||
+          entry.name.startsWith('Screenshot_2026-12-03_130856')
         ) {
           continue;
         }

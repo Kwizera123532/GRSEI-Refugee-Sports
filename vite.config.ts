@@ -31,7 +31,8 @@ export default defineConfig(() => {
             for (const entry of fs.readdirSync(distAistudio)) {
               if (
                 entry.startsWith('API_KEY_YA_RESEND') ||
-                entry.startsWith('Screenshot_2026-12-02_')
+                entry.startsWith('Screenshot_2026-12-02_') ||
+                entry.startsWith('Screenshot_2026-12-03_130856')
               ) {
                 fs.rmSync(path.resolve(distAistudio, entry), {force: true});
               }

@@ -11,6 +11,30 @@ interface WorkerEnv {
 
 const GENERAL_EMAIL = 'contact@grseirefugeesports.org';
 const FOUNDER_EMAIL = 'sebastien@grseirefugeesports.org';
+const SUPABASE_URL = 'https://sppegdlvstfbhovhparh.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_CNny01IpoucG7K_U2tGKpg_iLV75s4h';
+
+async function verifySupabaseJwt(
+  authHeader: string | null
+): Promise<{ id: string; email: string } | null> {
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
+  const token = authHeader.slice(7).trim();
+  if (!token) return null;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+      headers: {
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    if (!res.ok) return null;
+    const user = (await res.json()) as { id?: string; email?: string };
+    if (!user?.id || !user?.email) return null;
+    return { id: user.id, email: user.email.toLowerCase() };
+  } catch {
+    return null;
+  }
+}
 
 function jsonResponse(payload: unknown, status = 200): Response {
   return new Response(JSON.stringify(payload), {
@@ -178,6 +202,153 @@ export default {
           channel: configured ? 'resend' : 'none',
           recipients: [GENERAL_EMAIL, FOUNDER_EMAIL],
         });
+      }
+
+      if (url.pathname === '/api/talent/feed' && request.method === 'GET') {
+        try {
+          const [creatorsRes, postsRes] = await Promise.all([
+            fetch(
+              `${SUPABASE_URL}/rest/v1/talent_creators?status=eq.approved&select=id,full_name,stage_name,category,level,referral_count,social_link_1,social_link_2&order=submitted_at.desc`,
+              { headers: { apikey: SUPABASE_PUBLISHABLE_KEY } }
+            ),
+            fetch(
+              `${SUPABASE_URL}/rest/v1/talent_posts?published=eq.true&select=*&order=created_at.desc`,
+              { headers: { apikey: SUPABASE_PUBLISHABLE_KEY } }
+            ),
+          ]);
+          if (creatorsRes.ok && postsRes.ok) {
+            const creators = (await creatorsRes.json()) as Array<Record<string, unknown>>;
+            const rawPosts = (await postsRes.json()) as Array<Record<string, unknown>>;
+            const posts = rawPosts.map((p) => ({
+              id: p.id,
+              creatorId: p.creator_id,
+              creatorName: p.creator_name,
+              creatorCategory: p.creator_category,
+              creatorLevel: p.creator_level,
+              title: p.title,
+              caption: p.caption || '',
+              mediaType: p.media_type,
+              mediaUrl: p.media_url,
+              youtubeUrl: p.youtube_url || undefined,
+              published: Boolean(p.published),
+              createdAt: p.created_at,
+            }));
+            const featuredCreators = creators.map((c) => ({
+              id: c.id,
+              displayName: String(c.stage_name || '').trim() || c.full_name,
+              category: c.category,
+              level: c.level || 'Starter',
+              referralCount: Number(c.referral_count) || 0,
+              socialLink1: c.social_link_1,
+              socialLink2: c.social_link_2,
+            }));
+            return jsonResponse({
+              posts,
+              featuredCreators,
+              stats: {
+                verifiedCreators: featuredCreators.length,
+                publishedWorks: posts.length,
+              },
+            });
+          }
+        } catch {
+          // Fall through cleanly
+        }
+        return jsonResponse({
+          posts: [],
+          featuredCreators: [],
+          stats: { verifiedCreators: 0, publishedWorks: 0 },
+        });
+      }
+
+      if (url.pathname === '/api/talent/notify' && request.method === 'POST') {
+        const authUser = await verifySupabaseJwt(request.headers.get('Authorization'));
+        if (!authUser) {
+          return jsonResponse({ error: 'Authentication required.' }, 401);
+        }
+        let body: Record<string, unknown> = {};
+        try {
+          body = (await request.json()) as Record<string, unknown>;
+        } catch {
+          return jsonResponse({ error: 'Invalid JSON body.' }, 400);
+        }
+        const fullName = typeof body.fullName === 'string' ? body.fullName.trim() : authUser.email;
+        const category = typeof body.category === 'string' ? body.category.trim() : 'Creator';
+        const socialLink1 = typeof body.socialLink1 === 'string' ? body.socialLink1.trim() : '';
+        const socialLink2 = typeof body.socialLink2 === 'string' ? body.socialLink2.trim() : '';
+        const referralCode = typeof body.referralCode === 'string' ? body.referralCode.trim() : '';
+
+        if (!env.RESEND_API_KEY?.trim()) {
+          return jsonResponse({ ok: true, emailDelivered: false, emailChannel: 'none' });
+        }
+
+        const sendRes = await sendViaResend(env, {
+          type: 'contact',
+          name: fullName,
+          email: authUser.email,
+          subject: `Talent Unbound Registration: ${fullName} (${category})`,
+          message: [
+            `New Talent Unbound Creator Registration on www.grseirefugeesports.org`,
+            `Full Name: ${fullName}`,
+            `Email: ${authUser.email}`,
+            `Category: ${category}`,
+            `Social Link 1: ${socialLink1}`,
+            `Social Link 2: ${socialLink2}`,
+            ...(referralCode ? [`Referral Code: ${referralCode}`] : []),
+            `Review & approve inside /admin -> Talent Unbound.`,
+          ].join('\n'),
+        });
+
+        return jsonResponse({
+          ok: true,
+          emailDelivered: sendRes.ok,
+          emailChannel: sendRes.ok ? 'resend' : 'error',
+        });
+      }
+
+      if (url.pathname === '/api/talent/notify-approval' && request.method === 'POST') {
+        const authUser = await verifySupabaseJwt(request.headers.get('Authorization'));
+        if (!authUser || authUser.email !== FOUNDER_EMAIL) {
+          return jsonResponse({ error: 'Forbidden.' }, 403);
+        }
+        let body: Record<string, unknown> = {};
+        try {
+          body = (await request.json()) as Record<string, unknown>;
+        } catch {
+          return jsonResponse({ error: 'Invalid JSON body.' }, 400);
+        }
+        const creatorEmail = typeof body.email === 'string' ? body.email.trim() : '';
+        const fullName = typeof body.fullName === 'string' ? body.fullName.trim() : 'Creator';
+        const referralCode = typeof body.referralCode === 'string' ? body.referralCode.trim() : '';
+        if (!isValidEmail(creatorEmail) || !env.RESEND_API_KEY?.trim()) {
+          return jsonResponse({ ok: true, emailDelivered: false });
+        }
+        const fromAddress = stripHeaderNewlines(
+          env.RESEND_FROM || env.SMTP_FROM || `GRSEI Website <${GENERAL_EMAIL}>`
+        );
+        const res = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${env.RESEND_API_KEY.trim()}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            from: fromAddress,
+            to: [creatorEmail],
+            reply_to: GENERAL_EMAIL,
+            subject: 'Congratulations! Your GRSEI Talent Unbound Account Is Verified',
+            text: [
+              `Hello ${fullName},`,
+              ``,
+              `Great news! Your GRSEI Talent Unbound creator profile has been verified and approved.`,
+              `Sign in at https://www.grseirefugeesports.org/talent-unbound to upload photos and videos.`,
+              ...(referralCode ? [`Your friend invite code: ${referralCode}`] : []),
+              ``,
+              `GRSEI – Giharo Refugee Sports & Entertainment Initiative`,
+            ].join('\n'),
+          }),
+        });
+        return jsonResponse({ ok: true, emailDelivered: res.ok });
       }
 
       if (

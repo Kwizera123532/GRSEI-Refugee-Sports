@@ -41,6 +41,15 @@ import {
   supabase,
   uploadFileToStorage,
 } from '../lib/supabase';
+import {
+  fetchAuthProviderStatus,
+  isBackendUnavailableStatus,
+  fetchAllTalentAdminFromSupabase,
+  updateCreatorStatusInSupabase,
+  toggleTalentPostInSupabase,
+  deleteTalentPostInSupabase,
+  type AuthProviderStatus,
+} from '../lib/talentSupabase';
 import { ORGANIZATION_INFO, PROGRAMME_CATEGORIES } from '../data/defaults';
 import { useCms } from '../context/CmsContext';
 import type {
@@ -132,6 +141,14 @@ export function AdminPage() {
   const [talentCreators, setTalentCreators] = useState<TalentCreator[]>([]);
   const [talentPosts, setTalentPosts] = useState<TalentPost[]>([]);
   const [talentLoading, setTalentLoading] = useState(false);
+  const [talentTablesReady, setTalentTablesReady] = useState(true);
+  const [authProviders, setAuthProviders] = useState<AuthProviderStatus>({
+    email: true,
+    google: false,
+    facebook: false,
+    mailerAutoconfirm: false,
+    loaded: false,
+  });
 
   // Add New Partner / Collaborator state
   const [newPartnerName, setNewPartnerName] = useState('');
@@ -267,9 +284,18 @@ export function AdminPage() {
         const data = await res.json();
         setTalentCreators(Array.isArray(data.creators) ? data.creators : []);
         setTalentPosts(Array.isArray(data.posts) ? data.posts : []);
+        setTalentTablesReady(true);
+        return;
       }
+      const supaData = await fetchAllTalentAdminFromSupabase();
+      setTalentCreators(supaData.creators);
+      setTalentPosts(supaData.posts);
+      setTalentTablesReady(supaData.tablesReady);
     } catch {
-      // Static fallback
+      const supaData = await fetchAllTalentAdminFromSupabase();
+      setTalentCreators(supaData.creators);
+      setTalentPosts(supaData.posts);
+      setTalentTablesReady(supaData.tablesReady);
     } finally {
       setTalentLoading(false);
     }
@@ -280,6 +306,7 @@ export function AdminPage() {
       void loadAdminMedia();
       void loadSubmissions(session.access_token);
       void loadTalentAdmin(session.access_token);
+      void fetchAuthProviderStatus().then(setAuthProviders);
     }
   }, [session, loadAdminMedia, loadSubmissions, loadTalentAdmin]);
 
@@ -2905,13 +2932,60 @@ export function AdminPage() {
                     </Link>
                     <button
                       type="button"
-                      onClick={() => void loadTalentAdmin(session.access_token)}
+                      onClick={() => {
+                        void loadTalentAdmin(session.access_token);
+                        void fetchAuthProviderStatus().then(setAuthProviders);
+                      }}
                       className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border border-slate-300 rounded-lg hover:bg-slate-50"
                     >
                       <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Refresh</span>
                     </button>
                   </div>
+                </div>
+
+                {/* Live Supabase Auth Provider & Database Status */}
+                <div className="p-4 rounded-xl bg-[#F6F9FC] border border-slate-200 space-y-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="font-semibold text-[#0A3161]">Live Sign-In Providers:</span>
+                    <span className="px-2 py-0.5 rounded bg-emerald-50 text-[#15803D] border border-emerald-200 font-medium">
+                      Email &amp; Password: Active
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded border font-medium ${
+                        authProviders.google
+                          ? 'bg-emerald-50 text-[#15803D] border-emerald-200'
+                          : 'bg-amber-50 text-amber-800 border-amber-200'
+                      }`}
+                    >
+                      Google / Gmail: {authProviders.google ? 'Active' : 'Disabled in Supabase'}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded border font-medium ${
+                        authProviders.facebook
+                          ? 'bg-emerald-50 text-[#15803D] border-emerald-200'
+                          : 'bg-amber-50 text-amber-800 border-amber-200'
+                      }`}
+                    >
+                      Facebook: {authProviders.facebook ? 'Active' : 'Disabled in Supabase'}
+                    </span>
+                  </div>
+                  {(!authProviders.google || !authProviders.facebook) && (
+                    <p className="text-slate-600 leading-relaxed">
+                      To activate Gmail &amp; Facebook sign-in: open{' '}
+                      <strong>Supabase Dashboard → Authentication → Sign In / Providers</strong>, turn ON{' '}
+                      <strong>Google</strong> and <strong>Facebook</strong> with your OAuth Client ID &amp; Secret, and add{' '}
+                      <code className="bg-white px-1 py-0.5 rounded border border-slate-200">
+                        https://www.grseirefugeesports.org/talent-unbound
+                      </code>{' '}
+                      under <strong>Authentication → URL Configuration → Redirect URLs</strong>.
+                    </p>
+                  )}
+                  {!talentTablesReady && (
+                    <p className="text-amber-800 font-medium">
+                      Note: Supabase tables <code>talent_creators</code> and <code>talent_posts</code> are not created yet — creator accounts still sign up via Supabase Auth, and running the Talent Unbound SQL migration enables full public moderation on Cloudflare.
+                    </p>
+                  )}
                 </div>
 
                 {talentLoading ? (
@@ -2977,6 +3051,24 @@ export function AdminPage() {
                                       `${creator.fullName} is now verified and has been notified by email.`
                                     );
                                     void loadTalentAdmin(session.access_token);
+                                  } else if (
+                                    isBackendUnavailableStatus(res.status) &&
+                                    (await updateCreatorStatusInSupabase(creator.id, 'approved'))
+                                  ) {
+                                    void fetch('/api/talent/notify-approval', {
+                                      method: 'POST',
+                                      headers: {
+                                        'Content-Type': 'application/json',
+                                        Authorization: `Bearer ${session.access_token}`,
+                                      },
+                                      body: JSON.stringify({
+                                        email: creator.email,
+                                        fullName: creator.fullName,
+                                        referralCode: creator.referralCode,
+                                      }),
+                                    }).catch(() => undefined);
+                                    showNotice('ok', `${creator.fullName} is now verified.`);
+                                    void loadTalentAdmin(session.access_token);
                                   }
                                 }}
                                 className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg"
@@ -3000,7 +3092,11 @@ export function AdminPage() {
                                       body: JSON.stringify({ status: 'rejected' }),
                                     }
                                   );
-                                  if (res.ok) {
+                                  if (
+                                    res.ok ||
+                                    (isBackendUnavailableStatus(res.status) &&
+                                      (await updateCreatorStatusInSupabase(creator.id, 'rejected')))
+                                  ) {
                                     showNotice('ok', `${creator.fullName} marked as rejected.`);
                                     void loadTalentAdmin(session.access_token);
                                   }
@@ -3069,7 +3165,7 @@ export function AdminPage() {
                           <button
                             type="button"
                             onClick={async () => {
-                              await fetch(
+                              const res = await fetch(
                                 `/api/admin/talent/posts/${encodeURIComponent(post.id)}`,
                                 {
                                   method: 'PATCH',
@@ -3080,6 +3176,12 @@ export function AdminPage() {
                                   body: JSON.stringify({ published: !post.published }),
                                 }
                               );
+                              if (
+                                isBackendUnavailableStatus(res.status) &&
+                                !(await toggleTalentPostInSupabase(post.id, !post.published))
+                              ) {
+                                return;
+                              }
                               void loadTalentAdmin(session.access_token);
                             }}
                             className="px-3 py-1.5 text-xs font-medium border border-slate-300 rounded-lg hover:bg-slate-50"
@@ -3089,13 +3191,16 @@ export function AdminPage() {
                           <button
                             type="button"
                             onClick={async () => {
-                              await fetch(
+                              const res = await fetch(
                                 `/api/admin/talent/posts/${encodeURIComponent(post.id)}`,
                                 {
                                   method: 'DELETE',
                                   headers: { Authorization: `Bearer ${session.access_token}` },
                                 }
                               );
+                              if (isBackendUnavailableStatus(res.status)) {
+                                await deleteTalentPostInSupabase(post.id);
+                              }
                               void loadTalentAdmin(session.access_token);
                             }}
                             className="p-2 text-red-600 border border-red-200 rounded-lg hover:bg-red-50"

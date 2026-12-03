@@ -28,6 +28,19 @@ import {
   getYouTubeEmbedUrl,
   getYouTubeThumbnailUrl,
 } from '../lib/supabase';
+import {
+  fetchAuthProviderStatus,
+  isBackendUnavailableStatus,
+  fetchTalentFeedFromSupabase,
+  fetchMyTalentFromSupabase,
+  saveTalentProfileToSupabase,
+  uploadTalentMediaToSupabase,
+  createTalentPostInSupabase,
+  deleteTalentPostInSupabase,
+  type AuthProviderStatus,
+  type FeaturedCreatorSummary,
+  type InvitedFriendSummary,
+} from '../lib/talentSupabase';
 import { useCms } from '../context/CmsContext';
 import { trackGoogleAdsConversion } from '../lib/googleAds';
 import type { TalentCreator, TalentLevel, TalentPost } from '../types';
@@ -45,24 +58,6 @@ const TALENT_CATEGORIES = [
 ] as const;
 
 const PENDING_PROFILE_KEY = 'grsei_talent_pending_profile';
-
-interface InvitedFriendSummary {
-  id: string;
-  name: string;
-  category: string;
-  status: 'pending' | 'approved' | 'rejected';
-  submittedAt: string;
-}
-
-interface FeaturedCreatorSummary {
-  id: string;
-  displayName: string;
-  category: string;
-  level: TalentLevel;
-  referralCount: number;
-  socialLink1: string;
-  socialLink2: string;
-}
 
 function getLevelMeta(level: TalentLevel) {
   switch (level) {
@@ -136,6 +131,14 @@ export function TalentUnboundPage() {
   const [authLoading, setAuthLoading] = useState(false);
   const [authMessage, setAuthMessage] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [needsEmailConfirm, setNeedsEmailConfirm] = useState(false);
+  const [providerStatus, setProviderStatus] = useState<AuthProviderStatus>({
+    email: true,
+    google: false,
+    facebook: false,
+    mailerAutoconfirm: false,
+    loaded: false,
+  });
 
   // Post Upload State
   const [postMode, setPostMode] = useState<'photo' | 'video' | 'youtube'>('photo');
@@ -171,6 +174,12 @@ export function TalentUnboundPage() {
   const loadPublicFeed = useCallback(async () => {
     setFeedLoading(true);
     try {
+      const supaFeed = await fetchTalentFeedFromSupabase();
+      if (supaFeed && (supaFeed.posts.length > 0 || supaFeed.featuredCreators.length > 0)) {
+        setFeedPosts(supaFeed.posts);
+        setFeaturedCreators(supaFeed.featuredCreators);
+        return;
+      }
       const res = await fetch('/api/talent/feed');
       if (res.ok) {
         const data = await res.json();
@@ -180,38 +189,134 @@ export function TalentUnboundPage() {
         );
       }
     } catch {
-      // Static fallback
+      // Clean empty fallback
     } finally {
       setFeedLoading(false);
     }
   }, []);
 
-  const loadCreatorProfile = useCallback(async (accessToken: string) => {
-    setProfileLoading(true);
-    try {
-      const res = await fetch('/api/talent/me', {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setCreatorProfile(data.creator || null);
-        setMyPosts(Array.isArray(data.posts) ? data.posts : []);
-        setInvitedFriends(Array.isArray(data.invitedFriends) ? data.invitedFriends : []);
-        if (data.creator) {
-          setFullName(data.creator.fullName || '');
-          setStageName(data.creator.stageName || '');
-          setCategory(data.creator.category || TALENT_CATEGORIES[0]);
-          setBio(data.creator.bio || '');
-          setSocialLink1(data.creator.socialLink1 || '');
-          setSocialLink2(data.creator.socialLink2 || '');
-        }
+  const applyLoadedProfile = useCallback(
+    (
+      creator: TalentCreator | null,
+      posts: TalentPost[],
+      invited: InvitedFriendSummary[]
+    ) => {
+      setCreatorProfile(creator);
+      setMyPosts(posts);
+      setInvitedFriends(invited);
+      if (creator) {
+        setFullName(creator.fullName || '');
+        setStageName(creator.stageName || '');
+        setCategory(creator.category || TALENT_CATEGORIES[0]);
+        setBio(creator.bio || '');
+        setSocialLink1(creator.socialLink1 || '');
+        setSocialLink2(creator.socialLink2 || '');
       }
-    } catch {
-      // Ignore transient errors
-    } finally {
-      setProfileLoading(false);
-    }
-  }, []);
+    },
+    []
+  );
+
+  const loadCreatorProfile = useCallback(
+    async (currentSession: Session) => {
+      setProfileLoading(true);
+      try {
+        const res = await fetch('/api/talent/me', {
+          headers: { Authorization: `Bearer ${currentSession.access_token}` },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.creator) {
+            applyLoadedProfile(
+              data.creator,
+              Array.isArray(data.posts) ? data.posts : [],
+              Array.isArray(data.invitedFriends) ? data.invitedFriends : []
+            );
+            return;
+          }
+        }
+        // Fallback to Supabase tables or authenticated user_metadata (works on Cloudflare static hosting)
+        const supaData = await fetchMyTalentFromSupabase(currentSession.user);
+        applyLoadedProfile(supaData.creator, supaData.posts, supaData.invitedFriends);
+      } catch {
+        const supaData = await fetchMyTalentFromSupabase(currentSession.user);
+        applyLoadedProfile(supaData.creator, supaData.posts, supaData.invitedFriends);
+      } finally {
+        setProfileLoading(false);
+      }
+    },
+    [applyLoadedProfile]
+  );
+
+  const saveCreatorApplication = useCallback(
+    async (
+      currentSession: Session,
+      payload: {
+        fullName: string;
+        stageName: string;
+        category: string;
+        bio: string;
+        socialLink1: string;
+        socialLink2: string;
+        referredByCode: string;
+      }
+    ): Promise<{ ok: boolean; creator?: TalentCreator; error?: string }> => {
+      // Save directly to Supabase (table + user_metadata backup) so it always works on Cloudflare too
+      const supaResult = await saveTalentProfileToSupabase(
+        currentSession.user,
+        payload,
+        creatorProfile
+      );
+
+      // Try Node backend first if hosted on Node/Express
+      try {
+        const res = await fetch('/api/talent/register', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${currentSession.access_token}`,
+          },
+          body: JSON.stringify(payload),
+        });
+        if (res.ok) {
+          const data = await res.json().catch(() => ({}));
+          return { ok: true, creator: data.creator || supaResult.creator };
+        }
+        if (!isBackendUnavailableStatus(res.status)) {
+          const errData = await res.json().catch(() => ({}));
+          if (!supaResult.savedToTable && supaResult.error) {
+            return { ok: false, error: errData.error || supaResult.error };
+          }
+        }
+      } catch {
+        // Proceed with Supabase/Cloudflare path
+      }
+
+      if (supaResult.error) {
+        return { ok: false, error: supaResult.error };
+      }
+
+      // Send notification email via Cloudflare Worker Resend relay on new application
+      if (supaResult.isNew) {
+        void fetch('/api/talent/notify', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${currentSession.access_token}`,
+          },
+          body: JSON.stringify({
+            fullName: payload.fullName,
+            category: payload.category,
+            socialLink1: payload.socialLink1,
+            socialLink2: payload.socialLink2,
+            referralCode: supaResult.creator.referralCode,
+          }),
+        }).catch(() => undefined);
+      }
+
+      return { ok: true, creator: supaResult.creator };
+    },
+    [creatorProfile]
+  );
 
   // Complete any pending profile saved before email confirmation
   const tryCompletePendingProfile = useCallback(
@@ -219,28 +324,39 @@ export function TalentUnboundPage() {
       const raw = sessionStorage.getItem(PENDING_PROFILE_KEY);
       if (!raw) return;
       try {
-        const parsed = JSON.parse(raw) as Record<string, string>;
-        const res = await fetch('/api/talent/register', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${currentSession.access_token}`,
-          },
-          body: JSON.stringify(parsed),
-        });
-        if (res.ok) {
+        const parsed = JSON.parse(raw) as {
+          fullName: string;
+          stageName: string;
+          category: string;
+          bio: string;
+          socialLink1: string;
+          socialLink2: string;
+          referredByCode: string;
+        };
+        const saved = await saveCreatorApplication(currentSession, parsed);
+        if (saved.ok) {
           sessionStorage.removeItem(PENDING_PROFILE_KEY);
-          await loadCreatorProfile(currentSession.access_token);
+          await loadCreatorProfile(currentSession);
         }
       } catch {
-        // Leave cleanly if user can submit manually
+        // Leave cleanly if user completes manually
       }
     },
-    [loadCreatorProfile]
+    [loadCreatorProfile, saveCreatorApplication]
   );
 
   useEffect(() => {
     void loadPublicFeed();
+    void fetchAuthProviderStatus().then(setProviderStatus);
+
+    // Surface OAuth redirect error descriptions clearly if Google/Facebook returns an error
+    const queryErr = searchParams.get('error_description') || searchParams.get('error');
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const hashErr = hashParams.get('error_description') || hashParams.get('error');
+    const oauthErr = queryErr || hashErr;
+    if (oauthErr) {
+      setAuthError(decodeURIComponent(oauthErr.replace(/\+/g, ' ')));
+    }
 
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
@@ -254,7 +370,7 @@ export function TalentUnboundPage() {
         if (metaName) {
           setFullName((prev) => prev || metaName);
         }
-        void loadCreatorProfile(data.session.access_token);
+        void loadCreatorProfile(data.session);
         void tryCompletePendingProfile(data.session);
       }
     });
@@ -274,7 +390,7 @@ export function TalentUnboundPage() {
         if (metaName) {
           setFullName((prev) => prev || metaName);
         }
-        void loadCreatorProfile(nextSession.access_token);
+        void loadCreatorProfile(nextSession);
         void tryCompletePendingProfile(nextSession);
       } else {
         setCreatorProfile(null);
@@ -286,7 +402,7 @@ export function TalentUnboundPage() {
     return () => {
       listener.subscription.unsubscribe();
     };
-  }, [loadPublicFeed, loadCreatorProfile, tryCompletePendingProfile]);
+  }, [loadPublicFeed, loadCreatorProfile, tryCompletePendingProfile, searchParams]);
 
   const scrollToPortal = (tab?: 'register' | 'login' | 'reset') => {
     if (tab) setAuthTab(tab);
@@ -299,6 +415,18 @@ export function TalentUnboundPage() {
   const handleOAuthLogin = async (provider: 'google' | 'facebook') => {
     setAuthError(null);
     setAuthMessage(null);
+    setNeedsEmailConfirm(false);
+
+    const providerLabel = provider === 'google' ? 'Google (Gmail)' : 'Facebook';
+    if (providerStatus.loaded && !providerStatus[provider]) {
+      setAuthError(
+        `${providerLabel} sign-in is not turned on yet in the Supabase project settings (Authentication → Providers → ${
+          provider === 'google' ? 'Google' : 'Facebook'
+        } is currently Off). Please sign up or log in using Email & Password right below — it works immediately.`
+      );
+      return;
+    }
+
     setAuthLoading(true);
     try {
       const redirectTarget = referralCodeInput
@@ -310,7 +438,7 @@ export function TalentUnboundPage() {
       });
       if (error) {
         setAuthError(
-          `${provider === 'google' ? 'Google (Gmail)' : 'Facebook'} sign-in is not yet enabled on this Supabase project (${error.message}). Please use Email & Password below or ask your admin to enable ${provider} in Supabase Authentication Providers.`
+          `${providerLabel} sign-in could not start (${error.message}). Please verify ${providerLabel} is enabled in Supabase Authentication Providers and Redirect URL includes ${window.location.origin}/talent-unbound, or use Email & Password below.`
         );
       }
     } catch {
@@ -320,27 +448,59 @@ export function TalentUnboundPage() {
     }
   };
 
+  const handleResendConfirmation = async () => {
+    if (!email.trim()) {
+      setAuthError('Enter your email address above first.');
+      return;
+    }
+    setAuthLoading(true);
+    setAuthError(null);
+    try {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: email.trim(),
+        options: { emailRedirectTo: `${window.location.origin}/talent-unbound` },
+      });
+      if (error) {
+        setAuthError(error.message);
+      } else {
+        setAuthMessage(
+          `Confirmation email re-sent to ${email.trim()}. Check your Inbox and Spam folder, click the confirmation link, then sign in under Creator Login.`
+        );
+      }
+    } catch {
+      setAuthError('Could not resend confirmation email right now.');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
   const handleEmailRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError(null);
     setAuthMessage(null);
+    setNeedsEmailConfirm(false);
 
     if (!fullName.trim()) {
       setAuthError('Please enter your full name.');
       return;
     }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setAuthError('Please enter a valid email address.');
+      return;
+    }
+    if (password.length < 8) {
+      setAuthError('Password must be at least 8 characters long.');
+      return;
+    }
     if (!isSafeHttpUrl(socialLink1.trim()) || !isSafeHttpUrl(socialLink2.trim())) {
       setAuthError(
-        'Please provide two valid social media links starting with https:// or http://.'
+        'Please provide two valid social media links starting with https:// or http:// (or switch to "Creator Login" above if you already registered).'
       );
       return;
     }
     if (socialLink1.trim().toLowerCase() === socialLink2.trim().toLowerCase()) {
       setAuthError('Your two social media links must be different profiles.');
-      return;
-    }
-    if (password.length < 8) {
-      setAuthError('Password must be at least 8 characters long.');
       return;
     }
 
@@ -361,37 +521,53 @@ export function TalentUnboundPage() {
         password,
         options: {
           emailRedirectTo: `${window.location.origin}/talent-unbound`,
-          data: { full_name: fullName.trim() },
+          data: {
+            full_name: fullName.trim(),
+            talent_profile_draft: profilePayload,
+          },
         },
       });
 
       if (error) {
-        setAuthError(error.message);
+        if (error.message.toLowerCase().includes('already registered')) {
+          setAuthError(
+            'This email is already registered. Switch to "Creator Login" above to sign in with your password, or use "Reset Password".'
+          );
+          setAuthTab('login');
+        } else {
+          setAuthError(error.message);
+        }
+        return;
+      }
+
+      if (
+        data.user &&
+        Array.isArray(data.user.identities) &&
+        data.user.identities.length === 0
+      ) {
+        setAuthError(
+          'An account with this email already exists. Please switch to "Creator Login" to sign in, or "Reset Password" if needed.'
+        );
+        setAuthTab('login');
         return;
       }
 
       if (data.session?.access_token) {
-        const regRes = await fetch('/api/talent/register', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${data.session.access_token}`,
-          },
-          body: JSON.stringify(profilePayload),
-        });
-        const regData = await regRes.json().catch(() => ({}));
-        if (!regRes.ok) {
-          setAuthError(regData.error || 'Account created, but profile save failed.');
+        const saved = await saveCreatorApplication(data.session, profilePayload);
+        if (!saved.ok || !saved.creator) {
+          setAuthError(saved.error || 'Account created, but profile save failed.');
           return;
         }
-        setCreatorProfile(regData.creator);
+        setCreatorProfile(saved.creator);
+        trackGoogleAdsConversion(cms.googleAds, 'talent_join');
         setAuthMessage(
-          'Registration submitted! GRSEI has received your notification email. Verification takes 15 minutes to 4 hours.'
+          'Registration submitted! GRSEI has received your application. Verification takes 15 minutes to 4 hours.'
         );
       } else {
         sessionStorage.setItem(PENDING_PROFILE_KEY, JSON.stringify(profilePayload));
+        setNeedsEmailConfirm(true);
         setAuthMessage(
-          'Check your email inbox to confirm your email address. Once confirmed, sign in here and your Talent Unbound application will complete automatically.'
+          `Confirmation link sent to ${email.trim()}. Please open your email inbox (or spam folder), click the confirmation link, and then sign in via Creator Login.`
         );
       }
     } catch {
@@ -424,36 +600,28 @@ export function TalentUnboundPage() {
 
     setAuthLoading(true);
     try {
-      const res = await fetch('/api/talent/register', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({
-          fullName: fullName.trim(),
-          stageName: stageName.trim(),
-          category,
-          bio: bio.trim(),
-          socialLink1: socialLink1.trim(),
-          socialLink2: socialLink2.trim(),
-          referredByCode: referralCodeInput.trim().toUpperCase(),
-        }),
+      const saved = await saveCreatorApplication(session, {
+        fullName: fullName.trim(),
+        stageName: stageName.trim(),
+        category,
+        bio: bio.trim(),
+        socialLink1: socialLink1.trim(),
+        socialLink2: socialLink2.trim(),
+        referredByCode: referralCodeInput.trim().toUpperCase(),
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setAuthError(data.error || 'Could not save your creator profile.');
+      if (!saved.ok || !saved.creator) {
+        setAuthError(saved.error || 'Could not save your creator profile.');
         return;
       }
-      setCreatorProfile(data.creator);
+      setCreatorProfile(saved.creator);
       setEditingLinks(false);
       trackGoogleAdsConversion(cms.googleAds, 'talent_join');
       setAuthMessage(
-        data.creator?.status === 'approved'
+        saved.creator.status === 'approved'
           ? 'Profile updated successfully.'
-          : 'Application submitted! Our team has been notified by email. Verification takes 15 minutes to 4 hours.'
+          : 'Application submitted! Our team has been notified. Verification takes 15 minutes to 4 hours.'
       );
-      await loadCreatorProfile(session.access_token);
+      await loadCreatorProfile(session);
     } catch {
       setAuthError('Network error while saving your profile.');
     } finally {
@@ -465,6 +633,17 @@ export function TalentUnboundPage() {
     e.preventDefault();
     setAuthError(null);
     setAuthMessage(null);
+    setNeedsEmailConfirm(false);
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setAuthError('Please enter your account email address.');
+      return;
+    }
+    if (!password) {
+      setAuthError('Please enter your password.');
+      return;
+    }
+
     setAuthLoading(true);
     try {
       const { error } = await supabase.auth.signInWithPassword({
@@ -472,7 +651,14 @@ export function TalentUnboundPage() {
         password,
       });
       if (error) {
-        setAuthError(error.message);
+        if (error.message.toLowerCase().includes('email not confirmed')) {
+          setNeedsEmailConfirm(true);
+          setAuthError(
+            'Your email address has not been confirmed yet. Check your inbox (and Spam) or click "Resend Confirmation Email" below.'
+          );
+        } else {
+          setAuthError(error.message);
+        }
       }
     } catch {
       setAuthError('Unable to sign in right now.');
@@ -544,7 +730,7 @@ export function TalentUnboundPage() {
 
   const handleCreatePost = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!session) return;
+    if (!session || !creatorProfile) return;
     setPostError(null);
     setPostStatusMsg(null);
 
@@ -557,6 +743,7 @@ export function TalentUnboundPage() {
     try {
       let mediaUrl = '';
       let youtubeUrl = '';
+      let usedSupabaseUpload = false;
 
       if (postMode === 'youtube') {
         if (!getYouTubeEmbedUrl(postYoutubeUrl)) {
@@ -582,32 +769,66 @@ export function TalentUnboundPage() {
           },
           body: postFile,
         });
-        const uploadData = await uploadRes.json().catch(() => ({}));
-        if (!uploadRes.ok || !uploadData.url) {
+        if (uploadRes.ok) {
+          const uploadData = await uploadRes.json().catch(() => ({}));
+          mediaUrl = uploadData.url || '';
+        } else if (isBackendUnavailableStatus(uploadRes.status)) {
+          const supaUpload = await uploadTalentMediaToSupabase(session.user.id, postFile);
+          if (supaUpload.error || !supaUpload.url) {
+            setPostError(supaUpload.error || 'File upload failed in Supabase Storage.');
+            setPostSubmitting(false);
+            return;
+          }
+          mediaUrl = supaUpload.url;
+          usedSupabaseUpload = true;
+        } else {
+          const uploadData = await uploadRes.json().catch(() => ({}));
           setPostError(uploadData.error || 'File upload failed. Check format and size (max 25MB).');
           setPostSubmitting(false);
           return;
         }
-        mediaUrl = uploadData.url;
       }
 
-      const postRes = await fetch('/api/talent/posts', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({
-          title: postTitle.trim(),
-          caption: postCaption.trim(),
-          mediaType: postMode,
-          mediaUrl,
-          youtubeUrl: youtubeUrl || undefined,
-        }),
+      if (!usedSupabaseUpload) {
+        const postRes = await fetch('/api/talent/posts', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify({
+            title: postTitle.trim(),
+            caption: postCaption.trim(),
+            mediaType: postMode,
+            mediaUrl,
+            youtubeUrl: youtubeUrl || undefined,
+          }),
+        });
+        if (postRes.ok) {
+          setPostTitle('');
+          setPostCaption('');
+          setPostYoutubeUrl('');
+          setPostFile(null);
+          setPostStatusMsg('Published! Your work is now live in Talent Unbound.');
+          await Promise.all([loadCreatorProfile(session), loadPublicFeed()]);
+          return;
+        }
+        if (!isBackendUnavailableStatus(postRes.status)) {
+          const postData = await postRes.json().catch(() => ({}));
+          setPostError(postData.error || 'Failed to publish post.');
+          return;
+        }
+      }
+
+      const supaPost = await createTalentPostInSupabase(creatorProfile, {
+        title: postTitle.trim(),
+        caption: postCaption.trim(),
+        mediaType: postMode,
+        mediaUrl,
+        youtubeUrl: youtubeUrl || undefined,
       });
-      const postData = await postRes.json().catch(() => ({}));
-      if (!postRes.ok) {
-        setPostError(postData.error || 'Failed to publish post.');
+      if (supaPost.error) {
+        setPostError(supaPost.error);
         return;
       }
 
@@ -616,7 +837,7 @@ export function TalentUnboundPage() {
       setPostYoutubeUrl('');
       setPostFile(null);
       setPostStatusMsg('Published! Your work is now live in Talent Unbound.');
-      await Promise.all([loadCreatorProfile(session.access_token), loadPublicFeed()]);
+      await Promise.all([loadCreatorProfile(session), loadPublicFeed()]);
     } catch {
       setPostError('Connection error while publishing your post.');
     } finally {
@@ -630,8 +851,8 @@ export function TalentUnboundPage() {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${session.access_token}` },
     });
-    if (res.ok) {
-      await Promise.all([loadCreatorProfile(session.access_token), loadPublicFeed()]);
+    if (res.ok || (isBackendUnavailableStatus(res.status) && (await deleteTalentPostInSupabase(postId)))) {
+      await Promise.all([loadCreatorProfile(session), loadPublicFeed()]);
     }
   };
 
@@ -844,25 +1065,39 @@ export function TalentUnboundPage() {
                         type="button"
                         disabled={authLoading}
                         onClick={() => void handleOAuthLogin('google')}
-                        className="flex items-center justify-center gap-2.5 py-2.5 px-4 border border-slate-300 rounded-lg bg-white hover:bg-slate-50 text-sm font-semibold text-slate-800 transition-colors cursor-pointer"
+                        className="flex flex-col items-center justify-center gap-0.5 py-2.5 px-4 border border-slate-300 rounded-lg bg-white hover:bg-slate-50 text-sm font-semibold text-slate-800 transition-colors cursor-pointer"
                       >
-                        <span className="font-serif font-bold text-[#0072CE]">G</span>
-                        <span>Continue with Gmail / Google</span>
+                        <span className="inline-flex items-center gap-2">
+                          <span className="font-serif font-bold text-[#0072CE]">G</span>
+                          <span>Continue with Gmail / Google</span>
+                        </span>
+                        {providerStatus.loaded && !providerStatus.google && (
+                          <span className="text-[11px] font-normal text-amber-700">
+                            Requires Google OAuth toggle in Supabase
+                          </span>
+                        )}
                       </button>
                       <button
                         type="button"
                         disabled={authLoading}
                         onClick={() => void handleOAuthLogin('facebook')}
-                        className="flex items-center justify-center gap-2.5 py-2.5 px-4 border border-[#1877F2] rounded-lg bg-[#1877F2] hover:bg-[#1465D1] text-sm font-semibold text-white transition-colors cursor-pointer"
+                        className="flex flex-col items-center justify-center gap-0.5 py-2.5 px-4 border border-[#1877F2] rounded-lg bg-[#1877F2] hover:bg-[#1465D1] text-sm font-semibold text-white transition-colors cursor-pointer"
                       >
-                        <span className="font-serif font-bold">f</span>
-                        <span>Continue with Facebook</span>
+                        <span className="inline-flex items-center gap-2">
+                          <span className="font-serif font-bold">f</span>
+                          <span>Continue with Facebook</span>
+                        </span>
+                        {providerStatus.loaded && !providerStatus.facebook && (
+                          <span className="text-[11px] font-normal text-blue-100">
+                            Requires Facebook OAuth toggle in Supabase
+                          </span>
+                        )}
                       </button>
                     </div>
                     <div className="relative py-2 flex items-center">
                       <div className="flex-grow border-t border-slate-200" />
                       <span className="px-3 text-xs text-slate-500">
-                        Or continue with Email &amp; Password
+                        Or continue with Email &amp; Password (Active)
                       </span>
                       <div className="flex-grow border-t border-slate-200" />
                     </div>
@@ -870,20 +1105,44 @@ export function TalentUnboundPage() {
                 )}
 
                 {authError && (
-                  <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-xs sm:text-sm text-red-700 flex items-start gap-2">
-                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>{authError}</span>
+                  <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-xs sm:text-sm text-red-700 space-y-2" role="alert">
+                    <div className="flex items-start gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>{authError}</span>
+                    </div>
+                    {needsEmailConfirm && (
+                      <button
+                        type="button"
+                        disabled={authLoading}
+                        onClick={() => void handleResendConfirmation()}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0A3161] hover:bg-[#114686] rounded-md"
+                      >
+                        Resend Confirmation Email
+                      </button>
+                    )}
                   </div>
                 )}
                 {authMessage && (
-                  <div className="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-800 flex items-start gap-2">
-                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>{authMessage}</span>
+                  <div className="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-800 space-y-2">
+                    <div className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>{authMessage}</span>
+                    </div>
+                    {needsEmailConfirm && (
+                      <button
+                        type="button"
+                        disabled={authLoading}
+                        onClick={() => void handleResendConfirmation()}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#0A3161] bg-white border border-emerald-300 rounded-md hover:bg-emerald-100"
+                      >
+                        Resend Confirmation Email
+                      </button>
+                    )}
                   </div>
                 )}
 
                 {authTab === 'register' && (
-                  <form onSubmit={handleEmailRegister} className="space-y-4">
+                  <form onSubmit={handleEmailRegister} noValidate className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-1.5">
                         <label htmlFor="tu-fullname" className="block text-sm font-medium text-slate-800">
@@ -1035,7 +1294,7 @@ export function TalentUnboundPage() {
                 )}
 
                 {authTab === 'login' && (
-                  <form onSubmit={handleEmailLogin} className="space-y-4">
+                  <form onSubmit={handleEmailLogin} noValidate className="space-y-4">
                     <div className="space-y-1.5">
                       <label htmlFor="tu-login-email" className="block text-sm font-medium text-slate-800">
                         Creator Email *
@@ -1332,7 +1591,7 @@ export function TalentUnboundPage() {
                 <div className="flex flex-wrap items-center gap-3 shrink-0">
                   <button
                     type="button"
-                    onClick={() => void loadCreatorProfile(session.access_token)}
+                    onClick={() => void loadCreatorProfile(session)}
                     className="px-3.5 py-2 text-xs font-medium border border-slate-300 rounded-lg hover:bg-slate-50"
                   >
                     Refresh Status
