@@ -73,6 +73,19 @@
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
+      var gpc = Boolean(window.navigator && window.navigator.globalPrivacyControl);
+      var storedConsent = null;
+      try {
+        storedConsent = window.localStorage.getItem('grsei_consent_state');
+      } catch (e) {}
+      var adConsentGranted = storedConsent === 'denied' ? false : (storedConsent === 'granted' ? true : !gpc);
+      gtag('consent', 'default', {
+        ad_storage: adConsentGranted ? 'granted' : 'denied',
+        ad_user_data: adConsentGranted ? 'granted' : 'denied',
+        ad_personalization: adConsentGranted ? 'granted' : 'denied',
+        analytics_storage: storedConsent === 'denied' ? 'denied' : 'granted',
+        wait_for_update: 500
+      });
       gtag('js', new Date());
       gtag('config', 'AW-18595148019');
       window.__grseiConfiguredTagIds = window.__grseiConfiguredTagIds || new Set(['AW-18595148019']);

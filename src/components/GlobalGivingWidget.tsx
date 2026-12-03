@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ExternalLink, Globe, HeartHandshake } from 'lucide-react';
 import { ORGANIZATION_INFO } from '../data/defaults';
 import { useCms } from '../context/CmsContext';
-import { trackGoogleAdsConversion } from '../lib/googleAds';
+import { trackDonationCheckoutInitiated } from '../lib/googleAds';
 
 const WIDGET_SRC_DOC = `<!doctype html>
 <html lang="en">
@@ -126,7 +126,9 @@ export function GlobalGivingWidget() {
             href={ORGANIZATION_INFO.globalGivingUrl}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={() => trackGoogleAdsConversion(cms.googleAds, 'donation')}
+            onClick={() =>
+              trackDonationCheckoutInitiated(cms.googleAds, { source: 'globalgiving_widget_fallback' })
+            }
             className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors"
           >
             <HeartHandshake className="w-3.5 h-3.5" aria-hidden="true" />

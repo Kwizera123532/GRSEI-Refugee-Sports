@@ -1,25 +1,18 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { ExternalLink, ShieldCheck, Globe, HeartHandshake, Award, Repeat } from 'lucide-react';
 import { useCms } from '../context/CmsContext';
 import { ORGANIZATION_INFO } from '../data/defaults';
 import { SeoHead } from '../components/SeoHead';
-import {
-  trackGoogleAdsConversion,
-  trackGoogleAdsPageViewConversion,
-} from '../lib/googleAds';
+import { trackDonationCheckoutInitiated } from '../lib/googleAds';
 import { GlobalGivingDonationForm } from '../components/GlobalGivingDonationForm';
 import { GlobalGivingWidget } from '../components/GlobalGivingWidget';
 
 export function DonatePage() {
   const { cms } = useCms();
 
-  useEffect(() => {
-    trackGoogleAdsPageViewConversion(cms.googleAds, '/donate');
-  }, [cms.googleAds]);
-
   const handleDonateClick = () => {
-    trackGoogleAdsConversion(cms.googleAds, 'donation');
+    trackDonationCheckoutInitiated(cms.googleAds, { source: 'donate_page_cta' });
   };
 
   return (

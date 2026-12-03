@@ -21,7 +21,7 @@ import {
   isSafeHttpUrl,
   normalizeMediaType,
 } from '../lib/supabase';
-import { trackGoogleAdsConversion } from '../lib/googleAds';
+import { trackDonationCheckoutInitiated } from '../lib/googleAds';
 import type { GrseiMedia } from '../types';
 import { ResilientImage } from '../components/ResilientImage';
 import { MediaModal } from '../components/MediaModal';
@@ -135,7 +135,9 @@ export function HomePage() {
                   href={primaryDonateUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => trackGoogleAdsConversion(cms.googleAds, 'donation')}
+                  onClick={() =>
+                    trackDonationCheckoutInitiated(cms.googleAds, { source: 'home_hero' })
+                  }
                   className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0"
                 >
                   <HeartHandshake className="w-4 h-4" aria-hidden="true" />
@@ -700,7 +702,9 @@ export function HomePage() {
                   href={primaryDonateUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => trackGoogleAdsConversion(cms.googleAds, 'donation')}
+                  onClick={() =>
+                    trackDonationCheckoutInitiated(cms.googleAds, { source: 'home_donate_now' })
+                  }
                   className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors shadow-sm whitespace-nowrap"
                 >
                   <HeartHandshake className="w-4 h-4" aria-hidden="true" />
@@ -711,7 +715,9 @@ export function HomePage() {
                   href={ORGANIZATION_INFO.globalGivingMonthlyUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => trackGoogleAdsConversion(cms.googleAds, 'donation')}
+                  onClick={() =>
+                    trackDonationCheckoutInitiated(cms.googleAds, { source: 'home_give_monthly' })
+                  }
                   className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-[#062044] bg-[#F59E0B] hover:bg-[#D97706] hover:text-white rounded-lg transition-colors whitespace-nowrap"
                 >
                   <span>GIVE MONTHLY</span>
@@ -739,7 +745,9 @@ export function HomePage() {
                   href={primaryDonateUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => trackGoogleAdsConversion(cms.googleAds, 'donation')}
+                  onClick={() =>
+                    trackDonationCheckoutInitiated(cms.googleAds, { source: 'home_official_badge' })
+                  }
                   className="inline-block bg-white/95 rounded-lg p-1.5 hover:opacity-95 transition-opacity"
                   title="Official GlobalGiving Donate Now Button"
                 >

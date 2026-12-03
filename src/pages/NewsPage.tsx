@@ -4,7 +4,7 @@ import { ArrowRight, Calendar, Newspaper, Search, User, X, ExternalLink } from '
 import { useCms } from '../context/CmsContext';
 import { isSafeHttpUrl } from '../lib/supabase';
 import { ORGANIZATION_INFO } from '../data/defaults';
-import { trackGoogleAdsConversion } from '../lib/googleAds';
+import { trackDonationCheckoutInitiated } from '../lib/googleAds';
 import type { StoryItem } from '../types';
 import { SeoHead } from '../components/SeoHead';
 
@@ -361,7 +361,9 @@ export function NewsPage() {
                   href={ORGANIZATION_INFO.globalGivingUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => trackGoogleAdsConversion(cms.googleAds, 'donation')}
+                  onClick={() =>
+                    trackDonationCheckoutInitiated(cms.googleAds, { source: 'news_modal' })
+                  }
                   className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg"
                 >
                   <span>Support Our Youth Programmes (Donate)</span>

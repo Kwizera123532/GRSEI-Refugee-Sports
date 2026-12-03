@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Image as ImageIcon, X, ExternalLink } from 'lucide-react';
 import { useCms } from '../context/CmsContext';
 import { ORGANIZATION_INFO } from '../data/defaults';
-import { trackGoogleAdsConversion } from '../lib/googleAds';
+import { trackDonationCheckoutInitiated } from '../lib/googleAds';
 import { ResilientImage } from '../components/ResilientImage';
 import { SeoHead } from '../components/SeoHead';
 
@@ -249,7 +249,11 @@ export function ProgrammesPage() {
                       href={ORGANIZATION_INFO.globalGivingUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      onClick={() => trackGoogleAdsConversion(cms.googleAds, 'donation')}
+                      onClick={() =>
+                        trackDonationCheckoutInitiated(cms.googleAds, {
+                          source: `programme_${prog.slug}`,
+                        })
+                      }
                       className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors"
                     >
                       <span>Support This Work (Donate)</span>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { CheckCircle2, Handshake, ShieldAlert, Send, Mail } from 'lucide-react';
 import { useCms } from '../context/CmsContext';
 import { SeoHead } from '../components/SeoHead';
@@ -52,6 +52,7 @@ export function PartnerPage() {
   const [honeypot, setHoneypot] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [submitted, setSubmitted] = useState(false);
   const [submissionResult, setSubmissionResult] = useState<{
     emailDelivered: boolean;
@@ -62,6 +63,7 @@ export function PartnerPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     setErrorMsg(null);
     setFallbackMailtoHref(null);
 
@@ -90,6 +92,7 @@ export function PartnerPage() {
       founderEmail
     )}&subject=${encodeURIComponent(mailtoSubject)}&body=${encodeURIComponent(mailtoBody)}`;
 
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       const res = await fetch('/api/partnership', {
@@ -108,7 +111,7 @@ export function PartnerPage() {
       });
 
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
+      if (!res.ok || data?.ok === false) {
         if (
           res.status === 404 ||
           res.status === 405 ||
@@ -120,7 +123,9 @@ export function PartnerPage() {
         }
         setErrorMsg(data.error || 'Unable to submit partnership inquiry right now.');
       } else {
-        trackGoogleAdsConversion(cms.googleAds, 'partnership');
+        trackGoogleAdsConversion(cms.googleAds, 'partnership', {
+          dedupeKey: 'partnership-form-submitted',
+        });
         setSubmissionResult({
           emailDelivered: Boolean(data.emailDelivered),
           mailtoHref,
@@ -135,6 +140,7 @@ export function PartnerPage() {
       setFallbackMailtoHref(mailtoHref);
       setErrorMsg('Network error submitting your inquiry. Use the button below to send via email.');
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };

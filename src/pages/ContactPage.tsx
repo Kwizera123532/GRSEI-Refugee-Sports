@@ -4,7 +4,7 @@ import { Mail, Phone, MapPin, Send, CheckCircle2, ExternalLink } from 'lucide-re
 import { ORGANIZATION_INFO } from '../data/defaults';
 import { SeoHead } from '../components/SeoHead';
 import { useCms } from '../context/CmsContext';
-import { trackGoogleAdsConversion } from '../lib/googleAds';
+import { trackContactConversion } from '../lib/googleAds';
 
 export function ContactPage() {
   const { cms } = useCms();
@@ -85,7 +85,7 @@ export function ContactPage() {
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
+      if (!res.ok || data?.ok === false) {
         if (
           res.status === 404 ||
           res.status === 405 ||
@@ -98,10 +98,10 @@ export function ContactPage() {
         setErrorMsg(data.error || 'Could not send message right now. Please try email or WhatsApp.');
       } else {
         submissionSeqRef.current += 1;
-        trackGoogleAdsConversion(cms.googleAds, 'contact', {
+        trackContactConversion(cms.googleAds, {
           value: 1.0,
           currency: 'USD',
-          dedupeKey: `contact-form-${formLoadedAt}-${submissionSeqRef.current}`,
+          dedupeKey: 'contact-form-submitted',
         });
         setSubmissionResult({
           emailDelivered: Boolean(data.emailDelivered),

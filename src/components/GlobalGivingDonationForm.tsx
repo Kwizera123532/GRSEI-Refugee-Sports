@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { ORGANIZATION_INFO } from '../data/defaults';
 import { useCms } from '../context/CmsContext';
-import { trackGoogleAdsConversion } from '../lib/googleAds';
+import { trackDonationCheckoutInitiated } from '../lib/googleAds';
 
 const PRESET_AMOUNTS = [10, 25, 50, 100, 150, 200, 500, 3000] as const;
 const MIN_DONATION_USD = 10;
@@ -86,8 +86,9 @@ export function GlobalGivingDonationForm({
       return;
     }
     setValidationError(null);
-    trackGoogleAdsConversion(cms.googleAds, 'donation', {
+    trackDonationCheckoutInitiated(cms.googleAds, {
       value: parsedAmount,
+      source: `globalgiving_form_${variant}_${frequency.toLowerCase()}`,
     });
   };
 
@@ -265,8 +266,9 @@ export function GlobalGivingDonationForm({
               target="_blank"
               rel="noopener noreferrer"
               onClick={() =>
-                trackGoogleAdsConversion(cms.googleAds, 'donation', {
+                trackDonationCheckoutInitiated(cms.googleAds, {
                   value: isValidAmount ? parsedAmount : 25,
+                  source: 'globalgiving_monthly_link',
                 })
               }
               className="font-semibold text-[#15803D] hover:underline"

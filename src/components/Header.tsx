@@ -4,7 +4,7 @@ import { Menu, X, Search, ArrowRight, BookOpen, Image as ImageIcon, FileText, Ex
 import { useCms } from '../context/CmsContext';
 import { ORGANIZATION_INFO } from '../data/defaults';
 import { extractYouTubeId, normalizeMediaType } from '../lib/supabase';
-import { trackGoogleAdsConversion } from '../lib/googleAds';
+import { trackDonationCheckoutInitiated } from '../lib/googleAds';
 import type { GrseiMedia } from '../types';
 
 const NAV_ITEMS = [
@@ -398,7 +398,9 @@ export function Header() {
             href={ORGANIZATION_INFO.globalGivingUrl}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={() => trackGoogleAdsConversion(cms.googleAds, 'donation')}
+            onClick={() =>
+              trackDonationCheckoutInitiated(cms.googleAds, { source: 'header_desktop' })
+            }
             className="hidden sm:inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0"
           >
             <span>Donate Now</span>
@@ -515,7 +517,7 @@ export function Header() {
               rel="noopener noreferrer"
               onClick={() => {
                 setMobileOpen(false);
-                trackGoogleAdsConversion(cms.googleAds, 'donation');
+                trackDonationCheckoutInitiated(cms.googleAds, { source: 'header_mobile' });
               }}
               className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-base font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors"
             >

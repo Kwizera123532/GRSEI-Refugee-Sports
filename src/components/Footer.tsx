@@ -1,9 +1,12 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, Phone, Globe, Lock, Send, CheckCircle2 } from 'lucide-react';
 import { ORGANIZATION_INFO } from '../data/defaults';
 import { useCms } from '../context/CmsContext';
-import { trackGoogleAdsConversion } from '../lib/googleAds';
+import {
+  trackDonationCheckoutInitiated,
+  trackNewsletterSignup,
+} from '../lib/googleAds';
 
 export function Footer() {
   const { cms } = useCms();
@@ -13,12 +16,14 @@ export function Footer() {
   const [subEmail, setSubEmail] = useState('');
   const [honeypot, setHoneypot] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [subscribedMsg, setSubscribedMsg] = useState<string | null>(null);
   const [subError, setSubError] = useState<string | null>(null);
   const [subFallbackHref, setSubFallbackHref] = useState<string | null>(null);
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     setSubError(null);
     setSubscribedMsg(null);
     setSubFallbackHref(null);
@@ -44,6 +49,7 @@ export function Footer() {
       mailtoBody
     )}`;
 
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       const res = await fetch('/api/newsletter', {
@@ -57,7 +63,7 @@ export function Footer() {
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
+      if (!res.ok || data?.ok === false) {
         if (
           res.status === 404 ||
           res.status === 405 ||
@@ -78,7 +84,7 @@ export function Footer() {
         setSubEmail('');
         setSubName('');
       } else {
-        trackGoogleAdsConversion(cms.googleAds, 'newsletter');
+        trackNewsletterSignup(cms.googleAds, { dedupeKey: cleanEmail.toLowerCase() });
         setSubscribedMsg(
           data.emailDelivered
             ? 'Subscribed! You have been added to the GRSEI newsletter and our team has been notified.'
@@ -91,6 +97,7 @@ export function Footer() {
       setSubFallbackHref(mailtoHref);
       setSubError('Connection issue. Click below to complete your subscription by email.');
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -150,7 +157,9 @@ export function Footer() {
                   href={ORGANIZATION_INFO.globalGivingUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => trackGoogleAdsConversion(cms.googleAds, 'donation')}
+                  onClick={() =>
+                    trackDonationCheckoutInitiated(cms.googleAds, { source: 'footer_donate' })
+                  }
                   className="text-slate-200 hover:text-white transition-colors"
                 >
                   Donate Now (GlobalGiving)
@@ -161,7 +170,9 @@ export function Footer() {
                   href={ORGANIZATION_INFO.globalGivingMonthlyUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => trackGoogleAdsConversion(cms.googleAds, 'donation')}
+                  onClick={() =>
+                    trackDonationCheckoutInitiated(cms.googleAds, { source: 'footer_monthly' })
+                  }
                   className="text-slate-200 hover:text-white transition-colors"
                 >
                   Give Monthly (GlobalGiving)
@@ -323,7 +334,9 @@ export function Footer() {
               href={ORGANIZATION_INFO.globalGivingUrl}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => trackGoogleAdsConversion(cms.googleAds, 'donation')}
+              onClick={() =>
+                trackDonationCheckoutInitiated(cms.googleAds, { source: 'footer_bottom' })
+              }
               className="hover:text-white transition-colors"
             >
               Support Hope Through Sports

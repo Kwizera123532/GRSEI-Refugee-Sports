@@ -2699,7 +2699,7 @@ export function AdminPage() {
                       Google Ads &amp; Ad Grant Tags (gtag.js)
                     </h2>
                     <p className="text-xs text-slate-500 max-w-2xl">
-                      Global Google Tag tracking is wired across every page (route page views + GlobalGiving donations, Newsletter signups, Contact, Partnership, and Talent Unbound conversions). Enter your Google Ads ID (AW-...) here or set <code>VITE_GOOGLE_ADS_ID</code> in Cloudflare Build variables.
+                      Global Google Tag <code>AW-18595148019</code> is loaded once in <code>index.html</code> with consent-aware defaults. Genuine public route visits trigger Page View conversion (<code>ZmKkCLyn0sIdEPPh7aJF</code>) without duplicate route events, Contact form submissions fire Contact conversion (<code>bIEPCLegt8QdEPPh7aJF</code>) only on confirmed success, and Donation/Newsletter labels remain optional until dedicated conversion actions are configured.
                     </p>
                   </div>
                   <button
@@ -2791,7 +2791,7 @@ export function AdminPage() {
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
                         <div className="space-y-1">
                           <label htmlFor="gads-pageview-label" className="block text-[11px] font-medium text-slate-600">
-                            Page View Label (/donate)
+                            Page View Conversion Label
                           </label>
                           <input
                             id="gads-pageview-label"
