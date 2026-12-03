@@ -23,9 +23,11 @@ import {
   Send,
   Newspaper,
   ImagePlus,
-  Star,
   Award,
   Play,
+  ExternalLink,
+  ShieldCheck,
+  AlertCircle,
 } from 'lucide-react';
 import {
   AUTHORIZED_ADMIN_EMAIL,
@@ -58,7 +60,6 @@ import type {
   FormSubmission,
   GrseiMedia,
   PartnerReference,
-  PaymentProviderConfig,
   StoryItem,
   TalentCreator,
   TalentPost,
@@ -182,13 +183,17 @@ export function AdminPage() {
   const [uploadingStoryId, setUploadingStoryId] = useState<string | null>(null);
   const newPostImageInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Add new Donate Option state
-  const [newPayName, setNewPayName] = useState('');
-  const [newPayUrl, setNewPayUrl] = useState('');
-  const [newPayDescription, setNewPayDescription] = useState('');
-  const [newPayInstructions, setNewPayInstructions] = useState('');
-  const [newPayStatus, setNewPayStatus] = useState<'active' | 'configurable'>('active');
-  const [newPayPrimary, setNewPayPrimary] = useState(false);
+  // GlobalGiving live integration test state
+  const [ggTesting, setGgTesting] = useState(false);
+  const [ggTestResult, setGgTestResult] = useState<{
+    status: 'idle' | 'ok' | 'blocked';
+    message: string;
+    testedAt: string;
+  }>({
+    status: 'idle',
+    message: 'Not tested in this browser session yet.',
+    testedAt: '',
+  });
 
   useEffect(() => {
     setCmsDraft(cms);
@@ -840,52 +845,79 @@ export function AdminPage() {
     }
   };
 
-  const handleAddPaymentProvider = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!session) return;
+  const handleTestGlobalGivingIntegration = async () => {
+    setGgTesting(true);
+    const timestamp = new Date().toLocaleTimeString();
 
-    const cleanName = newPayName.trim();
-    const cleanUrl = newPayUrl.trim();
-    const cleanDesc = newPayDescription.trim();
-    const cleanInstructions = newPayInstructions.trim();
+    try {
+      const jsonpCheck = new Promise<{ active: boolean; title?: string }>((resolve, reject) => {
+        const callbackName = `grseiGgCheck_${Date.now()}`;
+        const win = window as unknown as Record<string, unknown>;
+        const script = document.createElement('script');
+        const timeoutId = window.setTimeout(() => {
+          delete win[callbackName];
+          script.remove();
+          reject(new Error('GlobalGiving widget feed request timed out.'));
+        }, 6000);
 
-    if (!cleanName || !cleanDesc) {
-      showNotice('err', 'Please enter a name and description for this donation channel.');
-      return;
+        win[callbackName] = (payload: unknown) => {
+          window.clearTimeout(timeoutId);
+          delete win[callbackName];
+          script.remove();
+          const data = payload as {
+            projects?: { project?: Array<{ id?: number; title?: string; active?: boolean }> };
+          };
+          const proj = data?.projects?.project?.[0];
+          if (proj && String(proj.id) === ORGANIZATION_INFO.globalGivingProjectId) {
+            resolve({ active: Boolean(proj.active), title: proj.title });
+          } else {
+            reject(new Error('Project ID 80457 was not returned by GlobalGiving feed.'));
+          }
+        };
+
+        script.src = `https://www.globalgiving.org/dy/v2/widget/projects.html?projectIds=${ORGANIZATION_INFO.globalGivingProjectId}&callback=${callbackName}`;
+        script.async = true;
+        script.onerror = () => {
+          window.clearTimeout(timeoutId);
+          delete win[callbackName];
+          script.remove();
+          reject(new Error('GlobalGiving external script blocked by browser or network shield.'));
+        };
+        document.body.appendChild(script);
+      });
+
+      const buttonCheck = new Promise<boolean>((resolve) => {
+        const img = new Image();
+        const timer = window.setTimeout(() => resolve(false), 5000);
+        img.onload = () => {
+          window.clearTimeout(timer);
+          resolve(true);
+        };
+        img.onerror = () => {
+          window.clearTimeout(timer);
+          resolve(false);
+        };
+        img.src = ORGANIZATION_INFO.globalGivingButtonImageUrl;
+      });
+
+      const [feedInfo, buttonLoaded] = await Promise.all([jsonpCheck, buttonCheck]);
+      const msg = `Verified GlobalGiving Project #${ORGANIZATION_INFO.globalGivingProjectId} (${
+        feedInfo.title || ORGANIZATION_INFO.globalGivingProjectName
+      }) · Status: ${feedInfo.active ? 'Active' : 'Listed'} · Donate button image: ${
+        buttonLoaded ? 'Reachable' : 'Blocked'
+      }.`;
+      setGgTestResult({ status: 'ok', message: msg, testedAt: timestamp });
+      showNotice('ok', msg);
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? `${err.message} Direct GlobalGiving donation forms & fallback links remain active.`
+          : 'Could not reach GlobalGiving feed from this browser. Direct donation links remain active.';
+      setGgTestResult({ status: 'blocked', message, testedAt: timestamp });
+      showNotice('err', message);
+    } finally {
+      setGgTesting(false);
     }
-
-    if (cleanUrl && !isSafeHttpUrl(cleanUrl)) {
-      showNotice('err', 'Hosted checkout URL must start with https:// or http://.');
-      return;
-    }
-
-    const newProvider: PaymentProviderConfig = {
-      id: `donate-${Date.now()}`,
-      name: cleanName,
-      status: newPayStatus,
-      description: cleanDesc,
-      hostedCheckoutUrl: cleanUrl,
-      instructions: cleanInstructions || undefined,
-      isPrimary: newPayPrimary,
-    };
-
-    const existingList = newPayPrimary
-      ? cmsDraft.paymentProviders.map((p) => ({ ...p, isPrimary: false }))
-      : cmsDraft.paymentProviders;
-
-    const nextCms: CmsState = {
-      ...cmsDraft,
-      paymentProviders: [...existingList, newProvider],
-    };
-
-    setCmsDraft(nextCms);
-    await saveCmsToServer(nextCms);
-    setNewPayName('');
-    setNewPayUrl('');
-    setNewPayDescription('');
-    setNewPayInstructions('');
-    setNewPayStatus('active');
-    setNewPayPrimary(false);
   };
 
   const handleMarkSubmissionReviewed = async (sub: FormSubmission) => {
@@ -2507,255 +2539,155 @@ export function AdminPage() {
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <h2 className="font-serif text-2xl font-semibold text-[#0A3161]">
-                      Official GlobalGiving Donation Destination
+                      GlobalGiving Official Donation Integration
                     </h2>
-                    <p className="text-xs text-slate-500">
-                      GlobalGiving Project ID 80457 (<em>Hope Through Sports Empower Refugee Children</em>) is active as GRSEI&apos;s sole official online donation platform across all website buttons.
+                    <p className="text-xs text-slate-500 max-w-2xl">
+                      GlobalGiving Project ID 80457 (<em>Hope Through Sports Empower Refugee Children</em>) is the sole official donation provider across the GRSEI website. All payment cards are processed exclusively by GlobalGiving—GRSEI never stores payment credentials or fabricates totals.
                     </p>
                   </div>
                   <button
                     type="button"
-                    disabled={savingCms}
-                    onClick={() => void saveCmsToServer(cmsDraft)}
-                    className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg"
+                    disabled={ggTesting}
+                    onClick={() => void handleTestGlobalGivingIntegration()}
+                    className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 rounded-lg transition-colors"
                   >
-                    <Save className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Save Donate Options</span>
+                    <RefreshCw className={`w-3.5 h-3.5 ${ggTesting ? 'animate-spin' : ''}`} aria-hidden="true" />
+                    <span>{ggTesting ? 'Testing Live Feed...' : 'Test GlobalGiving Integration'}</span>
                   </button>
                 </div>
 
-                {/* Add New Donate Link / Payment Method Form */}
-                <form
-                  onSubmit={handleAddPaymentProvider}
-                  className="p-5 sm:p-6 border border-slate-200 rounded-xl bg-[#F6F9FC] space-y-4"
-                >
-                  <p className="text-sm font-semibold text-[#0A3161]">
-                    Add New Donate Link / Payment Method
-                  </p>
-
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="space-y-1.5">
-                      <label htmlFor="new-pay-name" className="block text-xs font-medium text-slate-700">
-                        Method / Platform Name *
-                      </label>
-                      <input
-                        id="new-pay-name"
-                        type="text"
-                        required
-                        value={newPayName}
-                        onChange={(e) => setNewPayName(e.target.value)}
-                        placeholder="e.g. GlobalGiving Project #80457, Institutional Grant"
-                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
-                      />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label htmlFor="new-pay-url" className="block text-xs font-medium text-slate-700">
-                        Checkout / Donation Link (Optional for Bank/Mobile)
-                      </label>
-                      <input
-                        id="new-pay-url"
-                        type="url"
-                        value={newPayUrl}
-                        onChange={(e) => setNewPayUrl(e.target.value)}
-                        placeholder="https://..."
-                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
-                      />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label htmlFor="new-pay-status" className="block text-xs font-medium text-slate-700">
-                        Availability Status
-                      </label>
-                      <select
-                        id="new-pay-status"
-                        value={newPayStatus}
-                        onChange={(e) =>
-                          setNewPayStatus(e.target.value as 'active' | 'configurable')
-                        }
-                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
-                      >
-                        <option value="active">Active (Live on Donate Page)</option>
-                        <option value="configurable">Planned / Configurable</option>
-                      </select>
-                    </div>
+                {/* Verified Integration Configuration Details */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="p-4 rounded-xl bg-[#F6F9FC] border border-slate-200 space-y-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                      Provider &amp; Project ID
+                    </p>
+                    <p className="text-sm font-semibold text-[#0A3161]">
+                      GlobalGiving · Project ID:{' '}
+                      <span className="font-mono text-[#15803D]">{ORGANIZATION_INFO.globalGivingProjectId}</span>
+                    </p>
+                    <p className="text-xs text-slate-600">{ORGANIZATION_INFO.globalGivingProjectName}</p>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <label htmlFor="new-pay-desc" className="block text-xs font-medium text-slate-700">
-                        Short Description *
-                      </label>
-                      <input
-                        id="new-pay-desc"
-                        type="text"
-                        required
-                        value={newPayDescription}
-                        onChange={(e) => setNewPayDescription(e.target.value)}
-                        placeholder="e.g. International card & PayPal donations to GRSEI"
-                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
-                      />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label htmlFor="new-pay-instructions" className="block text-xs font-medium text-slate-700">
-                        Donor Instructions / Account Details
-                      </label>
-                      <input
-                        id="new-pay-instructions"
-                        type="text"
-                        value={newPayInstructions}
-                        onChange={(e) => setNewPayInstructions(e.target.value)}
-                        placeholder="e.g. Account number, mobile number, or checkout note"
-                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-4">
-                    <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={newPayPrimary}
-                        onChange={(e) => setNewPayPrimary(e.target.checked)}
-                      />
-                      <span>Set as Primary &ldquo;Donate Now&rdquo; Button</span>
-                    </label>
-
-                    <button
-                      type="submit"
-                      disabled={savingCms}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-[#0A3161] hover:bg-[#114686] disabled:opacity-60 rounded-lg transition-colors"
+                  <div className="p-4 rounded-xl bg-[#F6F9FC] border border-slate-200 space-y-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                      Official Project URL
+                    </p>
+                    <a
+                      href={ORGANIZATION_INFO.globalGivingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs font-medium text-[#0072CE] hover:underline break-all inline-flex items-center gap-1"
                     >
-                      <Plus className="w-4 h-4" aria-hidden="true" />
-                      <span>Add Donate Option</span>
-                    </button>
+                      <span>{ORGANIZATION_INFO.globalGivingUrl}</span>
+                      <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    </a>
+                    <p className="text-[11px] font-mono text-slate-500">
+                      Short URL: {ORGANIZATION_INFO.globalGivingShortUrl}
+                    </p>
                   </div>
-                </form>
 
-                {/* Existing Providers List */}
-                <div className="space-y-4">
-                  {cmsDraft.paymentProviders.map((prov, idx) => (
-                    <div
-                      key={prov.id}
-                      className="p-5 border border-slate-200 rounded-xl bg-[#F6F9FC] space-y-3"
+                  <div className="p-4 rounded-xl bg-[#F6F9FC] border border-slate-200 space-y-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                      Monthly Recurring URL
+                    </p>
+                    <a
+                      href={ORGANIZATION_INFO.globalGivingMonthlyUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs font-medium text-[#0072CE] hover:underline break-all inline-flex items-center gap-1"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex items-center gap-2.5">
-                          <h3 className="font-serif text-lg font-semibold text-[#0A3161]">
-                            {prov.name}
-                          </h3>
-                          {prov.isPrimary && (
-                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#15803D]">
-                              <Star className="w-3.5 h-3.5 fill-[#15803D]" aria-hidden="true" />
-                              Primary CTA
-                            </span>
-                          )}
-                        </div>
+                      <span>{ORGANIZATION_INFO.globalGivingMonthlyUrl}</span>
+                      <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    </a>
+                  </div>
 
-                        <div className="flex flex-wrap items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const updated = cmsDraft.paymentProviders.map((p, i) => ({
-                                ...p,
-                                isPrimary: i === idx,
-                              }));
-                              setCmsDraft({ ...cmsDraft, paymentProviders: updated });
-                            }}
-                            className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
-                              prov.isPrimary
-                                ? 'bg-[#15803D] text-white border-[#15803D]'
-                                : 'bg-white text-[#0A3161] border-slate-300 hover:bg-slate-50'
-                            }`}
-                          >
-                            {prov.isPrimary ? 'Primary Donate Link' : 'Set as Primary'}
-                          </button>
+                  <div className="p-4 rounded-xl bg-[#F6F9FC] border border-slate-200 space-y-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                      Donation Form Status
+                    </p>
+                    <p className="text-xs font-semibold text-[#15803D] flex items-center gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>Active (Homepage &amp; /donate)</span>
+                    </p>
+                    <p className="text-[11px] text-slate-600 font-mono break-all">
+                      POST {ORGANIZATION_INFO.globalGivingCartEndpoint} · ONCE &amp; MONTH · $10–$85,000 USD
+                    </p>
+                  </div>
 
-                          <select
-                            value={prov.status}
-                            onChange={(e) => {
-                              const updated = [...cmsDraft.paymentProviders];
-                              updated[idx] = {
-                                ...prov,
-                                status: e.target.value as 'active' | 'configurable',
-                              };
-                              setCmsDraft({ ...cmsDraft, paymentProviders: updated });
-                            }}
-                            className="px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
-                          >
-                            <option value="active">Active (Live on Donate Page)</option>
-                            <option value="configurable">Planned / Not Yet Active</option>
-                          </select>
+                  <div className="p-4 rounded-xl bg-[#F6F9FC] border border-slate-200 space-y-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                      Widget Integration Status
+                    </p>
+                    <p className="text-xs font-semibold text-[#15803D] flex items-center gap-1.5">
+                      <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>Active on /donate (Isolated iframe + Blocked Fallback)</span>
+                    </p>
+                    <p className="text-[11px] text-slate-600 font-mono break-all">
+                      {ORGANIZATION_INFO.globalGivingWidgetScriptUrl} · {`{ "projectids": "${ORGANIZATION_INFO.globalGivingProjectId}" }`}
+                    </p>
+                  </div>
 
-                          {cmsDraft.paymentProviders.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setCmsDraft({
-                                  ...cmsDraft,
-                                  paymentProviders: cmsDraft.paymentProviders.filter(
-                                    (p) => p.id !== prov.id
-                                  ),
-                                });
-                              }}
-                              className="text-xs text-red-600 hover:underline px-1.5"
-                            >
-                              Remove
-                            </button>
-                          )}
-                        </div>
-                      </div>
+                  <div className="p-4 rounded-xl bg-[#F6F9FC] border border-slate-200 space-y-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                      Last Integration Test Status
+                    </p>
+                    <p
+                      className={`text-xs font-semibold flex items-center gap-1.5 ${
+                        ggTestResult.status === 'ok'
+                          ? 'text-[#15803D]'
+                          : ggTestResult.status === 'blocked'
+                          ? 'text-amber-700'
+                          : 'text-slate-700'
+                      }`}
+                    >
+                      {ggTestResult.status === 'ok' ? (
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      ) : ggTestResult.status === 'blocked' ? (
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      ) : null}
+                      <span>
+                        {ggTestResult.status === 'ok'
+                          ? `Verified at ${ggTestResult.testedAt}`
+                          : ggTestResult.status === 'blocked'
+                          ? `Browser/Network Warning at ${ggTestResult.testedAt}`
+                          : 'Ready to test'}
+                      </span>
+                    </p>
+                    <p className="text-[11px] text-slate-600 leading-relaxed">{ggTestResult.message}</p>
+                  </div>
+                </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <input
-                          type="text"
-                          value={prov.name}
-                          onChange={(e) => {
-                            const updated = [...cmsDraft.paymentProviders];
-                            updated[idx] = { ...prov, name: e.target.value };
-                            setCmsDraft({ ...cmsDraft, paymentProviders: updated });
-                          }}
-                          placeholder="Method name"
-                          className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
-                        />
-                        <input
-                          type="text"
-                          value={prov.description}
-                          onChange={(e) => {
-                            const updated = [...cmsDraft.paymentProviders];
-                            updated[idx] = { ...prov, description: e.target.value };
-                            setCmsDraft({ ...cmsDraft, paymentProviders: updated });
-                          }}
-                          placeholder="Short description"
-                          className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
-                        />
-                      </div>
-
-                      <input
-                        type="url"
-                        value={prov.hostedCheckoutUrl}
-                        onChange={(e) => {
-                          const updated = [...cmsDraft.paymentProviders];
-                          updated[idx] = { ...prov, hostedCheckoutUrl: e.target.value };
-                          setCmsDraft({ ...cmsDraft, paymentProviders: updated });
-                        }}
-                        placeholder="https://... (Hosted checkout URL — leave blank for direct bank/mobile instructions)"
-                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                <div className="p-4 rounded-xl border border-[#0072CE]/25 bg-slate-50 flex flex-wrap items-center justify-between gap-4">
+                  <div className="space-y-0.5 text-xs text-slate-700">
+                    <p className="font-semibold text-[#0A3161]">
+                      Official GlobalGiving Donate Button &amp; Live Page Preview
+                    </p>
+                    <p className="text-slate-600">
+                      All public Donate buttons, Homepage checkout card, and Footer links direct supporters to Project #{ORGANIZATION_INFO.globalGivingProjectId}.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <a
+                      href={ORGANIZATION_INFO.globalGivingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-block hover:opacity-90 transition-opacity"
+                    >
+                      <img
+                        src={ORGANIZATION_INFO.globalGivingButtonImageUrl}
+                        alt="Donate Now"
+                        className="h-9 w-auto"
+                        loading="lazy"
                       />
-                      <input
-                        type="text"
-                        value={prov.instructions || ''}
-                        onChange={(e) => {
-                          const updated = [...cmsDraft.paymentProviders];
-                          updated[idx] = { ...prov, instructions: e.target.value };
-                          setCmsDraft({ ...cmsDraft, paymentProviders: updated });
-                        }}
-                        placeholder="Public donor instructions, account number, or availability note"
-                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
-                      />
-                    </div>
-                  ))}
+                    </a>
+                    <Link
+                      to="/donate"
+                      className="px-3.5 py-2 text-xs font-semibold text-[#0A3161] bg-white border border-slate-300 hover:border-[#0A3161] rounded-lg"
+                    >
+                      View Live /donate Page
+                    </Link>
+                  </div>
                 </div>
               </div>
 

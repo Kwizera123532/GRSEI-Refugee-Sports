@@ -15,7 +15,12 @@ export const ORGANIZATION_INFO = {
   whatsappUrl: 'https://wa.me/25761825838',
   globalGivingUrl:
     'https://www.globalgiving.org/projects/hope-through-sports-empower-refugee-children/',
-  globalGivingShortUrl: 'http://goto.gg/80457',
+  globalGivingMonthlyUrl:
+    'https://www.globalgiving.org/projects/hope-through-sports-empower-refugee-children/?show=recurring',
+  globalGivingShortUrl: 'https://goto.gg/80457',
+  globalGivingCartEndpoint: 'https://www.globalgiving.org/dy/cart/view/gg.html',
+  globalGivingWidgetScriptUrl: 'https://www.globalgiving.org/javascript/widget/widget.js',
+  globalGivingButtonImageUrl: 'https://www.globalgiving.org/img/buttons/donate_now.png',
   globalGivingProjectId: '80457',
   globalGivingProjectName: 'Hope Through Sports Empower Refugee Children',
   campaignTitle: 'SUPPORT REFUGEE CHILDREN THROUGH SPORTS',

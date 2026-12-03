@@ -156,7 +156,18 @@ export function Footer() {
                   Donate Now (GlobalGiving)
                 </a>
               </li>
-              <li><Link to="/donate" className="text-slate-200 hover:text-white transition-colors">Donation Details</Link></li>
+              <li>
+                <a
+                  href={ORGANIZATION_INFO.globalGivingMonthlyUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackGoogleAdsConversion(cms.googleAds, 'donation')}
+                  className="text-slate-200 hover:text-white transition-colors"
+                >
+                  Give Monthly (GlobalGiving)
+                </a>
+              </li>
+              <li><Link to="/donate" className="text-slate-200 hover:text-white transition-colors">Donation Form &amp; Details</Link></li>
               <li><Link to="/partner" className="text-slate-200 hover:text-white transition-colors">Partner With Us</Link></li>
               <li><Link to="/transparency" className="text-slate-200 hover:text-white transition-colors">Safeguarding &amp; Transparency</Link></li>
               <li><Link to="/contact" className="text-slate-200 hover:text-white transition-colors">Contact Us</Link></li>

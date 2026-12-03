@@ -26,6 +26,7 @@ import type { GrseiMedia } from '../types';
 import { ResilientImage } from '../components/ResilientImage';
 import { MediaModal } from '../components/MediaModal';
 import { SeoHead } from '../components/SeoHead';
+import { GlobalGivingDonationForm } from '../components/GlobalGivingDonationForm';
 
 export function HomePage() {
   const { cms, media, mediaLoading } = useCms();
@@ -673,15 +674,15 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 7. Official GlobalGiving Donation Call to Action */}
+      {/* 7. Official GlobalGiving Donation Call to Action & Embedded Form */}
       <section
         id="donate-home"
         className="py-16 sm:py-24 bg-[#F6F9FC] border-t border-slate-200"
         aria-label="Support GRSEI GlobalGiving Fundraising Project"
       >
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-gradient-to-br from-[#062044] via-[#0A3161] to-[#114686] text-white rounded-2xl p-8 sm:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center shadow-lg">
-            <div className="lg:col-span-7 space-y-5">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="bg-gradient-to-br from-[#062044] via-[#0A3161] to-[#114686] text-white rounded-2xl p-6 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start shadow-lg">
+            <div className="lg:col-span-6 space-y-5 lg:py-2">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
                 {hp.donateEyebrow ||
                   `Official GlobalGiving Project · ID: ${ORGANIZATION_INFO.globalGivingProjectId}`}
@@ -700,20 +701,20 @@ export function HomePage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => trackGoogleAdsConversion(cms.googleAds, 'donation')}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors shadow-sm whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors shadow-sm whitespace-nowrap"
                 >
                   <HeartHandshake className="w-4 h-4" aria-hidden="true" />
                   <span>DONATE NOW</span>
                   <ExternalLink className="w-4 h-4" aria-hidden="true" />
                 </a>
                 <a
-                  href={primaryDonateUrl}
+                  href={ORGANIZATION_INFO.globalGivingMonthlyUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => trackGoogleAdsConversion(cms.googleAds, 'donation')}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-[#062044] bg-[#F59E0B] hover:bg-[#D97706] hover:text-white rounded-lg transition-colors whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-[#062044] bg-[#F59E0B] hover:bg-[#D97706] hover:text-white rounded-lg transition-colors whitespace-nowrap"
                 >
-                  <span>SUPPORT OUR MISSION</span>
+                  <span>GIVE MONTHLY</span>
                   <ExternalLink className="w-4 h-4" aria-hidden="true" />
                 </a>
               </div>
@@ -732,14 +733,35 @@ export function HomePage() {
                   <span>Youth, sports &amp; peace impact</span>
                 </span>
               </div>
+
+              <div className="pt-3 border-t border-white/15 flex flex-wrap items-center justify-between gap-4">
+                <a
+                  href={primaryDonateUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackGoogleAdsConversion(cms.googleAds, 'donation')}
+                  className="inline-block bg-white/95 rounded-lg p-1.5 hover:opacity-95 transition-opacity"
+                  title="Official GlobalGiving Donate Now Button"
+                >
+                  <img
+                    src={ORGANIZATION_INFO.globalGivingButtonImageUrl}
+                    alt="Donate Now"
+                    className="h-9 w-auto"
+                    loading="lazy"
+                  />
+                </a>
+                <p className="text-xs text-slate-300 font-mono">
+                  Short URL: goto.gg/{ORGANIZATION_INFO.globalGivingProjectId}
+                </p>
+              </div>
             </div>
 
-            <div className="lg:col-span-5">
-              <div className="bg-white text-slate-900 rounded-xl p-6 sm:p-7 space-y-5 shadow-md border border-white/20">
+            <div className="lg:col-span-6">
+              <div className="bg-white text-slate-900 rounded-xl p-5 sm:p-7 space-y-5 shadow-md border border-white/20">
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs font-semibold uppercase tracking-wider text-[#0072CE]">
-                      GlobalGiving Project
+                      GlobalGiving Official Checkout
                     </p>
                     <span className="font-mono text-xs font-semibold text-[#15803D] bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-md tabular-nums">
                       Project ID: {ORGANIZATION_INFO.globalGivingProjectId}
@@ -748,39 +770,22 @@ export function HomePage() {
                   <h3 className="font-serif text-xl sm:text-2xl font-semibold text-[#0A3161]">
                     {hp.donateCardTitle || ORGANIZATION_INFO.globalGivingProjectName}
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    {hp.donateCardDescription ||
-                      'All online donations are processed securely through GlobalGiving. Clicking Donate redirects you directly to our official GlobalGiving project page in a new tab.'}
-                  </p>
-                </div>
-
-                <div className="p-4 rounded-xl bg-[#F6F9FC] border border-[#0072CE]/20 space-y-3">
-                  <a
-                    href={primaryDonateUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => trackGoogleAdsConversion(cms.googleAds, 'donation')}
-                    className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors shadow-sm"
-                  >
-                    <HeartHandshake className="w-4 h-4" aria-hidden="true" />
-                    <span>Contribute on GlobalGiving</span>
-                    <ExternalLink className="w-4 h-4" aria-hidden="true" />
-                  </a>
-                  <p className="text-[11px] text-slate-600 leading-relaxed flex items-start gap-1.5">
+                  <p className="text-xs text-slate-600 leading-relaxed flex items-start gap-1.5">
                     <Lock className="w-3.5 h-3.5 text-[#15803D] shrink-0 mt-0.5" aria-hidden="true" />
                     <span>
-                      Processed directly by GlobalGiving (short link:{' '}
-                      <span className="font-mono text-[#0A3161]">goto.gg/80457</span>). GRSEI never collects card details on this website.
+                      Choose one-time or monthly giving below. Submitting opens GlobalGiving&apos;s official encrypted checkout in a new tab.
                     </span>
                   </p>
                 </div>
 
-                <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <GlobalGivingDonationForm variant="card" showImpactNote={false} />
+
+                <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
                   <Link
                     to="/donate"
                     className="font-semibold text-[#0A3161] hover:text-[#0072CE] inline-flex items-center gap-1 transition-colors"
                   >
-                    <span>Donation Guide &amp; Transparency</span>
+                    <span>Full Donation Guide &amp; Official Widget</span>
                     <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </Link>
                   <Link
