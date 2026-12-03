@@ -29,7 +29,13 @@ export function SeoHead({ title, description }: SeoHeadProps) {
     setMeta('meta[name="twitter:title"]', 'name', 'twitter:title', fullTitle);
     setMeta('meta[name="twitter:description"]', 'name', 'twitter:description', description);
 
-    const canonicalUrl = `${window.location.origin}${pathname}`;
+    const isProdDomain =
+      window.location.hostname === 'grseirefugeesports.org' ||
+      window.location.hostname === 'www.grseirefugeesports.org';
+    const canonicalOrigin = isProdDomain
+      ? 'https://www.grseirefugeesports.org'
+      : window.location.origin;
+    const canonicalUrl = `${canonicalOrigin}${pathname === '/' ? '/' : pathname}`;
     setMeta('meta[property="og:url"]', 'property', 'og:url', canonicalUrl);
 
     let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');

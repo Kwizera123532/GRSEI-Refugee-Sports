@@ -36,8 +36,10 @@ export function Footer() {
       `Name: ${cleanName || 'Subscriber'}`,
       `Email: ${cleanEmail}`,
     ].join('\n');
-    const mailtoHref = `mailto:${ORGANIZATION_INFO.generalEmail}?cc=${encodeURIComponent(
-      ORGANIZATION_INFO.founderEmail
+    const generalEmail = cms.siteSettings?.generalEmail || ORGANIZATION_INFO.generalEmail;
+    const founderEmail = cms.siteSettings?.founderEmail || ORGANIZATION_INFO.founderEmail;
+    const mailtoHref = `mailto:${generalEmail}?cc=${encodeURIComponent(
+      founderEmail
     )}&subject=${encodeURIComponent('[GRSEI Newsletter Subscription]')}&body=${encodeURIComponent(
       mailtoBody
     )}`;
@@ -139,20 +141,21 @@ export function Footer() {
           </div>
 
           <div className="lg:col-span-2 space-y-3">
-            <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Get Involved
+            <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-slate-300">
+              Get Involved &amp; Policies
             </h3>
             <ul className="space-y-2.5 text-sm">
-              <li><Link to="/donate" className="text-slate-300 hover:text-white transition-colors">Donate Now</Link></li>
-              <li><Link to="/partner" className="text-slate-300 hover:text-white transition-colors">Partner With Us</Link></li>
-              <li><Link to="/contact" className="text-slate-300 hover:text-white transition-colors">Contact Us</Link></li>
-              <li><Link to="/deployment" className="text-slate-300 hover:text-white transition-colors">Setup &amp; Domain Guide</Link></li>
+              <li><Link to="/donate" className="text-slate-200 hover:text-white transition-colors">Donate Now</Link></li>
+              <li><Link to="/partner" className="text-slate-200 hover:text-white transition-colors">Partner With Us</Link></li>
+              <li><Link to="/transparency" className="text-slate-200 hover:text-white transition-colors">Safeguarding &amp; Transparency</Link></li>
+              <li><Link to="/contact" className="text-slate-200 hover:text-white transition-colors">Contact Us</Link></li>
+              <li><Link to="/deployment" className="text-slate-200 hover:text-white transition-colors">Setup &amp; Domain Guide</Link></li>
             </ul>
           </div>
 
           {/* Direct Contact */}
           <div className="lg:col-span-3 space-y-3">
-            <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-slate-300">
               Direct Contact
             </h3>
             <ul className="space-y-3 text-sm text-slate-300">
@@ -284,13 +287,22 @@ export function Footer() {
           <p>
             © {currentYear} {ORGANIZATION_INFO.fullName}. All rights reserved.
           </p>
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center gap-5">
+            <Link to="/transparency#safeguarding" className="hover:text-white transition-colors">
+              Child Safeguarding
+            </Link>
+            <Link to="/transparency#privacy" className="hover:text-white transition-colors">
+              Privacy Policy
+            </Link>
+            <Link to="/transparency#terms" className="hover:text-white transition-colors">
+              Terms of Use
+            </Link>
             <Link to="/donate" className="hover:text-white transition-colors">
               Support Hope Through Sports
             </Link>
             <Link
               to="/admin"
-              className="inline-flex items-center gap-1.5 text-slate-400 hover:text-white transition-colors"
+              className="inline-flex items-center gap-1.5 text-slate-300 hover:text-white transition-colors"
             >
               <Lock className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Admin Portal</span>

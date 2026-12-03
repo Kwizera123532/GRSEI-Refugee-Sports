@@ -171,6 +171,15 @@ export default {
         });
       }
 
+      if (url.pathname === '/api/admin/email-status' && request.method === 'GET') {
+        const configured = Boolean(env.RESEND_API_KEY?.trim());
+        return jsonResponse({
+          configured,
+          channel: configured ? 'resend' : 'none',
+          recipients: [GENERAL_EMAIL, FOUNDER_EMAIL],
+        });
+      }
+
       if (
         (url.pathname === '/api/newsletter' ||
           url.pathname === '/api/contact' ||

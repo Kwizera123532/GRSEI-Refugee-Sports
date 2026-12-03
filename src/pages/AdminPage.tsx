@@ -136,6 +136,7 @@ export function AdminPage() {
   // Add New Partner / Collaborator state
   const [newPartnerName, setNewPartnerName] = useState('');
   const [newPartnerSector, setNewPartnerSector] = useState('Official Partner & Collaborator');
+  const [newPartnerStatus, setNewPartnerStatus] = useState<'confirmed' | 'prospective' | 'umbrella-history'>('confirmed');
   const [newPartnerHistory, setNewPartnerHistory] = useState('');
   const [newPartnerLogoFile, setNewPartnerLogoFile] = useState<File | null>(null);
   const [savingPartner, setSavingPartner] = useState(false);
@@ -616,6 +617,7 @@ export function AdminPage() {
         id: `partner-${Date.now()}`,
         name: cleanName,
         sector: cleanSector,
+        relationshipStatus: newPartnerStatus,
         relationshipNote: cleanHistory,
         logoUrl,
       };
@@ -629,6 +631,7 @@ export function AdminPage() {
       await saveCmsToServer(nextCms);
       setNewPartnerName('');
       setNewPartnerSector('Official Partner & Collaborator');
+      setNewPartnerStatus('confirmed');
       setNewPartnerHistory('');
       setNewPartnerLogoFile(null);
       if (newPartnerLogoInputRef.current) {
@@ -1936,7 +1939,7 @@ export function AdminPage() {
                     Add New Partner or Collaborator
                   </p>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div className="space-y-1.5">
                       <label htmlFor="new-partner-name" className="block text-xs font-medium text-slate-700">
                         Organization Name *
@@ -1964,6 +1967,26 @@ export function AdminPage() {
                         placeholder="e.g. Official Partner & Collaborator"
                         className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
                       />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label htmlFor="new-partner-status" className="block text-xs font-medium text-slate-700">
+                        Partnership Classification
+                      </label>
+                      <select
+                        id="new-partner-status"
+                        value={newPartnerStatus}
+                        onChange={(e) =>
+                          setNewPartnerStatus(
+                            e.target.value as 'confirmed' | 'prospective' | 'umbrella-history'
+                          )
+                        }
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                      >
+                        <option value="confirmed">Confirmed Partner</option>
+                        <option value="prospective">Prospective / Alignment Network</option>
+                        <option value="umbrella-history">Former Umbrella Entity</option>
+                      </select>
                     </div>
 
                     <div className="space-y-1.5">
@@ -2076,7 +2099,7 @@ export function AdminPage() {
                           </button>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                           <div className="space-y-1">
                             <label className="block text-[11px] font-medium text-slate-500">
                               Organization Name
@@ -2108,6 +2131,30 @@ export function AdminPage() {
                               placeholder="Sector or partnership role"
                               className="w-full px-3 py-2 text-sm bg-[#F6F9FC] border border-slate-300 rounded-lg"
                             />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="block text-[11px] font-medium text-slate-500">
+                              Classification
+                            </label>
+                            <select
+                              value={partner.relationshipStatus || 'confirmed'}
+                              onChange={(e) => {
+                                const updated = [...cmsDraft.partners];
+                                updated[idx] = {
+                                  ...partner,
+                                  relationshipStatus: e.target.value as
+                                    | 'confirmed'
+                                    | 'prospective'
+                                    | 'umbrella-history',
+                                };
+                                setCmsDraft({ ...cmsDraft, partners: updated });
+                              }}
+                              className="w-full px-3 py-2 text-sm bg-[#F6F9FC] border border-slate-300 rounded-lg"
+                            >
+                              <option value="confirmed">Confirmed Partner</option>
+                              <option value="prospective">Prospective Network</option>
+                              <option value="umbrella-history">Former Umbrella Entity</option>
+                            </select>
                           </div>
                         </div>
 

@@ -313,32 +313,38 @@ export const DEFAULT_CMS_STATE: CmsState = {
   partners: [
     {
       id: 'ref-aeoep',
-      name: 'AEOEP',
-      sector: 'Education & Youth Empowerment',
-      relationshipNote: 'Prospective collaboration reference area (non-endorsed alignment target).',
+      name: 'A.E.O.E.P',
+      sector: 'Former Umbrella Organization (Separate Legal Entity)',
+      relationshipStatus: 'umbrella-history',
+      relationshipNote:
+        'A.E.O.E.P is a separate organization that previously served as an umbrella organization and administered the GlobalGiving project "Hope Through Sports Empower Refugee Children". GRSEI operates independently under Burundi registration 730/43/P/CAB/2025.',
     },
     {
       id: 'ref-sscn',
       name: 'SSCN',
       sector: 'Sport & Social Cohesion Network',
+      relationshipStatus: 'prospective',
       relationshipNote: 'Prospective collaboration reference area (non-endorsed alignment target).',
     },
     {
       id: 'ref-sportanddev',
       name: 'SportandDev',
       sector: 'Global Sport for Development Knowledge Hub',
+      relationshipStatus: 'prospective',
       relationshipNote: 'Prospective sector network and learning community reference.',
     },
     {
       id: 'ref-src',
       name: 'Sports for Refugee Coalition',
       sector: 'Refugee Inclusion Through Sport',
+      relationshipStatus: 'prospective',
       relationshipNote: 'Prospective coalition alignment area for displaced youth sports.',
     },
     {
       id: 'ref-pollination',
       name: 'The Pollination',
       sector: 'Grassroots Seed & Community Grants',
+      relationshipStatus: 'prospective',
       relationshipNote: 'Prospective grassroots funding & capacity collaboration reference.',
     },
   ],

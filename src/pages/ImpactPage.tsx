@@ -124,12 +124,20 @@ export function ImpactPage() {
               <strong className="text-[#0A3161]">Verified Reporting Policy:</strong> All quantitative attendance and outcome figures are compiled exclusively through field attendance logs and partner monitoring cycles before publication.
             </p>
           </div>
-          <Link
-            to="/partner"
-            className="text-sm font-semibold text-[#0A3161] hover:text-[#0072CE] whitespace-nowrap shrink-0"
-          >
-            Request M&amp;E Partnership Brief
-          </Link>
+          <div className="flex flex-wrap items-center gap-4 shrink-0">
+            <Link
+              to="/transparency"
+              className="text-sm font-semibold text-[#15803D] hover:underline whitespace-nowrap"
+            >
+              Safeguarding &amp; Transparency
+            </Link>
+            <Link
+              to="/partner"
+              className="text-sm font-semibold text-[#0A3161] hover:text-[#0072CE] whitespace-nowrap"
+            >
+              Request M&amp;E Partnership Brief
+            </Link>
+          </div>
         </div>
       </section>
 
@@ -337,13 +345,22 @@ export function ImpactPage() {
       {/* Impact Reports & Downloadable Documents */}
       <section className="py-16 sm:py-24 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-          <div className="space-y-2 border-b border-slate-200 pb-6">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#D97706]">
-              Publications &amp; Governance
-            </p>
-            <h2 className="font-serif text-3xl font-semibold text-[#0A3161]">
-              Impact Reports &amp; Downloadable Documents
-            </h2>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-6">
+            <div className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#D97706]">
+                Publications &amp; Governance
+              </p>
+              <h2 className="font-serif text-3xl font-semibold text-[#0A3161]">
+                Impact Reports &amp; Downloadable Documents
+              </h2>
+            </div>
+            <Link
+              to="/transparency"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0A3161] hover:text-[#0072CE] whitespace-nowrap"
+            >
+              <span>View Policies &amp; Safeguarding</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
           </div>
 
           {filteredReports.length === 0 ? (

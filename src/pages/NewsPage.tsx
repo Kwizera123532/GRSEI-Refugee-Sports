@@ -68,6 +68,21 @@ export function NewsPage() {
     }
   };
 
+  useEffect(() => {
+    if (!activePost) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setActivePost(null);
+        if (searchParams.has('post')) {
+          searchParams.delete('post');
+          setSearchParams(searchParams, { replace: true });
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [activePost, searchParams, setSearchParams]);
+
   const resolveSafeImage = (img?: string) => {
     if (!img) return null;
     return isSafeHttpUrl(img) || img.startsWith('/') ? img : null;

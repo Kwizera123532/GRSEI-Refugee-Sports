@@ -18,6 +18,7 @@ import { GalleryPage } from './pages/GalleryPage';
 import { PartnerPage } from './pages/PartnerPage';
 import { DonatePage } from './pages/DonatePage';
 import { ContactPage } from './pages/ContactPage';
+import { TransparencyPage } from './pages/TransparencyPage';
 import { AdminPage } from './pages/AdminPage';
 import { DeploymentPage } from './pages/DeploymentPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -38,6 +39,10 @@ export default function App() {
             <Route path="/gallery" element={<GalleryPage />} />
             <Route path="/partner" element={<PartnerPage />} />
             <Route path="/donate" element={<DonatePage />} />
+            <Route path="/transparency" element={<TransparencyPage />} />
+            <Route path="/safeguarding" element={<TransparencyPage />} />
+            <Route path="/privacy" element={<TransparencyPage />} />
+            <Route path="/terms" element={<TransparencyPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/deployment" element={<DeploymentPage />} />

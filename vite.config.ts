@@ -25,6 +25,18 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
+          // Security hygiene: never publish temporary dashboard/API-key screenshots into dist/
+          const distAistudio = path.resolve(distDir, 'assets/aistudio');
+          if (fs.existsSync(distAistudio)) {
+            for (const entry of fs.readdirSync(distAistudio)) {
+              if (
+                entry.startsWith('API_KEY_YA_RESEND') ||
+                entry.startsWith('Screenshot_2026-12-02_')
+              ) {
+                fs.rmSync(path.resolve(distAistudio, entry), {force: true});
+              }
+            }
+          }
         },
       },
     ],

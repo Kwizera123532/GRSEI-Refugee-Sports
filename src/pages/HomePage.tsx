@@ -123,28 +123,46 @@ export function HomePage() {
               {hp.heroSubheadline}
             </p>
 
-            <div className="pt-2 flex flex-wrap items-center gap-4">
-              <Link
-                to="/donate"
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0"
-              >
-                <HeartHandshake className="w-4 h-4" aria-hidden="true" />
-                <span>{hp.heroPrimaryCtaLabel || 'Donate Now'}</span>
-              </Link>
-              <Link
-                to="/talent-unbound"
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-[#062044] bg-[#F59E0B] hover:bg-[#D97706] hover:text-white rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0"
-              >
-                <UserPlus className="w-4 h-4" aria-hidden="true" />
-                <span>{hp.heroTalentCtaLabel || 'Join Now Talent Unbound'}</span>
-              </Link>
-              <Link
-                to="/programmes"
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white border border-white/35 bg-[#0072CE]/25 hover:bg-[#0072CE]/45 rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0"
-              >
-                <span>{hp.heroSecondaryCtaLabel || 'Explore Our Programmes'}</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </Link>
+            <div className="pt-2 space-y-4">
+              <div className="flex flex-wrap items-center gap-3.5">
+                <Link
+                  to="/donate"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0"
+                >
+                  <HeartHandshake className="w-4 h-4" aria-hidden="true" />
+                  <span>{hp.heroPrimaryCtaLabel || 'Donate Now'}</span>
+                </Link>
+                <Link
+                  to="/partner"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-[#062044] bg-[#F59E0B] hover:bg-[#D97706] hover:text-white rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0"
+                >
+                  <span>Partner With GRSEI</span>
+                </Link>
+                <Link
+                  to="/programmes"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white border border-white/35 bg-[#0072CE]/25 hover:bg-[#0072CE]/45 rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0"
+                >
+                  <span>{hp.heroSecondaryCtaLabel || 'Explore Our Programmes'}</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </Link>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-slate-200">
+                <Link
+                  to="/talent-unbound"
+                  className="inline-flex items-center gap-1.5 font-medium text-[#F59E0B] hover:text-white transition-colors"
+                >
+                  <UserPlus className="w-4 h-4" aria-hidden="true" />
+                  <span>{hp.heroTalentCtaLabel || 'Join Now Talent Unbound'} →</span>
+                </Link>
+                <span className="text-white/30" aria-hidden="true">|</span>
+                <Link
+                  to="/transparency"
+                  className="inline-flex items-center gap-1.5 font-medium text-slate-200 hover:text-white transition-colors"
+                >
+                  <ShieldCheck className="w-4 h-4 text-[#F59E0B]" aria-hidden="true" />
+                  <span>Safeguarding &amp; Financial Transparency</span>
+                </Link>
+              </div>
             </div>
           </div>
         </div>
@@ -530,6 +548,13 @@ export function HomePage() {
                   (isSafeHttpUrl(partner.logoUrl) || partner.logoUrl.startsWith('/'))
                     ? partner.logoUrl
                     : null;
+                const statusLabel =
+                  partner.relationshipStatus === 'confirmed'
+                    ? 'Confirmed Partner'
+                    : partner.relationshipStatus === 'umbrella-history' ||
+                      partner.id === 'ref-aeoep'
+                    ? 'Former Umbrella Entity'
+                    : 'Prospective Alignment';
 
                 return (
                   <div
@@ -548,7 +573,9 @@ export function HomePage() {
                         </div>
                       )}
                       <div className="space-y-1 min-w-0">
-                        <p className="text-xs text-[#0072CE] font-medium">{partner.sector}</p>
+                        <p className="text-xs text-[#0072CE] font-medium">
+                          {statusLabel} · {partner.sector}
+                        </p>
                         <h3 className="font-serif text-lg font-semibold text-[#0A3161]">
                           {partner.name}
                         </h3>
@@ -693,7 +720,7 @@ export function HomePage() {
                     to="/donate"
                     className="font-semibold text-[#0A3161] hover:text-[#0072CE] inline-flex items-center gap-1 transition-colors"
                   >
-                    <span>Donation Details &amp; Impact</span>
+                    <span>Donation &amp; Legal Clarity</span>
                     <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </Link>
                   <a

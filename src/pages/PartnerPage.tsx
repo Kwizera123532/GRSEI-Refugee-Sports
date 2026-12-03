@@ -75,6 +75,8 @@ export function PartnerPage() {
     const cleanEmail = email.trim();
     const cleanMessage = message.trim();
 
+    const generalEmail = cms.siteSettings?.generalEmail || ORGANIZATION_INFO.generalEmail;
+    const founderEmail = cms.siteSettings?.founderEmail || ORGANIZATION_INFO.founderEmail;
     const mailtoSubject = `[GRSEI Partnership] ${scope} — ${cleanOrg}`;
     const mailtoBody = [
       `Organization: ${cleanOrg} (${organizationType})`,
@@ -84,8 +86,8 @@ export function PartnerPage() {
       ``,
       cleanMessage,
     ].join('\n');
-    const mailtoHref = `mailto:${ORGANIZATION_INFO.generalEmail}?cc=${encodeURIComponent(
-      ORGANIZATION_INFO.founderEmail
+    const mailtoHref = `mailto:${generalEmail}?cc=${encodeURIComponent(
+      founderEmail
     )}&subject=${encodeURIComponent(mailtoSubject)}&body=${encodeURIComponent(mailtoBody)}`;
 
     setSubmitting(true);
@@ -192,33 +194,49 @@ export function PartnerPage() {
         </div>
       </section>
 
-      {/* Partners, Collaborators & Sector Networks */}
+      {/* Partners, Former Umbrella History & Prospective Networks */}
       <section className="py-16 sm:py-20 bg-[#F6F9FC] border-y border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
             <div className="max-w-2xl space-y-2">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#D97706]">
-                Partners &amp; Collaboration
+                Transparency &amp; Attribution
               </p>
               <h2 className="font-serif text-3xl font-semibold text-[#0A3161]">
-                Partners, Collaborators &amp; Sector Networks
+                Partners, Institutional Background &amp; Sector Networks
               </h2>
             </div>
             <div className="flex items-start gap-2 max-w-md text-xs text-slate-600 bg-white border border-slate-200 rounded-lg p-3.5">
               <ShieldAlert className="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" aria-hidden="true" />
               <span>
-                Confirmed partners and prospective sector alignment networks are displayed transparently below with their organizational background.
+                We strictly distinguish formal signed partners, former umbrella history (A.E.O.E.P), and prospective sector networks without claiming unverified endorsements.
               </span>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {cms.partners.map((p) => {
+          {(() => {
+            const confirmedPartners = cms.partners.filter(
+              (p) => p.relationshipStatus === 'confirmed'
+            );
+            const umbrellaRefs = cms.partners.filter(
+              (p) =>
+                p.relationshipStatus === 'umbrella-history' ||
+                p.id === 'ref-aeoep' ||
+                p.name.toLowerCase().replace(/\./g, '') === 'aeoep'
+            );
+            const prospectiveNetworks = cms.partners.filter(
+              (p) =>
+                p.relationshipStatus !== 'confirmed' &&
+                p.relationshipStatus !== 'umbrella-history' &&
+                p.id !== 'ref-aeoep' &&
+                p.name.toLowerCase().replace(/\./g, '') !== 'aeoep'
+            );
+
+            const renderCard = (p: (typeof cms.partners)[number], badgeLabel: string) => {
               const safeLogo =
                 p.logoUrl && (isSafeHttpUrl(p.logoUrl) || p.logoUrl.startsWith('/'))
                   ? p.logoUrl
                   : null;
-
               return (
                 <div
                   key={p.id}
@@ -236,10 +254,12 @@ export function PartnerPage() {
                       </div>
                     )}
                     <div className="space-y-1 min-w-0">
+                      <p className="text-xs font-medium text-[#0072CE]">
+                        {badgeLabel} · {p.sector}
+                      </p>
                       <h3 className="font-serif text-lg font-semibold text-[#0A3161]">
                         {p.name}
                       </h3>
-                      <p className="text-xs font-medium text-[#0072CE]">{p.sector}</p>
                     </div>
                   </div>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line">
@@ -247,8 +267,45 @@ export function PartnerPage() {
                   </p>
                 </div>
               );
-            })}
-          </div>
+            };
+
+            return (
+              <div className="space-y-10">
+                {confirmedPartners.length > 0 && (
+                  <div className="space-y-4">
+                    <h3 className="font-serif text-xl font-semibold text-[#0A3161]">
+                      Confirmed Partners &amp; Collaborators
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                      {confirmedPartners.map((p) => renderCard(p, 'Confirmed Partner'))}
+                    </div>
+                  </div>
+                )}
+
+                {umbrellaRefs.length > 0 && (
+                  <div className="space-y-4">
+                    <h3 className="font-serif text-xl font-semibold text-[#0A3161]">
+                      Former Umbrella Organization Reference (Separate Entity)
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                      {umbrellaRefs.map((p) => renderCard(p, 'Separate Entity · Prior Umbrella'))}
+                    </div>
+                  </div>
+                )}
+
+                {prospectiveNetworks.length > 0 && (
+                  <div className="space-y-4">
+                    <h3 className="font-serif text-xl font-semibold text-[#0A3161]">
+                      Prospective Sector Alignment &amp; Coalition Networks
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                      {prospectiveNetworks.map((p) => renderCard(p, 'Prospective Alignment'))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
       </section>
 
@@ -280,7 +337,7 @@ export function PartnerPage() {
                 </div>
                 <p className="text-sm text-slate-700 leading-relaxed">
                   {submissionResult?.emailDelivered
-                    ? `Thank you for reaching out to GRSEI. Your partnership inquiry has been forwarded directly to ${ORGANIZATION_INFO.generalEmail} and ${ORGANIZATION_INFO.founderEmail} for Kwizera Sebastien and our coordination team.`
+                    ? `Thank you for reaching out to GRSEI. Your partnership inquiry has been forwarded directly to ${cms.siteSettings?.generalEmail || ORGANIZATION_INFO.generalEmail} and ${cms.siteSettings?.founderEmail || ORGANIZATION_INFO.founderEmail} for Kwizera Sebastien and our coordination team.`
                     : `Thank you for reaching out to GRSEI. Your inquiry is saved in the GRSEI administration inbox for Kwizera Sebastien and our coordination team.`}
                 </p>
                 <div className="flex flex-wrap items-center gap-4 pt-1">

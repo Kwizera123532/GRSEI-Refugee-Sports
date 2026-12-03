@@ -157,6 +157,17 @@ export function TalentUnboundPage() {
     }
   }, [urlRefCode]);
 
+  useEffect(() => {
+    if (!selectedShowcasePost) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedShowcasePost(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedShowcasePost]);
+
   const loadPublicFeed = useCallback(async () => {
     setFeedLoading(true);
     try {

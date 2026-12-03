@@ -81,7 +81,7 @@ export function DonatePage() {
                       Instant Donorbox Popup Checkout
                     </p>
                     <p className="text-xs text-slate-600">
-                      Supports international credit/debit cards and recurring monthly giving.
+                      Opens Donorbox&apos;s hosted encrypted checkout — available payment methods and recurring options appear inside Donorbox.
                     </p>
                   </div>
                   <DonorboxWidget className="min-h-[44px] flex items-center" />
@@ -225,19 +225,42 @@ export function DonatePage() {
                 })}
               </div>
 
+              <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-3">
+                <h3 className="font-serif text-lg font-semibold text-[#0A3161]">
+                  GlobalGiving &amp; A.E.O.E.P Administration Note
+                </h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  For full transparency: the GlobalGiving project titled <em>&ldquo;Hope Through Sports Empower Refugee Children&rdquo;</em> was administered under <strong>A.E.O.E.P</strong>, a separate organization that previously served as an umbrella organization. GRSEI is now independently registered in Burundi (Reg. {cms.siteSettings?.registrationNumber || ORGANIZATION_INFO.registrationNumber}), and direct online donations here go through GRSEI&apos;s official Donorbox campaign.
+                </p>
+                <Link
+                  to="/transparency#financial"
+                  className="inline-block text-xs font-semibold text-[#0072CE] hover:underline"
+                >
+                  Read Financial Transparency &amp; Safeguarding Policies →
+                </Link>
+              </div>
+
               <div className="bg-[#0A3161] text-white rounded-2xl p-6 space-y-3">
                 <h3 className="font-serif text-lg font-semibold">
                   Institutional Grants &amp; Direct Partnerships
                 </h3>
                 <p className="text-xs text-slate-200 leading-relaxed">
-                  Foundations, NGOs, or corporate donors seeking direct grant documentation or official registration certificates ({ORGANIZATION_INFO.registrationNumber}) may contact us directly.
+                  Foundations, NGOs, or corporate donors seeking direct grant documentation or official registration certificates ({cms.siteSettings?.registrationNumber || ORGANIZATION_INFO.registrationNumber}) may contact us directly.
                 </p>
-                <Link
-                  to="/contact"
-                  className="inline-block text-xs font-semibold text-[#F59E0B] hover:underline"
-                >
-                  Contact GRSEI Leadership →
-                </Link>
+                <div className="flex flex-wrap gap-4 pt-1">
+                  <Link
+                    to="/contact"
+                    className="inline-block text-xs font-semibold text-[#F59E0B] hover:underline"
+                  >
+                    Contact GRSEI Leadership →
+                  </Link>
+                  <Link
+                    to="/transparency"
+                    className="inline-block text-xs font-semibold text-white hover:underline"
+                  >
+                    Governance Charter →
+                  </Link>
+                </div>
               </div>
             </div>
           </div>

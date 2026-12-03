@@ -253,6 +253,22 @@ export function AboutPage() {
                   </dd>
                 </div>
               </dl>
+
+              <div className="p-4 rounded-xl bg-[#F6F9FC] border border-slate-200 space-y-2 text-xs text-slate-600 leading-relaxed">
+                <p className="font-semibold text-[#0A3161]">
+                  Legal Independence &amp; Umbrella History Clarification
+                </p>
+                <p>
+                  GRSEI is an independently registered nonprofit organization in Burundi ({site?.registrationNumber || ORGANIZATION_INFO.registrationNumber}). <strong>A.E.O.E.P</strong> is a separate organization that previously served as an umbrella organization—A.E.O.E.P is distinct from GRSEI itself.
+                </p>
+                <Link
+                  to="/transparency"
+                  className="inline-flex items-center gap-1 font-semibold text-[#0072CE] hover:underline pt-1"
+                >
+                  <span>Read Safeguarding, Governance &amp; Policies</span>
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </Link>
+              </div>
             </div>
           </div>
 

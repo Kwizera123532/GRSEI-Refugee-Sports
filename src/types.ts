@@ -52,6 +52,7 @@ export interface PartnerReference {
   name: string;
   sector: string;
   relationshipNote: string;
+  relationshipStatus?: 'confirmed' | 'umbrella-history' | 'prospective';
   website?: string;
   logoUrl?: string;
 }

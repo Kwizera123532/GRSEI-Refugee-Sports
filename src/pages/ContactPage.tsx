@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Mail, Phone, MapPin, Send, CheckCircle2, ExternalLink } from 'lucide-react';
 import { ORGANIZATION_INFO } from '../data/defaults';
 import { SeoHead } from '../components/SeoHead';
@@ -57,8 +58,10 @@ export function ContactPage() {
       ``,
       cleanMessage,
     ].join('\n');
-    const mailtoHref = `mailto:${ORGANIZATION_INFO.generalEmail}?cc=${encodeURIComponent(
-      ORGANIZATION_INFO.founderEmail
+    const generalEmail = cms.siteSettings?.generalEmail || ORGANIZATION_INFO.generalEmail;
+    const founderEmail = cms.siteSettings?.founderEmail || ORGANIZATION_INFO.founderEmail;
+    const mailtoHref = `mailto:${generalEmail}?cc=${encodeURIComponent(
+      founderEmail
     )}&subject=${encodeURIComponent(`[GRSEI Contact] ${cleanSubject}`)}&body=${encodeURIComponent(
       mailtoBody
     )}`;
@@ -234,7 +237,7 @@ export function ContactPage() {
                   </div>
                   <p className="text-sm text-slate-700 leading-relaxed">
                     {submissionResult?.emailDelivered
-                      ? `Thank you for contacting GRSEI. Your message has been forwarded directly to ${ORGANIZATION_INFO.generalEmail} and ${ORGANIZATION_INFO.founderEmail}.`
+                      ? `Thank you for contacting GRSEI. Your message has been forwarded directly to ${cms.siteSettings?.generalEmail || ORGANIZATION_INFO.generalEmail} and ${cms.siteSettings?.founderEmail || ORGANIZATION_INFO.founderEmail}.`
                       : 'Thank you for contacting GRSEI. Your message is saved in the GRSEI administration inbox and our team will respond as soon as possible.'}
                   </p>
                   <div className="flex flex-wrap items-center gap-4 pt-1">
@@ -351,14 +354,23 @@ export function ContactPage() {
                     />
                   </div>
 
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 rounded-lg transition-colors"
-                  >
-                    <Send className="w-4 h-4" aria-hidden="true" />
-                    <span>{submitting ? 'Sending...' : 'Send Message'}</span>
-                  </button>
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 rounded-lg transition-colors"
+                    >
+                      <Send className="w-4 h-4" aria-hidden="true" />
+                      <span>{submitting ? 'Sending...' : 'Send Message'}</span>
+                    </button>
+                    <p className="text-xs text-slate-500">
+                      Protected under GRSEI{' '}
+                      <Link to="/transparency#privacy" className="text-[#0A3161] underline hover:text-[#0072CE]">
+                        Privacy &amp; Safeguarding Policies
+                      </Link>
+                      .
+                    </p>
+                  </div>
                 </form>
               )}
             </div>

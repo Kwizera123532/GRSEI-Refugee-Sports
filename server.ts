@@ -586,6 +586,12 @@ function addDirectoryToZip(zip: JSZip, dirName: string) {
         }
         walk(fullPath);
       } else if (entry.isFile()) {
+        if (
+          entry.name.startsWith('API_KEY_YA_RESEND') ||
+          entry.name.startsWith('Screenshot_2026-12-02_')
+        ) {
+          continue;
+        }
         const relPath = path.relative(ROOT_DIR, fullPath).replace(/\\/g, '/');
         zip.file(relPath, fs.readFileSync(fullPath));
       }
