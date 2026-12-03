@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X, Search, ArrowRight, BookOpen, Image as ImageIcon, FileText } from 'lucide-react';
+import { Menu, X, Search, ArrowRight, BookOpen, Image as ImageIcon, FileText, ExternalLink } from 'lucide-react';
 import { useCms } from '../context/CmsContext';
 import { ORGANIZATION_INFO } from '../data/defaults';
 import { extractYouTubeId, normalizeMediaType } from '../lib/supabase';
+import { trackGoogleAdsConversion } from '../lib/googleAds';
 import type { GrseiMedia } from '../types';
 
 const NAV_ITEMS = [
@@ -393,12 +394,16 @@ export function Header() {
             )}
           </div>
 
-          <Link
-            to="/donate"
-            className="hidden sm:inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0"
+          <a
+            href={ORGANIZATION_INFO.globalGivingUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => trackGoogleAdsConversion(cms.googleAds, 'donation')}
+            className="hidden sm:inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0"
           >
-            Donate Now
-          </Link>
+            <span>Donate Now</span>
+            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+          </a>
 
           <button
             type="button"
@@ -504,12 +509,19 @@ export function Header() {
           </div>
 
           <div className="pt-3 mt-3 border-t border-slate-200 flex flex-col gap-2">
-            <Link
-              to="/donate"
-              className="w-full inline-flex items-center justify-center px-5 py-3 text-base font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors"
+            <a
+              href={ORGANIZATION_INFO.globalGivingUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => {
+                setMobileOpen(false);
+                trackGoogleAdsConversion(cms.googleAds, 'donation');
+              }}
+              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-base font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors"
             >
-              Donate Now
-            </Link>
+              <span>Donate Now</span>
+              <ExternalLink className="w-4 h-4" aria-hidden="true" />
+            </a>
             <Link
               to="/admin"
               className="w-full inline-flex items-center justify-center px-4 py-2.5 text-sm font-medium text-slate-600 hover:text-[#0A3161] border border-slate-200 rounded-lg"

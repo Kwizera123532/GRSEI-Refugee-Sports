@@ -13,8 +13,12 @@ export const ORGANIZATION_INFO = {
   founderEmail: 'sebastien@grseirefugeesports.org',
   whatsappDisplay: '+257 61 82 58 38',
   whatsappUrl: 'https://wa.me/25761825838',
-  donorboxUrl: 'https://donorbox.org/empowering-young-lives-building-peace',
-  campaignTitle: 'Hope Through Sports: Empower Refugee Youth',
+  globalGivingUrl:
+    'https://www.globalgiving.org/projects/hope-through-sports-empower-refugee-children/',
+  globalGivingShortUrl: 'http://goto.gg/80457',
+  globalGivingProjectId: '80457',
+  globalGivingProjectName: 'Hope Through Sports Empower Refugee Children',
+  campaignTitle: 'SUPPORT REFUGEE CHILDREN THROUGH SPORTS',
   officialYoutubeUrl: 'https://youtu.be/1mh415H4FsE',
   mission:
     'GRSEI empowers refugee and vulnerable children, young people, women and families through sports, education, talent development, creative arts, digital skills, peacebuilding and community engagement.',
@@ -92,13 +96,13 @@ export const DEFAULT_CMS_STATE: CmsState = {
     talentHeading: 'GRSEI Talent Unbound',
     talentDescription:
       'Are you a young athlete, musician, dancer, painter, or digital creator? Register with Gmail, Facebook, or email, submit two social media links for official verification (15 minutes – 4 hours), publish photos and videos, and invite friends to reach Level 1 Bronze, Level 2 Silver, and Level 3 Gold.',
-    donateEyebrow: 'Active International Fundraising',
-    donateHeading: ORGANIZATION_INFO.campaignTitle,
+    donateEyebrow: 'Official GlobalGiving Project · ID: 80457',
+    donateHeading: 'SUPPORT REFUGEE CHILDREN THROUGH SPORTS',
     donateDescription:
-      'Your support equips refugee and vulnerable children, youth, and women in Giharo with safe sports equipment, mentorship, creative workshops, digital literacy, and inclusive learning spaces.',
-    donateCardTitle: 'Empowering Young Lives. Building Peace.',
+      'Your donation helps GRSEI empower refugee and vulnerable children and young people through sports, education, talent development, peacebuilding, and community engagement.',
+    donateCardTitle: 'Hope Through Sports Empower Refugee Children',
     donateCardDescription:
-      'Donate securely right here using our official Donorbox popup form — fast, encrypted, and open worldwide.',
+      'All online donations are securely processed through GlobalGiving (Project ID: 80457). Clicking Donate redirects you directly to GlobalGiving in a new browser tab.',
   },
   about: {
     headerEyebrow: 'About Our Organization',
@@ -280,13 +284,13 @@ export const DEFAULT_CMS_STATE: CmsState = {
     },
     {
       id: 'story-hope-through-sports',
-      title: 'Launching "Hope Through Sports: Empower Refugee Youth" Campaign',
+      title: 'Supporting "Hope Through Sports Empower Refugee Children" on GlobalGiving',
       category: 'Campaign',
       date: '2025',
       summary:
-        'Our international fundraising drive supports essential sports equipment, youth mentorship spaces, and inclusive community activities in Giharo.',
+        'Our international fundraising drive on GlobalGiving (Project ID: 80457) supports essential sports equipment, youth mentorship spaces, and inclusive community activities.',
       content:
-        'Through our official Donorbox campaign, supporters worldwide can directly contribute toward safe sporting equipment, youth workshops, and inclusive recreational initiatives. Every contribution is channeled toward building structured opportunities where young people feel seen, supported, and hopeful.',
+        'Through our official GlobalGiving project (Hope Through Sports Empower Refugee Children · Project ID: 80457), supporters worldwide can contribute toward safe sporting equipment, youth workshops, education, and inclusive community peacebuilding. All online contributions are securely processed directly on GlobalGiving.',
       published: true,
     },
     {
@@ -350,15 +354,16 @@ export const DEFAULT_CMS_STATE: CmsState = {
   ],
   paymentProviders: [
     {
-      id: 'donorbox',
-      name: 'Donorbox Official Campaign',
+      id: 'globalgiving',
+      name: 'GlobalGiving Official Project (#80457)',
       description:
-        'Official verified international fundraising campaign for Empowering Young Lives. Building Peace.',
+        'Official GlobalGiving fundraising project: Hope Through Sports Empower Refugee Children (Project ID: 80457).',
       status: 'active',
       isPrimary: true,
-      hostedCheckoutUrl: 'https://donorbox.org/empowering-young-lives-building-peace',
+      hostedCheckoutUrl:
+        'https://www.globalgiving.org/projects/hope-through-sports-empower-refugee-children/',
       instructions:
-        'Use the instant Donorbox popup button or direct campaign link to donate securely by card, Apple Pay, or international payment methods.',
+        'All online donations are securely processed through GlobalGiving (Project ID: 80457 · Short link: http://goto.gg/80457).',
     },
   ],
   reports: [

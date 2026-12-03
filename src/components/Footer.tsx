@@ -145,7 +145,18 @@ export function Footer() {
               Get Involved &amp; Policies
             </h3>
             <ul className="space-y-2.5 text-sm">
-              <li><Link to="/donate" className="text-slate-200 hover:text-white transition-colors">Donate Now</Link></li>
+              <li>
+                <a
+                  href={ORGANIZATION_INFO.globalGivingUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackGoogleAdsConversion(cms.googleAds, 'donation')}
+                  className="text-slate-200 hover:text-white transition-colors"
+                >
+                  Donate Now (GlobalGiving)
+                </a>
+              </li>
+              <li><Link to="/donate" className="text-slate-200 hover:text-white transition-colors">Donation Details</Link></li>
               <li><Link to="/partner" className="text-slate-200 hover:text-white transition-colors">Partner With Us</Link></li>
               <li><Link to="/transparency" className="text-slate-200 hover:text-white transition-colors">Safeguarding &amp; Transparency</Link></li>
               <li><Link to="/contact" className="text-slate-200 hover:text-white transition-colors">Contact Us</Link></li>
@@ -297,9 +308,15 @@ export function Footer() {
             <Link to="/transparency#terms" className="hover:text-white transition-colors">
               Terms of Use
             </Link>
-            <Link to="/donate" className="hover:text-white transition-colors">
+            <a
+              href={ORGANIZATION_INFO.globalGivingUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackGoogleAdsConversion(cms.googleAds, 'donation')}
+              className="hover:text-white transition-colors"
+            >
               Support Hope Through Sports
-            </Link>
+            </a>
             <Link
               to="/admin"
               className="inline-flex items-center gap-1.5 text-slate-300 hover:text-white transition-colors"

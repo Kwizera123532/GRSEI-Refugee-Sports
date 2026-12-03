@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ExternalLink } from 'lucide-react';
+import { ORGANIZATION_INFO } from '../data/defaults';
 import { SeoHead } from '../components/SeoHead';
 
 export function NotFoundPage() {
@@ -33,12 +34,15 @@ export function NotFoundPage() {
             >
               Explore Programmes
             </Link>
-            <Link
-              to="/donate"
-              className="px-5 py-3 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg"
+            <a
+              href={ORGANIZATION_INFO.globalGivingUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-5 py-3 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg"
             >
-              Donate Now
-            </Link>
+              <span>Donate Now</span>
+              <ExternalLink className="w-4 h-4" aria-hidden="true" />
+            </a>
           </div>
         </div>
       </section>

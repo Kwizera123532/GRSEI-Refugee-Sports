@@ -2507,10 +2507,10 @@ export function AdminPage() {
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <h2 className="font-serif text-2xl font-semibold text-[#0A3161]">
-                      Donate Options &amp; Payment Channels
+                      Official GlobalGiving Donation Destination
                     </h2>
                     <p className="text-xs text-slate-500">
-                      Donorbox is your primary verified platform. You can also manage or add other active donation links (PayPal, GoFundMe, Flutterwave, Mobile Money/Lumicash, Bank Transfer) and donor instructions here.
+                      GlobalGiving Project ID 80457 (<em>Hope Through Sports Empower Refugee Children</em>) is active as GRSEI&apos;s sole official online donation platform across all website buttons.
                     </p>
                   </div>
                   <button
@@ -2544,7 +2544,7 @@ export function AdminPage() {
                         required
                         value={newPayName}
                         onChange={(e) => setNewPayName(e.target.value)}
-                        placeholder="e.g. PayPal, GoFundMe, Lumicash, Bank Wire"
+                        placeholder="e.g. GlobalGiving Project #80457, Institutional Grant"
                         className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
                       />
                     </div>
@@ -2767,7 +2767,7 @@ export function AdminPage() {
                       Google Ads &amp; Ad Grant Tags (gtag.js)
                     </h2>
                     <p className="text-xs text-slate-500 max-w-2xl">
-                      Global Google Tag tracking is wired across every page (route page views + Donorbox donations, Newsletter signups, Contact, Partnership, and Talent Unbound conversions). Enter your Google Ads ID (AW-...) here or set <code>VITE_GOOGLE_ADS_ID</code> in Cloudflare Build variables.
+                      Global Google Tag tracking is wired across every page (route page views + GlobalGiving donations, Newsletter signups, Contact, Partnership, and Talent Unbound conversions). Enter your Google Ads ID (AW-...) here or set <code>VITE_GOOGLE_ADS_ID</code> in Cloudflare Build variables.
                     </p>
                   </div>
                   <button

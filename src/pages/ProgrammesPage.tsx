@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, Image as ImageIcon, X } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Image as ImageIcon, X, ExternalLink } from 'lucide-react';
 import { useCms } from '../context/CmsContext';
+import { ORGANIZATION_INFO } from '../data/defaults';
+import { trackGoogleAdsConversion } from '../lib/googleAds';
 import { ResilientImage } from '../components/ResilientImage';
 import { SeoHead } from '../components/SeoHead';
 
@@ -243,13 +245,16 @@ export function ProgrammesPage() {
                       <ImageIcon className="w-4 h-4" aria-hidden="true" />
                       <span>Browse Related Media</span>
                     </Link>
-                    <Link
-                      to="/donate"
+                    <a
+                      href={ORGANIZATION_INFO.globalGivingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => trackGoogleAdsConversion(cms.googleAds, 'donation')}
                       className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors"
                     >
-                      <span>Support This Work</span>
-                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                    </Link>
+                      <span>Support This Work (Donate)</span>
+                      <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                    </a>
                   </div>
                 </div>
               </article>

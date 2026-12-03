@@ -690,14 +690,14 @@ export function AdminSiteEditor({
 
             <div className="p-4 border border-slate-200 rounded-xl bg-[#F6F9FC] space-y-3">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#15803D]">
-                Homepage Fundraising / Donorbox Banner
+                Homepage Fundraising / GlobalGiving Banner
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <input
                   type="text"
                   value={hp.donateEyebrow || ''}
                   onChange={(e) => updateHomepage({ donateEyebrow: e.target.value })}
-                  placeholder="Left Eyebrow"
+                  placeholder="Left Eyebrow (e.g. Official GlobalGiving Project · ID: 80457)"
                   className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg"
                 />
                 <input
@@ -720,14 +720,14 @@ export function AdminSiteEditor({
                   type="text"
                   value={hp.donateCardTitle || ''}
                   onChange={(e) => updateHomepage({ donateCardTitle: e.target.value })}
-                  placeholder="Donorbox Card Title"
+                  placeholder="GlobalGiving Project Card Title"
                   className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg"
                 />
                 <input
                   type="text"
                   value={hp.donateCardDescription || ''}
                   onChange={(e) => updateHomepage({ donateCardDescription: e.target.value })}
-                  placeholder="Donorbox Card Subtitle"
+                  placeholder="GlobalGiving Card Subtitle"
                   className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg"
                 />
               </div>

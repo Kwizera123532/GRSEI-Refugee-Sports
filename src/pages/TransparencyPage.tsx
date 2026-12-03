@@ -211,16 +211,16 @@ export function TransparencyPage() {
 
             <div className="space-y-4 text-sm sm:text-base text-slate-700 leading-relaxed">
               <p>
-                <strong>Active Direct Campaign (Donorbox):</strong> GRSEI&apos;s primary verified online giving channel is our official Donorbox campaign,{' '}
+                <strong>Official Donation Platform (GlobalGiving):</strong> GRSEI&apos;s official online giving platform is{' '}
                 <a
-                  href={ORGANIZATION_INFO.donorboxUrl}
+                  href={ORGANIZATION_INFO.globalGivingUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-[#0072CE] font-semibold hover:underline"
                 >
-                  Empowering Young Lives. Building Peace
-                </a>
-                . All card or digital payments occur inside Donorbox&apos;s encrypted checkout; GRSEI never collects or stores payment card data on this website.
+                  {ORGANIZATION_INFO.globalGivingProjectName} (Project ID: {ORGANIZATION_INFO.globalGivingProjectId})
+                </a>{' '}
+                on GlobalGiving. All online contributions are processed directly on GlobalGiving&apos;s encrypted donation platform; GRSEI never collects or stores payment card data on this website.
               </p>
 
               <div className="p-5 rounded-xl bg-[#F6F9FC] border border-slate-200 flex items-start gap-3">
@@ -230,7 +230,7 @@ export function TransparencyPage() {
                     Transparent Clarification: GlobalGiving &amp; A.E.O.E.P
                   </p>
                   <p className="text-slate-700 leading-relaxed">
-                    Any GlobalGiving reference to <em>&ldquo;Hope Through Sports Empower Refugee Children&rdquo;</em> reflects a project administered under <strong>A.E.O.E.P</strong>, a separate organization that previously served as an umbrella organization. GRSEI is legally independent from A.E.O.E.P and operates under Burundi Registration <strong>{registration}</strong>.
+                    The GlobalGiving project <em>&ldquo;{ORGANIZATION_INFO.globalGivingProjectName}&rdquo;</em> (Project ID: {ORGANIZATION_INFO.globalGivingProjectId}) was created under <strong>A.E.O.E.P</strong>, a separate organization that previously served as an umbrella organization. GRSEI is legally independent from A.E.O.E.P and operates under Burundi Registration <strong>{registration}</strong>.
                   </p>
                 </div>
               </div>
@@ -321,7 +321,7 @@ export function TransparencyPage() {
                 <strong>How We Use Your Data:</strong> Information is used solely to respond to your inquiry, coordinate community programmes or partnerships, deliver requested newsletter updates, or verify Talent Unbound creators. We never sell or rent supporter or participant contact lists.
               </p>
               <p>
-                <strong>Donations &amp; Analytics:</strong> Online donations are processed directly on Donorbox under Donorbox&apos;s privacy and PCI security controls. Where Google Analytics or Google Ad Grants conversion tags are configured by GRSEI administrators, only aggregate traffic and conversion measurements are recorded.
+                <strong>Donations &amp; Analytics:</strong> Online donations are processed directly on GlobalGiving under GlobalGiving&apos;s privacy and PCI security controls. Where Google Analytics or Google Ad Grants conversion tags are configured by GRSEI administrators, only aggregate traffic and conversion measurements are recorded.
               </p>
               <p>
                 <strong>Your Rights &amp; Data Deletion:</strong> You may request access, correction, or deletion of your inquiry, newsletter subscription, or creator account at any time by writing to{' '}
@@ -353,7 +353,7 @@ export function TransparencyPage() {
                 <strong>Creator &amp; Media Submissions:</strong> Creators participating in GRSEI Talent Unbound confirm they own or hold permission for the photos, videos, and links they publish, and agree to abide by GRSEI&apos;s Child Protection &amp; Safeguarding Policy and Code of Conduct. GRSEI reserves the right to moderate or remove any submission that violates safety or community standards.
               </p>
               <p>
-                <strong>External Links:</strong> Links to Donorbox, YouTube, WhatsApp, or partner websites lead to third-party platforms governed by their own terms and privacy notices.
+                <strong>External Links:</strong> Links to GlobalGiving, YouTube, WhatsApp, or partner websites lead to third-party platforms governed by their own terms and privacy notices.
               </p>
             </div>
           </article>

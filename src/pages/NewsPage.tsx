@@ -1,9 +1,10 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Calendar, Newspaper, Search, User, X } from 'lucide-react';
+import { ArrowRight, Calendar, Newspaper, Search, User, X, ExternalLink } from 'lucide-react';
 import { useCms } from '../context/CmsContext';
 import { isSafeHttpUrl } from '../lib/supabase';
 import { ORGANIZATION_INFO } from '../data/defaults';
+import { trackGoogleAdsConversion } from '../lib/googleAds';
 import type { StoryItem } from '../types';
 import { SeoHead } from '../components/SeoHead';
 
@@ -356,13 +357,16 @@ export function NewsPage() {
               </div>
 
               <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
-                <Link
-                  to="/donate"
+                <a
+                  href={ORGANIZATION_INFO.globalGivingUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackGoogleAdsConversion(cms.googleAds, 'donation')}
                   className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg"
                 >
-                  <span>Support Our Youth Programmes</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </Link>
+                  <span>Support Our Youth Programmes (Donate)</span>
+                  <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                </a>
                 <button
                   type="button"
                   onClick={closeArticle}

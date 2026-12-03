@@ -25,18 +25,55 @@ function mergeCmsWithDefaults(loaded: CmsState): CmsState {
     return prog;
   });
 
+  const defaultHomepage = DEFAULT_CMS_STATE.homepage;
+  const loadedHp = loaded.homepage || ({} as typeof defaultHomepage);
+  const hasStaleDonateCopy =
+    /donorbox|betterworld/i.test(loadedHp.donateCardDescription || '') ||
+    /donorbox|betterworld/i.test(loadedHp.donateDescription || '') ||
+    loadedHp.donateHeading === 'Hope Through Sports: Empower Refugee Youth' ||
+    loadedHp.donateCardTitle === 'Empowering Young Lives. Building Peace.';
+
   const mergedHomepage = {
-    ...DEFAULT_CMS_STATE.homepage,
-    ...(loaded.homepage || {}),
+    ...defaultHomepage,
+    ...loadedHp,
+    donateEyebrow: hasStaleDonateCopy
+      ? defaultHomepage.donateEyebrow
+      : loadedHp.donateEyebrow || defaultHomepage.donateEyebrow,
+    donateHeading: hasStaleDonateCopy
+      ? defaultHomepage.donateHeading
+      : loadedHp.donateHeading || defaultHomepage.donateHeading,
+    donateDescription: hasStaleDonateCopy
+      ? defaultHomepage.donateDescription
+      : loadedHp.donateDescription || defaultHomepage.donateDescription,
+    donateCardTitle: hasStaleDonateCopy
+      ? defaultHomepage.donateCardTitle
+      : loadedHp.donateCardTitle || defaultHomepage.donateCardTitle,
+    donateCardDescription: hasStaleDonateCopy
+      ? defaultHomepage.donateCardDescription
+      : loadedHp.donateCardDescription || defaultHomepage.donateCardDescription,
     factsStrip:
       loaded.homepage?.factsStrip && loaded.homepage.factsStrip.length > 0
         ? loaded.homepage.factsStrip
         : DEFAULT_CMS_STATE.homepage.factsStrip,
   };
 
+  const mergedStories = (loaded.stories || DEFAULT_CMS_STATE.stories).map((story) => {
+    if (
+      story.id === 'story-hope-through-sports' &&
+      /donorbox|betterworld/i.test(`${story.title} ${story.summary} ${story.content}`)
+    ) {
+      const updatedDefault = DEFAULT_CMS_STATE.stories.find(
+        (s) => s.id === 'story-hope-through-sports'
+      );
+      return updatedDefault || story;
+    }
+    return story;
+  });
+
   return {
     ...loaded,
     homepage: mergedHomepage,
+    stories: mergedStories,
     about: {
       ...DEFAULT_CMS_STATE.about!,
       ...(loaded.about || {}),
@@ -46,6 +83,7 @@ function mergeCmsWithDefaults(loaded: CmsState): CmsState {
       ...(loaded.siteSettings || {}),
     },
     programmes: mergedProgrammes,
+    paymentProviders: DEFAULT_CMS_STATE.paymentProviders,
     googleAds: {
       ...(DEFAULT_CMS_STATE.googleAds || { googleAdsId: '' }),
       ...(loaded.googleAds || {}),
