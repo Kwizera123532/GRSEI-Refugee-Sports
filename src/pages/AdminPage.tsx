@@ -2782,7 +2782,7 @@ export function AdminPage() {
                 </div>
 
                 {(() => {
-                  const adsDraft = cmsDraft.googleAds || resolveGoogleAdsConfig();
+                  const adsDraft = resolveGoogleAdsConfig(cmsDraft.googleAds);
                   const updateAdsField = (
                     field: keyof NonNullable<CmsState['googleAds']>,
                     val: string
@@ -2811,7 +2811,7 @@ export function AdminPage() {
                           </strong>
                         </span>
                         <span className="text-slate-500">
-                          Ad Grants policy: tracks Nonprofit Conversions &amp; Analytics (no AdSense display banners).
+                          Google Tag AW-18595148019 is also embedded directly in &lt;head&gt; for instant Google Ads verification.
                         </span>
                       </div>
 
@@ -2825,7 +2825,7 @@ export function AdminPage() {
                             type="text"
                             value={adsDraft.googleAdsId || ''}
                             onChange={(e) => updateAdsField('googleAdsId', e.target.value)}
-                            placeholder="AW-1234567890"
+                            placeholder="AW-18595148019"
                             className="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-lg"
                           />
                         </div>

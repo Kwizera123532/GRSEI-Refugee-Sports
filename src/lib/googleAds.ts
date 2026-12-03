@@ -8,12 +8,15 @@ declare global {
   }
 }
 
+export const DEFAULT_GOOGLE_ADS_ID = 'AW-18595148019';
+
 export type GoogleConversionAction =
   | 'donation'
   | 'contact'
   | 'partnership'
   | 'newsletter'
-  | 'talent_join';
+  | 'talent_join'
+  | 'engagement';
 
 export function isValidGoogleAdsId(id: string | undefined | null): boolean {
   if (!id) return false;
@@ -36,7 +39,7 @@ export function resolveGoogleAdsConfig(cmsConfig?: GoogleAdsConfig): GoogleAdsCo
   const envGa = (import.meta.env.VITE_GA_MEASUREMENT_ID || '').trim();
 
   return {
-    googleAdsId: (cmsConfig?.googleAdsId || envAds).trim(),
+    googleAdsId: (cmsConfig?.googleAdsId || envAds || DEFAULT_GOOGLE_ADS_ID).trim(),
     gaMeasurementId: (cmsConfig?.gaMeasurementId || envGa).trim(),
     donationLabel: (
       cmsConfig?.donationLabel ||
@@ -92,7 +95,11 @@ export function ensureGoogleTagsInitialized(rawConfig?: GoogleAdsConfig): {
     window.gtag('js', new Date());
   }
 
-  if (!document.querySelector('script[data-grsei-gtag="true"]')) {
+  if (
+    !document.querySelector(
+      'script[data-grsei-gtag="true"], script[src*="googletagmanager.com/gtag/js"]'
+    )
+  ) {
     const script = document.createElement('script');
     script.async = true;
     script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(primaryId)}`;
@@ -128,6 +135,7 @@ export function trackGooglePageView(
     page_path: pagePath,
     page_title: pageTitle,
     page_location: window.location.href,
+    ...(adsId ? { send_to: adsId } : {}),
   });
 }
 
@@ -146,11 +154,13 @@ export function trackGoogleAdsConversion(
     partnership: 'generate_lead',
     newsletter: 'sign_up',
     talent_join: 'sign_up',
+    engagement: 'user_engagement',
   };
 
   window.gtag('event', eventMap[action], {
     event_category: 'GRSEI Ad Grant',
     event_label: action,
+    ...(adsId ? { send_to: adsId } : {}),
     ...(typeof options?.value === 'number'
       ? { value: options.value, currency: 'USD' }
       : {}),
@@ -164,6 +174,7 @@ export function trackGoogleAdsConversion(
     partnership: cfg.partnerLabel,
     newsletter: cfg.newsletterLabel,
     talent_join: cfg.talentLabel,
+    engagement: undefined,
   };
 
   const label = sanitizeLabel(options?.labelOverride || labelMap[action]);

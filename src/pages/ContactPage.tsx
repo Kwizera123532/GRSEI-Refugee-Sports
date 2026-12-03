@@ -156,6 +156,7 @@ export function ContactPage() {
                       </p>
                       <a
                         href={`mailto:${cms.siteSettings?.generalEmail || ORGANIZATION_INFO.generalEmail}`}
+                        onClick={() => trackGoogleAdsConversion(cms.googleAds, 'contact')}
                         className="font-medium text-[#0A3161] hover:text-[#0072CE] break-all"
                       >
                         {cms.siteSettings?.generalEmail || ORGANIZATION_INFO.generalEmail}
@@ -171,6 +172,7 @@ export function ContactPage() {
                       </p>
                       <a
                         href={`mailto:${cms.siteSettings?.founderEmail || ORGANIZATION_INFO.founderEmail}`}
+                        onClick={() => trackGoogleAdsConversion(cms.googleAds, 'contact')}
                         className="font-medium text-[#0A3161] hover:text-[#0072CE] break-all"
                       >
                         {cms.siteSettings?.founderEmail || ORGANIZATION_INFO.founderEmail}
@@ -188,6 +190,7 @@ export function ContactPage() {
                         href={cms.siteSettings?.whatsappUrl || ORGANIZATION_INFO.whatsappUrl}
                         target="_blank"
                         rel="noopener noreferrer"
+                        onClick={() => trackGoogleAdsConversion(cms.googleAds, 'contact')}
                         className="inline-flex items-center gap-1.5 font-medium text-[#0A3161] hover:text-[#15803D]"
                       >
                         <span>{cms.siteSettings?.whatsappDisplay || ORGANIZATION_INFO.whatsappDisplay}</span>

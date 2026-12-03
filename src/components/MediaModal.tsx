@@ -7,6 +7,8 @@ import {
   normalizeMediaType,
   isSafeHttpUrl,
 } from '../lib/supabase';
+import { trackGoogleAdsConversion } from '../lib/googleAds';
+import { useCms } from '../context/CmsContext';
 import { ResilientImage } from './ResilientImage';
 
 interface MediaModalProps {
@@ -15,14 +17,17 @@ interface MediaModalProps {
 }
 
 export function MediaModal({ item, onClose }: MediaModalProps) {
+  const { cms } = useCms();
+
   useEffect(() => {
     if (!item) return;
+    trackGoogleAdsConversion(cms.googleAds, 'engagement');
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [item, onClose]);
+  }, [item, onClose, cms.googleAds]);
 
   if (!item) return null;
 
