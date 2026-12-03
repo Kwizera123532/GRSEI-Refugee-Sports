@@ -164,6 +164,13 @@ export default {
         });
       }
 
+      if (url.pathname === '/api/cms' && request.method === 'GET') {
+        return new Response(null, {
+          status: 204,
+          headers: { 'Cache-Control': 'no-store' },
+        });
+      }
+
       if (
         (url.pathname === '/api/newsletter' ||
           url.pathname === '/api/contact' ||

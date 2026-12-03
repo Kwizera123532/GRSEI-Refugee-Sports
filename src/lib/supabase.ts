@@ -193,22 +193,36 @@ export async function saveCmsToSupabase(
       return { ok: true };
     }
 
-    const { error: insertErr } = await supabase.from(MEDIA_TABLE).insert([
-      {
-        title: SYSTEM_CMS_CATEGORY,
-        description: serialized,
-        media_type: 'photo',
-        file_path: null,
-        youtube_url: null,
-        category: SYSTEM_CMS_CATEGORY,
-        published: true,
-      },
-    ]);
+    const candidateTypes = ['image', 'photo', 'youtube'] as const;
+    let lastErrorMsg = 'Unable to save CMS configuration to Supabase.';
 
-    if (insertErr) {
-      return { ok: false, error: insertErr.message };
+    for (const candidateType of candidateTypes) {
+      const { error: insertErr } = await supabase.from(MEDIA_TABLE).insert([
+        {
+          title: SYSTEM_CMS_CATEGORY,
+          description: serialized,
+          media_type: candidateType,
+          file_path: null,
+          youtube_url:
+            candidateType === 'youtube'
+              ? 'https://www.youtube.com/watch?v=grsei-system'
+              : null,
+          category: SYSTEM_CMS_CATEGORY,
+          published: true,
+        },
+      ]);
+
+      if (!insertErr) {
+        return { ok: true };
+      }
+
+      lastErrorMsg = insertErr.message;
+      if (!insertErr.message.includes('grsei_media_media_type_check')) {
+        break;
+      }
     }
-    return { ok: true };
+
+    return { ok: false, error: lastErrorMsg };
   } catch (err) {
     return {
       ok: false,
