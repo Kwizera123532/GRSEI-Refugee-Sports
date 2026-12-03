@@ -55,6 +55,11 @@ import type {
 } from '../types';
 import { ResilientImage } from '../components/ResilientImage';
 import { SeoHead } from '../components/SeoHead';
+import {
+  isValidGaMeasurementId,
+  isValidGoogleAdsId,
+  resolveGoogleAdsConfig,
+} from '../lib/googleAds';
 
 type AdminTab =
   | 'media'
@@ -1060,7 +1065,7 @@ export function AdminPage() {
                 label: `Talent Unbound (${talentCreators.filter((c) => c.status === 'pending').length} pending)`,
                 icon: Award,
               },
-              { id: 'payments_export', label: 'Payments & Export', icon: CreditCard },
+              { id: 'payments_export', label: 'Payments, Ads & Export', icon: CreditCard },
             ].map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
@@ -2702,6 +2707,164 @@ export function AdminPage() {
                     </div>
                   ))}
                 </div>
+              </div>
+
+              {/* Google Ads & Google Ad Grant Conversion Tags */}
+              <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h2 className="font-serif text-2xl font-semibold text-[#0A3161]">
+                      Google Ads &amp; Ad Grant Tags (gtag.js)
+                    </h2>
+                    <p className="text-xs text-slate-500 max-w-2xl">
+                      Global Google Tag tracking is wired across every page (route page views + Donorbox donations, Newsletter signups, Contact, Partnership, and Talent Unbound conversions). Enter your Google Ads ID (AW-...) here or set <code>VITE_GOOGLE_ADS_ID</code> in Cloudflare Build variables.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={savingCms}
+                    onClick={() => void saveCmsToServer(cmsDraft)}
+                    className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg"
+                  >
+                    <Save className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Save Google Tags</span>
+                  </button>
+                </div>
+
+                {(() => {
+                  const adsDraft = cmsDraft.googleAds || resolveGoogleAdsConfig();
+                  const updateAdsField = (
+                    field: keyof NonNullable<CmsState['googleAds']>,
+                    val: string
+                  ) => {
+                    setCmsDraft({
+                      ...cmsDraft,
+                      googleAds: {
+                        ...adsDraft,
+                        [field]: val,
+                      },
+                    });
+                  };
+
+                  const hasValidAds = isValidGoogleAdsId(adsDraft.googleAdsId);
+                  const hasValidGa = isValidGaMeasurementId(adsDraft.gaMeasurementId);
+
+                  return (
+                    <div className="space-y-5">
+                      <div className="p-4 rounded-xl bg-[#F6F9FC] border border-slate-200 text-xs text-slate-700 flex flex-wrap items-center justify-between gap-3">
+                        <span>
+                          Tag Status:{' '}
+                          <strong className={hasValidAds || hasValidGa ? 'text-[#15803D]' : 'text-[#D97706]'}>
+                            {hasValidAds || hasValidGa
+                              ? `Active (${[hasValidAds ? adsDraft.googleAdsId.toUpperCase() : '', hasValidGa ? adsDraft.gaMeasurementId?.toUpperCase() : ''].filter(Boolean).join(' + ')})`
+                              : 'Awaiting your Google Ads Tag ID (AW-...)'}
+                          </strong>
+                        </span>
+                        <span className="text-slate-500">
+                          Ad Grants policy: tracks Nonprofit Conversions &amp; Analytics (no AdSense display banners).
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                          <label htmlFor="gads-id" className="block text-xs font-medium text-slate-700">
+                            Google Ads Conversion ID (AW-...)
+                          </label>
+                          <input
+                            id="gads-id"
+                            type="text"
+                            value={adsDraft.googleAdsId || ''}
+                            onChange={(e) => updateAdsField('googleAdsId', e.target.value)}
+                            placeholder="AW-1234567890"
+                            className="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-lg"
+                          />
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label htmlFor="ga4-id" className="block text-xs font-medium text-slate-700">
+                            Google Analytics 4 ID (Optional, G-...)
+                          </label>
+                          <input
+                            id="ga4-id"
+                            type="text"
+                            value={adsDraft.gaMeasurementId || ''}
+                            onChange={(e) => updateAdsField('gaMeasurementId', e.target.value)}
+                            placeholder="G-XXXXXXXXXX"
+                            className="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-lg"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                        <div className="space-y-1">
+                          <label htmlFor="gads-donation-label" className="block text-[11px] font-medium text-slate-600">
+                            Donation Label
+                          </label>
+                          <input
+                            id="gads-donation-label"
+                            type="text"
+                            value={adsDraft.donationLabel || ''}
+                            onChange={(e) => updateAdsField('donationLabel', e.target.value)}
+                            placeholder="Optional label"
+                            className="w-full px-2.5 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label htmlFor="gads-contact-label" className="block text-[11px] font-medium text-slate-600">
+                            Contact Form Label
+                          </label>
+                          <input
+                            id="gads-contact-label"
+                            type="text"
+                            value={adsDraft.contactLabel || ''}
+                            onChange={(e) => updateAdsField('contactLabel', e.target.value)}
+                            placeholder="Optional label"
+                            className="w-full px-2.5 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label htmlFor="gads-partner-label" className="block text-[11px] font-medium text-slate-600">
+                            Partnership Label
+                          </label>
+                          <input
+                            id="gads-partner-label"
+                            type="text"
+                            value={adsDraft.partnerLabel || ''}
+                            onChange={(e) => updateAdsField('partnerLabel', e.target.value)}
+                            placeholder="Optional label"
+                            className="w-full px-2.5 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label htmlFor="gads-newsletter-label" className="block text-[11px] font-medium text-slate-600">
+                            Newsletter Label
+                          </label>
+                          <input
+                            id="gads-newsletter-label"
+                            type="text"
+                            value={adsDraft.newsletterLabel || ''}
+                            onChange={(e) => updateAdsField('newsletterLabel', e.target.value)}
+                            placeholder="Optional label"
+                            className="w-full px-2.5 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label htmlFor="gads-talent-label" className="block text-[11px] font-medium text-slate-600">
+                            Talent Unbound Label
+                          </label>
+                          <input
+                            id="gads-talent-label"
+                            type="text"
+                            value={adsDraft.talentLabel || ''}
+                            onChange={(e) => updateAdsField('talentLabel', e.target.value)}
+                            placeholder="Optional label"
+                            className="w-full px-2.5 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
 
               <div className="bg-gradient-to-r from-[#062044] via-[#0A3161] to-[#114686] text-white rounded-2xl p-6 sm:p-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">

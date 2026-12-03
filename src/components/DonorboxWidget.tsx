@@ -1,34 +1,21 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
+import { useCms } from '../context/CmsContext';
+import { trackGoogleAdsConversion } from '../lib/googleAds';
 
 const DONORBOX_SCRIPT_SRC = 'https://donorbox.org/widgets.js';
 const DONORBOX_CAMPAIGN_URL = 'https://donorbox.org/empowering-young-lives-building-peace';
-
-declare module 'react' {
-  namespace JSX {
-    interface IntrinsicElements {
-      'dbox-widget': React.DetailedHTMLProps<
-        React.HTMLAttributes<HTMLElement> & {
-          campaign?: string;
-          type?: string;
-          'button-label'?: string;
-          'button-type'?: string;
-          'button-color'?: string;
-          'button-size'?: string;
-          'regular-position'?: string;
-          'show-icon'?: string;
-        },
-        HTMLElement
-      >;
-    }
-  }
-}
 
 interface DonorboxWidgetProps {
   className?: string;
 }
 
 export function DonorboxWidget({ className = '' }: DonorboxWidgetProps) {
+  const { cms } = useCms();
+  const widgetHostRef = useRef<HTMLDivElement | null>(null);
+
   useEffect(() => {
+    let cancelled = false;
+
     const existing = document.querySelector(`script[src="${DONORBOX_SCRIPT_SRC}"]`);
     if (!existing) {
       const script = document.createElement('script');
@@ -37,6 +24,43 @@ export function DonorboxWidget({ className = '' }: DonorboxWidgetProps) {
       script.async = true;
       document.head.appendChild(script);
     }
+
+    const mountPopupWidget = () => {
+      if (cancelled || !widgetHostRef.current) return;
+      try {
+        // Use HTML fragment parsing instead of React document.createElement so Donorbox's
+        // custom-element constructor sees pre-parsed attributes (modal="false", type="popup")
+        // and avoids both NotSupportedError and attributeChangedCallback null errors.
+        widgetHostRef.current.innerHTML =
+          '<dbox-widget campaign="empowering-young-lives-building-peace" type="popup" button-label="Popup Donate" button-type="regular" button-color="#0F77CC" button-size="medium" regular-position="left" modal="false" tabindex="0" aria-busy="true"></dbox-widget>';
+      } catch {
+        if (widgetHostRef.current) {
+          widgetHostRef.current.innerHTML = '';
+        }
+      }
+    };
+
+    if (typeof window !== 'undefined' && 'customElements' in window) {
+      if (window.customElements.get('dbox-widget')) {
+        mountPopupWidget();
+      } else {
+        window.customElements
+          .whenDefined('dbox-widget')
+          .then(() => {
+            mountPopupWidget();
+          })
+          .catch(() => {
+            // Primary Donorbox anchor button remains functional if external script is blocked
+          });
+      }
+    }
+
+    return () => {
+      cancelled = true;
+      if (widgetHostRef.current) {
+        widgetHostRef.current.innerHTML = '';
+      }
+    };
   }, []);
 
   return (
@@ -46,6 +70,7 @@ export function DonorboxWidget({ className = '' }: DonorboxWidgetProps) {
         href={DONORBOX_CAMPAIGN_URL}
         target="_blank"
         rel="noopener noreferrer"
+        onClick={() => trackGoogleAdsConversion(cms.googleAds, 'donation', { value: 25 })}
       >
         <img
           role="presentation"
@@ -56,15 +81,10 @@ export function DonorboxWidget({ className = '' }: DonorboxWidgetProps) {
         <span>Donate</span>
       </a>
 
-      <dbox-widget
-        campaign="empowering-young-lives-building-peace"
-        type="popup"
-        button-label="Popup Donate"
-        button-type="regular"
-        button-color="#0F77CC"
-        button-size="medium"
-        regular-position="left"
-        show-icon=""
+      <div
+        ref={widgetHostRef}
+        onClick={() => trackGoogleAdsConversion(cms.googleAds, 'donation', { value: 25 })}
+        className="inline-flex items-center min-h-[40px]"
       />
     </div>
   );

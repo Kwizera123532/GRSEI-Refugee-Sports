@@ -40,7 +40,22 @@ export function CmsProvider({ children }: { children: React.ReactNode }) {
       if (res.ok) {
         const payload = await res.json();
         if (payload && payload.homepage && Array.isArray(payload.programmes)) {
-          setCms(payload as CmsState);
+          const loaded = payload as CmsState;
+          setCms({
+            ...loaded,
+            googleAds: {
+              ...(DEFAULT_CMS_STATE.googleAds || { googleAdsId: '' }),
+              ...(loaded.googleAds || {}),
+              googleAdsId:
+                loaded.googleAds?.googleAdsId ||
+                DEFAULT_CMS_STATE.googleAds?.googleAdsId ||
+                '',
+              gaMeasurementId:
+                loaded.googleAds?.gaMeasurementId ||
+                DEFAULT_CMS_STATE.googleAds?.gaMeasurementId ||
+                '',
+            },
+          });
         }
       }
     } catch {

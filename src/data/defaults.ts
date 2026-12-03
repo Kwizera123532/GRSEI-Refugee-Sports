@@ -25,7 +25,8 @@ export const GENERATED_IMAGES = {
   sportTraining: '/src/assets/images/programme_sport_training_1796112629456.jpg',
   creativeArts: '/src/assets/images/programme_creative_arts_1796112630912.jpg',
   digitalSkills: '/src/assets/images/programme_digital_skills_1796112629569.jpg',
-  womensSkills: '/src/assets/images/programme_womens_skills_1796112630320.jpg',
+  womensSkills: '/assets/aistudio/Screenshot_2026-12-03_022440_810fd39b.jpg',
+  womensLivelihoods: '/assets/aistudio/Screenshot_2026-12-03_022505_ae406210.jpg',
   peacebuilding: '/src/assets/images/community_peacebuilding_1796112630537.jpg',
 };
 
@@ -145,7 +146,9 @@ export const DEFAULT_CMS_STATE: CmsState = {
       description:
         'Strong, self-reliant women anchor resilient families. GRSEI supports refugee and host-community women with practical vocational skill-sharing, small-enterprise literacy, and cooperative peer networks designed to foster dignity, household stability, and long-term self-reliance.',
       image: GENERATED_IMAGES.womensSkills,
-      imageCaption: 'Illustrative women tailoring and cooperative skills workshop.',
+      imageCaption: 'Women tailoring and vocational skill-sharing workshop.',
+      secondaryImage: GENERATED_IMAGES.womensLivelihoods,
+      secondaryImageCaption: 'Women-led market enterprise and household livelihoods.',
       objectives: [
         'Strengthen practical vocational and micro-enterprise capacities among women.',
         'Foster supportive women-led solidarity groups and peer mentorship.',
@@ -286,4 +289,13 @@ export const DEFAULT_CMS_STATE: CmsState = {
       status: 'In Documentation Cycle',
     },
   ],
+  googleAds: {
+    googleAdsId: (import.meta.env.VITE_GOOGLE_ADS_ID || '').trim(),
+    gaMeasurementId: (import.meta.env.VITE_GA_MEASUREMENT_ID || '').trim(),
+    donationLabel: (import.meta.env.VITE_GADS_DONATION_LABEL || '').trim(),
+    contactLabel: (import.meta.env.VITE_GADS_CONTACT_LABEL || '').trim(),
+    partnerLabel: (import.meta.env.VITE_GADS_PARTNER_LABEL || '').trim(),
+    newsletterLabel: (import.meta.env.VITE_GADS_NEWSLETTER_LABEL || '').trim(),
+    talentLabel: (import.meta.env.VITE_GADS_TALENT_LABEL || '').trim(),
+  },
 };

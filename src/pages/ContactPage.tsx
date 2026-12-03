@@ -2,8 +2,11 @@ import React, { useState } from 'react';
 import { Mail, Phone, MapPin, Send, CheckCircle2, ExternalLink } from 'lucide-react';
 import { ORGANIZATION_INFO } from '../data/defaults';
 import { SeoHead } from '../components/SeoHead';
+import { useCms } from '../context/CmsContext';
+import { trackGoogleAdsConversion } from '../lib/googleAds';
 
 export function ContactPage() {
+  const { cms } = useCms();
   const [formLoadedAt] = useState<number>(() => Date.now());
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -87,6 +90,7 @@ export function ContactPage() {
         }
         setErrorMsg(data.error || 'Could not send message right now. Please try email or WhatsApp.');
       } else {
+        trackGoogleAdsConversion(cms.googleAds, 'contact');
         setSubmissionResult({
           emailDelivered: Boolean(data.emailDelivered),
           mailtoHref,

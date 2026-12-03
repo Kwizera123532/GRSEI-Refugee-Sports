@@ -6,6 +6,7 @@ import { ORGANIZATION_INFO } from '../data/defaults';
 import { isSafeHttpUrl } from '../lib/supabase';
 import { SeoHead } from '../components/SeoHead';
 import { DonorboxWidget } from '../components/DonorboxWidget';
+import { trackGoogleAdsConversion } from '../lib/googleAds';
 
 const PRESET_AMOUNTS = [
   { amount: 10, note: 'Provides training bibs or balls for youth sessions' },
@@ -95,6 +96,11 @@ export function DonatePage() {
                     href={ORGANIZATION_INFO.donorboxUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() =>
+                      trackGoogleAdsConversion(cms.googleAds, 'donation', {
+                        value: selectedAmount,
+                      })
+                    }
                     className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0072CE] hover:text-[#0A3161] hover:underline"
                   >
                     <span>Open Donorbox Campaign Page</span>

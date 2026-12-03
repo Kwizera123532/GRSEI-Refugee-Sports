@@ -179,12 +179,29 @@ export function HomePage() {
                 className="group flex flex-col bg-white border border-slate-200 rounded-xl overflow-hidden hover:border-[#0072CE]/50 transition-colors duration-150"
               >
                 <div className="aspect-[4/3] overflow-hidden bg-slate-100">
-                  <ResilientImage
-                    src={prog.image}
-                    alt={prog.imageCaption || prog.title}
-                    className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
-                    fallbackTitle={prog.title}
-                  />
+                  {prog.secondaryImage ? (
+                    <div className="grid grid-cols-2 gap-0.5 w-full h-full bg-white">
+                      <ResilientImage
+                        src={prog.image}
+                        alt={prog.imageCaption || prog.title}
+                        className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                        fallbackTitle={prog.title}
+                      />
+                      <ResilientImage
+                        src={prog.secondaryImage}
+                        alt={prog.secondaryImageCaption || prog.title}
+                        className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                        fallbackTitle={prog.title}
+                      />
+                    </div>
+                  ) : (
+                    <ResilientImage
+                      src={prog.image}
+                      alt={prog.imageCaption || prog.title}
+                      className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                      fallbackTitle={prog.title}
+                    />
+                  )}
                 </div>
                 <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
                   <div className="space-y-2.5">

@@ -4,6 +4,7 @@ import { useCms } from '../context/CmsContext';
 import { SeoHead } from '../components/SeoHead';
 import { ORGANIZATION_INFO } from '../data/defaults';
 import { isSafeHttpUrl } from '../lib/supabase';
+import { trackGoogleAdsConversion } from '../lib/googleAds';
 
 const PARTNER_TYPES = [
   {
@@ -117,6 +118,7 @@ export function PartnerPage() {
         }
         setErrorMsg(data.error || 'Unable to submit partnership inquiry right now.');
       } else {
+        trackGoogleAdsConversion(cms.googleAds, 'partnership');
         setSubmissionResult({
           emailDelivered: Boolean(data.emailDelivered),
           mailtoHref,

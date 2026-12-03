@@ -6,6 +6,7 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { CmsProvider } from './context/CmsContext';
+import { GoogleTagTracker } from './components/GoogleTagTracker';
 import { Layout } from './components/Layout';
 import { HomePage } from './pages/HomePage';
 import { AboutPage } from './pages/AboutPage';
@@ -25,6 +26,7 @@ export default function App() {
   return (
     <CmsProvider>
       <BrowserRouter>
+        <GoogleTagTracker />
         <Layout>
           <Routes>
             <Route path="/" element={<HomePage />} />

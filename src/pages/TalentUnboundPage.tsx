@@ -28,6 +28,8 @@ import {
   getYouTubeEmbedUrl,
   getYouTubeThumbnailUrl,
 } from '../lib/supabase';
+import { useCms } from '../context/CmsContext';
+import { trackGoogleAdsConversion } from '../lib/googleAds';
 import type { TalentCreator, TalentLevel, TalentPost } from '../types';
 import { ResilientImage } from '../components/ResilientImage';
 import { SeoHead } from '../components/SeoHead';
@@ -96,6 +98,7 @@ function getLevelMeta(level: TalentLevel) {
 }
 
 export function TalentUnboundPage() {
+  const { cms } = useCms();
   const [searchParams] = useSearchParams();
   const urlRefCode = (searchParams.get('ref') || '').trim().toUpperCase();
   const urlMode = searchParams.get('mode') || '';
@@ -433,6 +436,7 @@ export function TalentUnboundPage() {
       }
       setCreatorProfile(data.creator);
       setEditingLinks(false);
+      trackGoogleAdsConversion(cms.googleAds, 'talent_join');
       setAuthMessage(
         data.creator?.status === 'approved'
           ? 'Profile updated successfully.'

@@ -150,18 +150,38 @@ export function ProgrammesPage() {
                 id={prog.slug}
                 className="scroll-mt-32 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start pb-16 border-b border-slate-200 last:border-b-0 last:pb-0"
               >
-                <div className={`lg:col-span-5 space-y-3 ${isEven ? '' : 'lg:order-2'}`}>
-                  <div className="aspect-[4/3] rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
-                    <ResilientImage
-                      src={prog.image}
-                      alt={prog.imageCaption || prog.title}
-                      className="w-full h-full object-cover"
-                      fallbackTitle={prog.title}
-                    />
+                <div className={`lg:col-span-5 space-y-4 ${isEven ? '' : 'lg:order-2'}`}>
+                  <div className="space-y-2">
+                    <div className="aspect-[4/3] rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+                      <ResilientImage
+                        src={prog.image}
+                        alt={prog.imageCaption || prog.title}
+                        className="w-full h-full object-cover"
+                        fallbackTitle={prog.title}
+                      />
+                    </div>
+                    <p className="text-xs text-slate-500 italic">
+                      {prog.imageCaption}
+                    </p>
                   </div>
-                  <p className="text-xs text-slate-500 italic">
-                    {prog.imageCaption}
-                  </p>
+
+                  {prog.secondaryImage && (
+                    <div className="space-y-2">
+                      <div className="aspect-[4/3] rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+                        <ResilientImage
+                          src={prog.secondaryImage}
+                          alt={prog.secondaryImageCaption || prog.title}
+                          className="w-full h-full object-cover"
+                          fallbackTitle={prog.title}
+                        />
+                      </div>
+                      {prog.secondaryImageCaption && (
+                        <p className="text-xs text-slate-500 italic">
+                          {prog.secondaryImageCaption}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className={`lg:col-span-7 space-y-6 ${isEven ? '' : 'lg:order-1'}`}>

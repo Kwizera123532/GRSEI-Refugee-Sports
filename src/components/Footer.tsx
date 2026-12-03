@@ -2,8 +2,11 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, Phone, Globe, Lock, Send, CheckCircle2 } from 'lucide-react';
 import { ORGANIZATION_INFO } from '../data/defaults';
+import { useCms } from '../context/CmsContext';
+import { trackGoogleAdsConversion } from '../lib/googleAds';
 
 export function Footer() {
+  const { cms } = useCms();
   const currentYear = new Date().getFullYear();
   const [formLoadedAt] = useState<number>(() => Date.now());
   const [subName, setSubName] = useState('');
@@ -73,6 +76,7 @@ export function Footer() {
         setSubEmail('');
         setSubName('');
       } else {
+        trackGoogleAdsConversion(cms.googleAds, 'newsletter');
         setSubscribedMsg(
           data.emailDelivered
             ? 'Subscribed! You have been added to the GRSEI newsletter and our team has been notified.'

@@ -20,6 +20,8 @@ export interface ProgrammeItem {
   description: string;
   image: string;
   imageCaption: string;
+  secondaryImage?: string;
+  secondaryImageCaption?: string;
   objectives: string[];
   activities: string[];
 }
@@ -81,6 +83,16 @@ export interface ImpactReportItem {
   downloadUrl?: string;
 }
 
+export interface GoogleAdsConfig {
+  googleAdsId: string;
+  gaMeasurementId?: string;
+  donationLabel?: string;
+  contactLabel?: string;
+  partnerLabel?: string;
+  newsletterLabel?: string;
+  talentLabel?: string;
+}
+
 export interface CmsState {
   homepage: HomepageConfig;
   programmes: ProgrammeItem[];
@@ -89,6 +101,7 @@ export interface CmsState {
   partners: PartnerReference[];
   paymentProviders: PaymentProviderConfig[];
   reports: ImpactReportItem[];
+  googleAds?: GoogleAdsConfig;
 }
 
 export interface FormSubmission {
