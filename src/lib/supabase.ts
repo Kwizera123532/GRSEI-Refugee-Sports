@@ -84,7 +84,12 @@ export function normalizeMediaType(item: Pick<GrseiMedia, 'media_type' | 'youtub
   if (raw === 'youtube' || (item.youtube_url && extractYouTubeId(item.youtube_url))) {
     return 'youtube';
   }
-  if (raw === 'video' || (item.file_path && /\.(mp4|webm|mov|m4v)(\?|$)/i.test(item.file_path))) {
+  if (
+    raw === 'video' ||
+    raw === 'mp4' ||
+    raw.startsWith('video/') ||
+    (item.file_path && /\.(mp4|webm|mov|m4v|ogv)(\?|$)/i.test(item.file_path))
+  ) {
     return 'video';
   }
   return 'photo';
@@ -231,6 +236,19 @@ export async function saveCmsToSupabase(
   }
 }
 
+function inferUploadContentType(file: File): string | undefined {
+  if (file.type) return file.type;
+  const lower = file.name.toLowerCase();
+  if (lower.endsWith('.mp4') || lower.endsWith('.m4v')) return 'video/mp4';
+  if (lower.endsWith('.webm')) return 'video/webm';
+  if (lower.endsWith('.mov')) return 'video/quicktime';
+  if (lower.endsWith('.ogv')) return 'video/ogg';
+  if (lower.endsWith('.png')) return 'image/png';
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  return undefined;
+}
+
 export async function uploadFileToStorage(file: File, categoryFolder: string): Promise<{ filePath: string | null; error: string | null }> {
   const safeFolder = categoryFolder
     .toLowerCase()
@@ -242,7 +260,7 @@ export async function uploadFileToStorage(file: File, categoryFolder: string): P
   const { error } = await supabase.storage.from(STORAGE_BUCKET).upload(objectPath, file, {
     cacheControl: '3600',
     upsert: false,
-    contentType: file.type || undefined,
+    contentType: inferUploadContentType(file),
   });
 
   if (error) {

@@ -25,6 +25,7 @@ import {
   ImagePlus,
   Star,
   Award,
+  Play,
 } from 'lucide-react';
 import {
   AUTHORIZED_ADMIN_EMAIL,
@@ -119,6 +120,7 @@ export function AdminPage() {
   const [newFile, setNewFile] = useState<File | null>(null);
   const [newYoutubeUrl, setNewYoutubeUrl] = useState('');
   const [uploadingMedia, setUploadingMedia] = useState(false);
+  const newMediaFileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Editing existing media item
   const [editingMedia, setEditingMedia] = useState<GrseiMedia | null>(null);
@@ -436,15 +438,23 @@ export function AdminPage() {
           return;
         }
 
-        const isVideo = newFile.type.startsWith('video/');
+        const isVideo =
+          newFile.type.startsWith('video/') ||
+          /\.(mp4|webm|mov|m4v|ogv)(\?|$)/i.test(newFile.name);
         const { filePath, error: uploadErr } = await uploadFileToStorage(newFile, newCategory);
         if (uploadErr || !filePath) {
-          showNotice('err', `Storage upload failed: ${uploadErr || 'Unknown error'}`);
+          const sizeHint =
+            /exceeded|too large|payload|size/i.test(uploadErr || '')
+              ? ' (Tip: Keep direct video files under 50 MB, or use Add YouTube Video for larger HD videos.)'
+              : '';
+          showNotice('err', `Storage upload failed: ${uploadErr || 'Unknown error'}${sizeHint}`);
           setUploadingMedia(false);
           return;
         }
 
-        const candidateTypes = isVideo ? ['video'] : ['image', 'photo'];
+        const candidateTypes = isVideo
+          ? ['video', 'mp4', 'video/mp4', 'media', 'file', 'image', 'photo']
+          : ['image', 'photo'];
         let insertErrorMsg: string | null = null;
 
         for (const mediaTypeCandidate of candidateTypes) {
@@ -473,10 +483,18 @@ export function AdminPage() {
           await supabase.storage.from(STORAGE_BUCKET).remove([filePath]);
           showNotice('err', `Database insert failed: ${insertErrorMsg}`);
         } else {
-          showNotice('ok', 'Media uploaded and saved to grsei_media successfully.');
+          showNotice(
+            'ok',
+            isVideo
+              ? 'Video uploaded and saved to GRSEI Gallery successfully.'
+              : 'Media uploaded and saved to grsei_media successfully.'
+          );
           setNewTitle('');
           setNewDesc('');
           setNewFile(null);
+          if (newMediaFileInputRef.current) {
+            newMediaFileInputRef.current.value = '';
+          }
           await loadAdminMedia();
           await refreshMedia();
         }
@@ -1281,11 +1299,17 @@ export function AdminPage() {
                         Select Photo or Video File *
                       </label>
                       <input
+                        ref={newMediaFileInputRef}
                         type="file"
-                        accept="image/*,video/*"
+                        accept="image/*,video/*,.mp4,.webm,.mov,.m4v"
                         onChange={(e) => setNewFile(e.target.files?.[0] || null)}
                         className="w-full text-sm text-slate-700 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#0A3161] file:text-white hover:file:bg-[#114686]"
                       />
+                      <p className="text-[11px] text-slate-500">
+                        {newFile
+                          ? `Selected: ${newFile.name} (${(newFile.size / (1024 * 1024)).toFixed(1)} MB)`
+                          : 'Supports JPG, PNG, WebP photos and MP4, WebM, MOV videos (up to ~50 MB).'}
+                      </p>
                     </div>
                   ) : (
                     <div className="space-y-1.5">
@@ -1375,13 +1399,31 @@ export function AdminPage() {
                           className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                         >
                           <div className="flex items-start gap-4 min-w-0">
-                            <div className="w-24 h-16 rounded-lg overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
-                              <ResilientImage
-                                src={thumb}
-                                alt={item.title}
-                                className="w-full h-full object-cover"
-                                fallbackTitle={kind}
-                              />
+                            <div className="relative w-24 h-16 rounded-lg overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
+                              {kind === 'video' && thumb ? (
+                                <div className="w-full h-full bg-[#0A3161] relative flex items-center justify-center">
+                                  <video
+                                    src={`${thumb}#t=0.5`}
+                                    muted
+                                    playsInline
+                                    preload="metadata"
+                                    className="w-full h-full object-cover"
+                                  />
+                                  <span
+                                    className="absolute inset-0 flex items-center justify-center bg-black/25"
+                                    aria-hidden="true"
+                                  >
+                                    <Play className="w-4 h-4 text-white fill-white/90" />
+                                  </span>
+                                </div>
+                              ) : (
+                                <ResilientImage
+                                  src={thumb}
+                                  alt={item.title}
+                                  className="w-full h-full object-cover"
+                                  fallbackTitle={kind}
+                                />
+                              )}
                             </div>
                             <div className="min-w-0 space-y-1">
                               <p className="font-serif text-base font-semibold text-[#0A3161] truncate">

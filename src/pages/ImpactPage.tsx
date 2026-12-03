@@ -287,12 +287,24 @@ export function ImpactPage() {
                     className="group text-left bg-white border border-slate-200 rounded-xl overflow-hidden hover:border-[#0072CE]/50 transition-colors"
                   >
                     <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
-                      <ResilientImage
-                        src={thumb}
-                        alt={item.title}
-                        className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
-                        fallbackTitle={item.title}
-                      />
+                      {kind === 'video' && thumb ? (
+                        <div className="w-full h-full bg-[#0A3161] relative flex items-center justify-center text-white">
+                          <video
+                            src={`${thumb}#t=0.5`}
+                            muted
+                            playsInline
+                            preload="metadata"
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      ) : (
+                        <ResilientImage
+                          src={thumb}
+                          alt={item.title}
+                          className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                          fallbackTitle={item.title}
+                        />
+                      )}
                       {(kind === 'youtube' || kind === 'video') && (
                         <span className="absolute bottom-3 right-3 w-10 h-10 rounded-full bg-[#0A3161]/90 text-white flex items-center justify-center">
                           <Play className="w-4 h-4 ml-0.5" aria-hidden="true" />

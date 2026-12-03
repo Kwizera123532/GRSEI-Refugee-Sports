@@ -315,11 +315,23 @@ export function GalleryPage() {
                   >
                     <div className="relative aspect-[4/3] w-full bg-slate-100 overflow-hidden">
                       {kind === 'video' ? (
-                        <div className="w-full h-full bg-[#0A3161] flex flex-col items-center justify-center p-6 text-white">
-                          <Play className="w-10 h-10 text-[#F59E0B] mb-2" aria-hidden="true" />
-                          <span className="text-xs font-medium text-slate-300">
-                            Uploaded Video Clip
-                          </span>
+                        <div className="w-full h-full bg-[#0A3161] relative flex flex-col items-center justify-center text-white">
+                          {thumbUrl ? (
+                            <video
+                              src={`${thumbUrl}#t=0.5`}
+                              muted
+                              playsInline
+                              preload="metadata"
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <>
+                              <Play className="w-10 h-10 text-[#F59E0B] mb-2" aria-hidden="true" />
+                              <span className="text-xs font-medium text-slate-300">
+                                Uploaded Video Clip
+                              </span>
+                            </>
+                          )}
                         </div>
                       ) : (
                         <ResilientImage

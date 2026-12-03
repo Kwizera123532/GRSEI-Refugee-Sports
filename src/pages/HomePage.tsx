@@ -465,8 +465,14 @@ export function HomePage() {
                     >
                       <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
                         {kind === 'video' && thumb ? (
-                          <div className="w-full h-full bg-[#0A3161] flex items-center justify-center text-white">
-                            <Play className="w-10 h-10 text-[#F59E0B]" aria-hidden="true" />
+                          <div className="w-full h-full bg-[#0A3161] relative flex items-center justify-center text-white">
+                            <video
+                              src={`${thumb}#t=0.5`}
+                              muted
+                              playsInline
+                              preload="metadata"
+                              className="w-full h-full object-cover"
+                            />
                           </div>
                         ) : (
                           <ResilientImage

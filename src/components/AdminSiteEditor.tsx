@@ -89,7 +89,10 @@ export function AdminSiteEditor({
       showNotice('err', 'Please select a valid image file (PNG, JPG, WebP, SVG).');
       return;
     }
-    if (acceptKind === 'video' && !file.type.startsWith('video/')) {
+    const isVideoFile =
+      file.type.startsWith('video/') ||
+      /\.(mp4|webm|mov|m4v|ogv)(\?|$)/i.test(file.name);
+    if (acceptKind === 'video' && !isVideoFile) {
       showNotice('err', 'Please select a valid video file (MP4, WebM, MOV).');
       return;
     }
