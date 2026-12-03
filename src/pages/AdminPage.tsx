@@ -2773,7 +2773,18 @@ export function AdminPage() {
                   <button
                     type="button"
                     disabled={savingCms}
-                    onClick={() => void saveCmsToServer(cmsDraft)}
+                    onClick={() =>
+                      void saveCmsToServer({
+                        ...cmsDraft,
+                        googleAds: {
+                          ...(cmsDraft.googleAds || resolveGoogleAdsConfig()),
+                          googleAdsId: (
+                            cmsDraft.googleAds?.googleAdsId ||
+                            resolveGoogleAdsConfig().googleAdsId
+                          ).trim(),
+                        },
+                      })
+                    }
                     className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg"
                   >
                     <Save className="w-3.5 h-3.5" aria-hidden="true" />
@@ -2782,7 +2793,7 @@ export function AdminPage() {
                 </div>
 
                 {(() => {
-                  const adsDraft = resolveGoogleAdsConfig(cmsDraft.googleAds);
+                  const adsDraft = cmsDraft.googleAds ?? resolveGoogleAdsConfig();
                   const updateAdsField = (
                     field: keyof NonNullable<CmsState['googleAds']>,
                     val: string

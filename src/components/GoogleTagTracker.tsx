@@ -6,13 +6,23 @@ import { ensureGoogleTagsInitialized, trackGooglePageView } from '../lib/googleA
 export function GoogleTagTracker() {
   const location = useLocation();
   const { cms } = useCms();
-  const hasTrackedInitialLoad = useRef(false);
+  const lastTrackedUrlRef = useRef<string | null>(null);
 
   useEffect(() => {
     const pagePath = `${location.pathname}${location.search}`;
-    if (!hasTrackedInitialLoad.current) {
-      hasTrackedInitialLoad.current = true;
+    if (lastTrackedUrlRef.current === null) {
+      lastTrackedUrlRef.current = pagePath;
       ensureGoogleTagsInitialized(cms.googleAds);
+      return;
+    }
+
+    if (lastTrackedUrlRef.current === pagePath) {
+      ensureGoogleTagsInitialized(cms.googleAds);
+      return;
+    }
+
+    lastTrackedUrlRef.current = pagePath;
+    if (location.pathname.startsWith('/admin')) {
       return;
     }
 
