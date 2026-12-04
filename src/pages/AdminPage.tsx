@@ -2699,7 +2699,7 @@ export function AdminPage() {
                       Google Ads &amp; Ad Grant Tags (gtag.js)
                     </h2>
                     <p className="text-xs text-slate-500 max-w-2xl">
-                      Global Google Tag <code>AW-18595148019</code> is loaded once in <code>index.html</code> with consent-aware defaults. Genuine public route visits trigger Page View conversion (<code>ZmKkCLyn0sIdEPPh7aJF</code>) without duplicate route events, Contact form submissions fire Contact conversion (<code>bIEPCLegt8QdEPPh7aJF</code>) only on confirmed success, and Donation/Newsletter labels remain optional until dedicated conversion actions are configured.
+                      Global Google Tag (<code>GTM-W7MP2G9M</code> + <code>AW-18595148019</code>) is loaded once in <code>index.html</code> with consent-aware defaults. Genuine public route visits trigger Page View conversion (<code>ZmKkCLyn0sIdEPPh7aJF</code>) without duplicate route events, Contact form submissions fire Contact conversion (<code>bIEPCLegt8QdEPPh7aJF</code>) only on confirmed success, and Donation/Newsletter labels remain optional until dedicated conversion actions are configured.
                     </p>
                   </div>
                   <button
@@ -2754,7 +2754,7 @@ export function AdminPage() {
                           </strong>
                         </span>
                         <span className="text-slate-500">
-                          Google Tag AW-18595148019 is also embedded directly in &lt;head&gt; for instant Google Ads verification.
+                          Google Tag GTM-W7MP2G9M + AW-18595148019 is embedded directly in &lt;head&gt; for Google Ads verification.
                         </span>
                       </div>
 

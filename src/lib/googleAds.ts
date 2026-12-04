@@ -9,6 +9,7 @@ declare global {
   }
 }
 
+export const GOOGLE_TAG_ID = 'GTM-W7MP2G9M';
 export const DEFAULT_GOOGLE_ADS_ID = 'AW-18595148019';
 export const DEFAULT_PAGE_VIEW_CONVERSION_LABEL = 'ZmKkCLyn0sIdEPPh7aJF';
 export const DEFAULT_CONTACT_CONVERSION_LABEL = 'bIEPCLegt8QdEPPh7aJF';
@@ -114,7 +115,7 @@ export function updateGoogleConsent(granted: boolean) {
 }
 
 /**
- * Ensures gtag.js is present at most once and AW-18595148019 is configured once.
+ * Ensures gtag.js (GTM-W7MP2G9M) is present at most once and GTM-W7MP2G9M + AW-18595148019 are configured once.
  */
 export function ensureGoogleTagsInitialized(rawConfig?: GoogleAdsConfig): {
   adsId: string;
@@ -130,7 +131,7 @@ export function ensureGoogleTagsInitialized(rawConfig?: GoogleAdsConfig): {
     return { adsId, gaId };
   }
 
-  const primaryId = adsId || gaId;
+  const primaryId = GOOGLE_TAG_ID || adsId || gaId;
 
   if (!window.dataLayer) {
     window.dataLayer = [];
@@ -174,6 +175,10 @@ export function ensureGoogleTagsInitialized(rawConfig?: GoogleAdsConfig): {
     }
   }
 
+  if (GOOGLE_TAG_ID && !window.__grseiConfiguredTagIds.has(GOOGLE_TAG_ID)) {
+    window.gtag('config', GOOGLE_TAG_ID, { send_page_view: false });
+    window.__grseiConfiguredTagIds.add(GOOGLE_TAG_ID);
+  }
   if (adsId && !window.__grseiConfiguredTagIds.has(adsId)) {
     window.gtag('config', adsId, { send_page_view: false });
     window.__grseiConfiguredTagIds.add(adsId);
@@ -213,7 +218,6 @@ export function trackGooglePageView(
     page_path: routeKey,
     page_title: pageTitle,
     page_location: window.location.href,
-    ...(adsId ? { send_to: adsId } : {}),
   });
 }
 
