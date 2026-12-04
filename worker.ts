@@ -14,6 +14,25 @@ const FOUNDER_EMAIL = 'sebastien@grseirefugeesports.org';
 const SUPABASE_URL = 'https://sppegdlvstfbhovhparh.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_CNny01IpoucG7K_U2tGKpg_iLV75s4h';
 
+// Per-isolate sliding-window rate limiter (6 form requests per 5 minutes per IP)
+const workerSubmissionBuckets = new Map<string, number[]>();
+function isWorkerRateLimited(ip: string): boolean {
+  const now = Date.now();
+  const windowMs = 60_000 * 5;
+  const maxRequests = 6;
+  const recent = (workerSubmissionBuckets.get(ip) || []).filter((t) => now - t < windowMs);
+  if (recent.length >= maxRequests) {
+    workerSubmissionBuckets.set(ip, recent);
+    return true;
+  }
+  recent.push(now);
+  if (workerSubmissionBuckets.size > 500) {
+    workerSubmissionBuckets.clear();
+  }
+  workerSubmissionBuckets.set(ip, recent);
+  return false;
+}
+
 async function verifySupabaseJwt(
   authHeader: string | null
 ): Promise<{ id: string; email: string } | null> {
@@ -54,17 +73,61 @@ function stripHeaderNewlines(value: string): string {
   return value.replace(/[\r\n]+/g, ' ').trim();
 }
 
-function validateSpamChecks(body: Record<string, unknown>): string | null {
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function getClientIp(request: Request): string {
+  const cfIp = request.headers.get('cf-connecting-ip');
+  if (cfIp) return cfIp.trim();
+  const forwarded = request.headers.get('x-forwarded-for');
+  if (forwarded) return forwarded.split(',')[0].trim();
+  return 'unknown';
+}
+
+function validateSpamChecks(body: Record<string, unknown>, clientIp: string): {
+  error: string;
+  status: number;
+} | null {
   if (typeof body.website_url === 'string' && body.website_url.trim().length > 0) {
-    return 'Spam protection triggered.';
+    return { error: 'Spam protection triggered.', status: 400 };
   }
   if (typeof body.formLoadedAt === 'number') {
     const elapsed = Date.now() - body.formLoadedAt;
-    if (elapsed < 1000) {
-      return 'Submission sent too quickly. Please wait a moment and try again.';
+    if (elapsed < 1000 || elapsed < -60_000) {
+      return {
+        error: 'Submission sent too quickly. Please wait a moment and try again.',
+        status: 400,
+      };
     }
   }
+  if (isWorkerRateLimited(clientIp)) {
+    return {
+      error: 'Too many submissions received. Please wait a few minutes before trying again.',
+      status: 429,
+    };
+  }
   return null;
+}
+
+function resolveRecipients(env: WorkerEnv): { to: string[]; cc: string[] } {
+  const parsed = (env.NOTIFY_EMAIL_TO || '')
+    .split(',')
+    .map((item) => stripHeaderNewlines(item))
+    .filter((item) => isValidEmail(item));
+
+  if (parsed.length === 0) {
+    return { to: [GENERAL_EMAIL], cc: [FOUNDER_EMAIL] };
+  }
+  return {
+    to: [parsed[0]],
+    cc: parsed.slice(1),
+  };
 }
 
 async function sendViaResend(
@@ -78,19 +141,13 @@ async function sendViaResend(
     subject: string;
     message: string;
   }
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<{ ok: boolean; emailId?: string; error?: string }> {
   const apiKey = env.RESEND_API_KEY?.trim();
   if (!apiKey) {
     return { ok: false, error: 'RESEND_API_KEY missing' };
   }
 
-  const rawRecipients = env.NOTIFY_EMAIL_TO || `${GENERAL_EMAIL},${FOUNDER_EMAIL}`;
-  const toList = rawRecipients
-    .split(',')
-    .map((item) => stripHeaderNewlines(item))
-    .filter((item) => isValidEmail(item));
-
-  const recipients = toList.length > 0 ? toList : [GENERAL_EMAIL, FOUNDER_EMAIL];
+  const { to, cc } = resolveRecipients(env);
   const fromAddress = stripHeaderNewlines(
     env.RESEND_FROM || env.SMTP_FROM || `GRSEI Website <${GENERAL_EMAIL}>`
   );
@@ -102,7 +159,10 @@ async function sendViaResend(
       ? 'Newsletter Subscription'
       : 'Contact Form Message';
 
-  const lines = [
+  const submittedAt = new Date().toISOString();
+  const safeSubject = stripHeaderNewlines(params.subject);
+
+  const textLines = [
     `GRSEI Website – ${label}`,
     `----------------------------------------`,
     `Name: ${params.name}`,
@@ -110,34 +170,80 @@ async function sendViaResend(
     ...(params.organization
       ? [`Organization: ${params.organization} (${params.organizationType || 'Partner'})`]
       : []),
-    `Subject: ${params.subject}`,
-    `Submitted At: ${new Date().toISOString()}`,
+    `Subject: ${safeSubject}`,
+    `Submitted At: ${submittedAt}`,
     `----------------------------------------`,
     ``,
     params.message,
   ].join('\n');
 
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: fromAddress,
-      to: recipients,
-      reply_to: stripHeaderNewlines(params.email),
-      subject: `[GRSEI ${label}] ${stripHeaderNewlines(params.subject)}`,
-      text: lines,
-    }),
-  });
+  const htmlBody = `
+    <div style="font-family: Arial, Helvetica, sans-serif; color: #0F172A; max-width: 640px; margin: 0 auto; border: 1px solid #E2E8F0; border-radius: 12px; overflow: hidden;">
+      <div style="background: #0A3161; color: #FFFFFF; padding: 20px 24px;">
+        <p style="margin: 0 0 4px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #F59E0B; font-weight: 700;">
+          GRSEI – Giharo Refugee Sports &amp; Entertainment Initiative
+        </p>
+        <h2 style="margin: 0; font-size: 20px; font-weight: 600;">${escapeHtml(label)}</h2>
+      </div>
+      <div style="padding: 24px; background: #FFFFFF;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 18px;">
+          <tr>
+            <td style="padding: 6px 0; color: #64748B; width: 140px;"><strong>From:</strong></td>
+            <td style="padding: 6px 0;">${escapeHtml(params.name)}</td>
+          </tr>
+          <tr>
+            <td style="padding: 6px 0; color: #64748B;"><strong>Reply Email:</strong></td>
+            <td style="padding: 6px 0;"><a href="mailto:${escapeHtml(params.email)}" style="color: #15803D;">${escapeHtml(params.email)}</a></td>
+          </tr>
+          ${
+            params.organization
+              ? `<tr><td style="padding: 6px 0; color: #64748B;"><strong>Organization:</strong></td><td style="padding: 6px 0;">${escapeHtml(params.organization)} (${escapeHtml(params.organizationType || 'Partner')})</td></tr>`
+              : ''
+          }
+          <tr>
+            <td style="padding: 6px 0; color: #64748B;"><strong>Subject:</strong></td>
+            <td style="padding: 6px 0;">${escapeHtml(safeSubject)}</td>
+          </tr>
+          <tr>
+            <td style="padding: 6px 0; color: #64748B;"><strong>Submitted At:</strong></td>
+            <td style="padding: 6px 0;">${escapeHtml(submittedAt)}</td>
+          </tr>
+        </table>
+        <div style="padding: 16px; background: #F6F9FC; border: 1px solid #E2E8F0; border-radius: 8px;">
+          <p style="margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: #64748B; font-weight: 700;">Message</p>
+          <p style="margin: 0; font-size: 14px; line-height: 1.6; white-space: pre-wrap;">${escapeHtml(params.message)}</p>
+        </div>
+      </div>
+    </div>
+  `;
 
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    return { ok: false, error: errText || `Resend returned ${res.status}` };
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: fromAddress,
+        to,
+        ...(cc.length > 0 ? { cc } : {}),
+        reply_to: stripHeaderNewlines(params.email),
+        subject: `[GRSEI ${label}] ${safeSubject}`,
+        text: textLines,
+        html: htmlBody,
+      }),
+    });
+
+    if (!res.ok) {
+      return { ok: false, error: `Email provider returned ${res.status}` };
+    }
+
+    const resData = (await res.json().catch(() => ({}))) as { id?: string };
+    return { ok: true, emailId: resData?.id };
+  } catch {
+    return { ok: false, error: 'Failed to reach email delivery provider' };
   }
-
-  return { ok: true };
 }
 
 async function proxyToBackend(request: Request, backendUrl: string): Promise<Response> {
@@ -196,11 +302,19 @@ export default {
       }
 
       if (url.pathname === '/api/admin/email-status' && request.method === 'GET') {
+        const authUser = await verifySupabaseJwt(request.headers.get('Authorization'));
+        if (!authUser) {
+          return jsonResponse({ error: 'Authentication required.' }, 401);
+        }
+        if (authUser.email !== FOUNDER_EMAIL) {
+          return jsonResponse({ error: 'Forbidden.' }, 403);
+        }
         const configured = Boolean(env.RESEND_API_KEY?.trim());
+        const { to, cc } = resolveRecipients(env);
         return jsonResponse({
           configured,
           channel: configured ? 'resend' : 'none',
-          recipients: [GENERAL_EMAIL, FOUNDER_EMAIL],
+          recipients: [...to, ...cc],
         });
       }
 
@@ -357,6 +471,11 @@ export default {
           url.pathname === '/api/partnership') &&
         request.method === 'POST'
       ) {
+        const contentLength = Number(request.headers.get('content-length') || 0);
+        if (contentLength > 32_768) {
+          return jsonResponse({ error: 'Request payload is too large.' }, 413);
+        }
+
         let body: Record<string, unknown> = {};
         try {
           body = (await request.json()) as Record<string, unknown>;
@@ -364,9 +483,9 @@ export default {
           return jsonResponse({ error: 'Invalid JSON request body.' }, 400);
         }
 
-        const spamErr = validateSpamChecks(body);
+        const spamErr = validateSpamChecks(body, getClientIp(request));
         if (spamErr) {
-          return jsonResponse({ error: spamErr }, 400);
+          return jsonResponse({ error: spamErr.error }, spamErr.status);
         }
 
         if (url.pathname === '/api/newsletter') {
@@ -382,6 +501,7 @@ export default {
           if (!env.RESEND_API_KEY?.trim()) {
             return jsonResponse(
               {
+                ok: false,
                 error:
                   'Email delivery service is not configured on Cloudflare yet. Please complete subscription via email below.',
                 code: 'EMAIL_SERVICE_UNCONFIGURED',
@@ -401,8 +521,9 @@ export default {
           if (!sendRes.ok) {
             return jsonResponse(
               {
+                ok: false,
                 error: 'Could not deliver newsletter confirmation right now. Please try email below.',
-                code: 'EMAIL_SERVICE_UNCONFIGURED',
+                code: 'EMAIL_DELIVERY_FAILED',
               },
               502
             );
@@ -411,6 +532,7 @@ export default {
           return jsonResponse(
             {
               ok: true,
+              id: sendRes.emailId,
               emailDelivered: true,
               emailChannel: 'resend',
             },
@@ -419,19 +541,19 @@ export default {
         }
 
         if (url.pathname === '/api/contact') {
-          const name = typeof body.name === 'string' ? body.name.trim() : '';
-          const email = typeof body.email === 'string' ? body.email.trim() : '';
-          const subject = typeof body.subject === 'string' ? body.subject.trim() : '';
+          const name = typeof body.name === 'string' ? stripHeaderNewlines(body.name) : '';
+          const email = typeof body.email === 'string' ? stripHeaderNewlines(body.email) : '';
+          const subject = typeof body.subject === 'string' ? stripHeaderNewlines(body.subject) : '';
           const message = typeof body.message === 'string' ? body.message.trim() : '';
 
-          if (!name || name.length > 120) {
-            return jsonResponse({ error: 'Please provide a valid name.' }, 400);
+          if (name.length < 2 || name.length > 120) {
+            return jsonResponse({ error: 'Please provide your full name (2–120 characters).' }, 400);
           }
           if (!isValidEmail(email)) {
             return jsonResponse({ error: 'Please provide a valid email address.' }, 400);
           }
-          if (!subject || subject.length > 200) {
-            return jsonResponse({ error: 'Please provide a valid subject.' }, 400);
+          if (subject.length < 2 || subject.length > 200) {
+            return jsonResponse({ error: 'Please provide a valid subject (2–200 characters).' }, 400);
           }
           if (message.length < 10 || message.length > 5000) {
             return jsonResponse({ error: 'Message must be between 10 and 5000 characters.' }, 400);
@@ -440,8 +562,9 @@ export default {
           if (!env.RESEND_API_KEY?.trim()) {
             return jsonResponse(
               {
+                ok: false,
                 error:
-                  'Direct web form email delivery is not configured on Cloudflare yet. Please send your message directly using the email button below.',
+                  'Online contact delivery is temporarily unavailable while server email credentials (RESEND_API_KEY) are being configured. Please use the email button or WhatsApp channel.',
                 code: 'EMAIL_SERVICE_UNCONFIGURED',
               },
               503
@@ -459,8 +582,10 @@ export default {
           if (!sendRes.ok) {
             return jsonResponse(
               {
-                error: 'Could not deliver message right now. Please use the email button below.',
-                code: 'EMAIL_SERVICE_UNCONFIGURED',
+                ok: false,
+                error:
+                  'Could not deliver your message through the email provider right now. Please try again or use the email button below.',
+                code: 'EMAIL_DELIVERY_FAILED',
               },
               502
             );
@@ -469,6 +594,7 @@ export default {
           return jsonResponse(
             {
               ok: true,
+              id: sendRes.emailId,
               emailDelivered: true,
               emailChannel: 'resend',
             },
@@ -477,13 +603,18 @@ export default {
         }
 
         if (url.pathname === '/api/partnership') {
-          const organization = typeof body.organization === 'string' ? body.organization.trim() : '';
+          const organization =
+            typeof body.organization === 'string' ? stripHeaderNewlines(body.organization) : '';
           const organizationType =
-            typeof body.organizationType === 'string' ? body.organizationType.trim() : 'Partner';
-          const name = typeof body.name === 'string' ? body.name.trim() : '';
-          const email = typeof body.email === 'string' ? body.email.trim() : '';
+            typeof body.organizationType === 'string'
+              ? stripHeaderNewlines(body.organizationType)
+              : 'Partner';
+          const name = typeof body.name === 'string' ? stripHeaderNewlines(body.name) : '';
+          const email = typeof body.email === 'string' ? stripHeaderNewlines(body.email) : '';
           const subject =
-            typeof body.subject === 'string' ? body.subject.trim() : 'Partnership Inquiry';
+            typeof body.subject === 'string'
+              ? stripHeaderNewlines(body.subject)
+              : 'Partnership Inquiry';
           const message = typeof body.message === 'string' ? body.message.trim() : '';
 
           if (!organization || organization.length > 160) {
@@ -505,8 +636,9 @@ export default {
           if (!env.RESEND_API_KEY?.trim()) {
             return jsonResponse(
               {
+                ok: false,
                 error:
-                  'Direct web form email delivery is not configured on Cloudflare yet. Please send your partnership inquiry using the email button below.',
+                  'Online partnership delivery requires RESEND_API_KEY on Cloudflare. Please send your partnership inquiry using the email button below.',
                 code: 'EMAIL_SERVICE_UNCONFIGURED',
               },
               503
@@ -526,9 +658,10 @@ export default {
           if (!sendRes.ok) {
             return jsonResponse(
               {
+                ok: false,
                 error:
                   'Could not deliver partnership inquiry right now. Please use the email button below.',
-                code: 'EMAIL_SERVICE_UNCONFIGURED',
+                code: 'EMAIL_DELIVERY_FAILED',
               },
               502
             );
@@ -537,6 +670,7 @@ export default {
           return jsonResponse(
             {
               ok: true,
+              id: sendRes.emailId,
               emailDelivered: true,
               emailChannel: 'resend',
             },

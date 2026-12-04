@@ -208,10 +208,13 @@ async function sendGrseiNotificationEmail(record: SubmissionRecord): Promise<{
       const fromAddress =
         process.env.SMTP_FROM?.trim() ||
         `GRSEI Website <${process.env.SMTP_USER?.trim()}>`;
+      const toRecipient = status.recipients[0];
+      const ccRecipients = status.recipients.slice(1);
 
       await transporter.sendMail({
         from: fromAddress,
-        to: status.recipients.join(', '),
+        to: toRecipient,
+        ...(ccRecipients.length > 0 ? { cc: ccRecipients.join(', ') } : {}),
         replyTo: replyToAddress,
         subject,
         text,
@@ -229,7 +232,11 @@ async function sendGrseiNotificationEmail(record: SubmissionRecord): Promise<{
     try {
       const apiKey = process.env.RESEND_API_KEY?.trim() || '';
       const fromAddress =
-        process.env.SMTP_FROM?.trim() || 'GRSEI Website <onboarding@resend.dev>';
+        process.env.RESEND_FROM?.trim() ||
+        process.env.SMTP_FROM?.trim() ||
+        'GRSEI Website <contact@grseirefugeesports.org>';
+      const toRecipient = status.recipients[0];
+      const ccRecipients = status.recipients.slice(1);
 
       const response = await fetch('https://api.resend.com/emails', {
         method: 'POST',
@@ -239,7 +246,8 @@ async function sendGrseiNotificationEmail(record: SubmissionRecord): Promise<{
         },
         body: JSON.stringify({
           from: fromAddress,
-          to: status.recipients,
+          to: [toRecipient],
+          ...(ccRecipients.length > 0 ? { cc: ccRecipients } : {}),
           reply_to: stripHeaderNewlines(record.email),
           subject,
           text,

@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, Phone, MapPin, Send, CheckCircle2, ExternalLink } from 'lucide-react';
+import { Mail, Phone, MapPin, Send, CheckCircle2, ExternalLink, Loader2 } from 'lucide-react';
 import { ORGANIZATION_INFO } from '../data/defaults';
 import { SeoHead } from '../components/SeoHead';
 import { useCms } from '../context/CmsContext';
@@ -33,15 +33,15 @@ export function ContactPage() {
     setFallbackMailtoHref(null);
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!name.trim()) {
-      setErrorMsg('Please enter your name.');
+    if (name.trim().length < 2) {
+      setErrorMsg('Please enter your full name.');
       return;
     }
     if (!emailRegex.test(email.trim())) {
       setErrorMsg('Please enter a valid email address.');
       return;
     }
-    if (!subject.trim()) {
+    if (subject.trim().length < 2) {
       setErrorMsg('Please enter a subject.');
       return;
     }
@@ -85,17 +85,22 @@ export function ContactPage() {
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || data?.ok === false) {
+      if (!res.ok || data?.ok !== true || data?.emailDelivered !== true) {
         if (
           res.status === 404 ||
           res.status === 405 ||
           res.status === 502 ||
           res.status === 503 ||
-          data.code === 'EMAIL_SERVICE_UNCONFIGURED'
+          data.code === 'EMAIL_SERVICE_UNCONFIGURED' ||
+          data.code === 'EMAIL_DELIVERY_FAILED' ||
+          data?.emailDelivered === false
         ) {
           setFallbackMailtoHref(mailtoHref);
         }
-        setErrorMsg(data.error || 'Could not send message right now. Please try email or WhatsApp.');
+        setErrorMsg(
+          data.error ||
+            'Could not deliver your message through the email service right now. Please try again or use the email button below.'
+        );
       } else {
         submissionSeqRef.current += 1;
         trackContactConversion(cms.googleAds, {
@@ -104,7 +109,7 @@ export function ContactPage() {
           dedupeKey: 'contact-form-submitted',
         });
         setSubmissionResult({
-          emailDelivered: Boolean(data.emailDelivered),
+          emailDelivered: true,
           mailtoHref,
         });
         setSubmitted(true);
@@ -273,7 +278,7 @@ export function ContactPage() {
                   </div>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+                <form onSubmit={handleSubmit} className="space-y-5" noValidate aria-busy={submitting}>
                   {/* Honeypot anti-spam trap */}
                   <div className="hidden" aria-hidden="true">
                     <label htmlFor="contact-website">Leave blank</label>
@@ -370,7 +375,11 @@ export function ContactPage() {
                       disabled={submitting}
                       className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 rounded-lg transition-colors"
                     >
-                      <Send className="w-4 h-4" aria-hidden="true" />
+                      {submitting ? (
+                        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Send className="w-4 h-4" aria-hidden="true" />
+                      )}
                       <span>{submitting ? 'Sending...' : 'Send Message'}</span>
                     </button>
                     <p className="text-xs text-slate-500">
