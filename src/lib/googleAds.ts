@@ -1,3 +1,4 @@
+
 import type { GoogleAdsConfig } from '../types';
 
 declare global {
@@ -9,7 +10,9 @@ declare global {
   }
 }
 
-export const GOOGLE_TAG_ID = 'GTM-W7MP2G9M';
+// GTM container is loaded separately in index.html.
+export const GOOGLE_TAG_ID = 'GTM-585GNXGW';
+
 export const DEFAULT_GOOGLE_ADS_ID = 'AW-18595148019';
 export const DEFAULT_PAGE_VIEW_CONVERSION_LABEL = 'ZmKkCLyn0sIdEPPh7aJF';
 export const DEFAULT_CONTACT_CONVERSION_LABEL = 'bIEPCLegt8QdEPPh7aJF';
@@ -21,71 +24,102 @@ export type GoogleConversionAction =
   | 'talent_join'
   | 'engagement';
 
-export function isValidGoogleAdsId(id: string | undefined | null): boolean {
+export function isValidGoogleAdsId(
+  id: string | undefined | null
+): boolean {
   if (!id) return false;
   return /^AW-[A-Z0-9-]{4,32}$/i.test(id.trim());
 }
 
-export function isValidGaMeasurementId(id: string | undefined | null): boolean {
+export function isValidGaMeasurementId(
+  id: string | undefined | null
+): boolean {
   if (!id) return false;
   return /^G-[A-Z0-9]{4,32}$/i.test(id.trim());
 }
 
 function sanitizeLabel(label: string | undefined | null): string {
   if (!label) return '';
+
   const trimmed = label.trim();
-  return /^[A-Za-z0-9_-]{2,80}$/.test(trimmed) ? trimmed : '';
+
+  return /^[A-Za-z0-9_-]{2,80}$/.test(trimmed)
+    ? trimmed
+    : '';
 }
 
 function getFiredConversionSet(): Set<string> | null {
   if (typeof window === 'undefined') return null;
+
   if (!window.__grseiFiredConversions) {
     window.__grseiFiredConversions = new Set<string>();
   }
+
   return window.__grseiFiredConversions;
 }
 
 function getEnv(key: string): string {
   try {
-    const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+    const env = (
+      import.meta as unknown as {
+        env?: Record<string, string | undefined>;
+      }
+    ).env;
+
     return (env?.[key] || '').trim();
   } catch {
     return '';
   }
 }
 
-export function resolveGoogleAdsConfig(cmsConfig?: GoogleAdsConfig): GoogleAdsConfig {
+export function resolveGoogleAdsConfig(
+  cmsConfig?: GoogleAdsConfig
+): GoogleAdsConfig {
   const envAds = getEnv('VITE_GOOGLE_ADS_ID');
   const envGa = getEnv('VITE_GA_MEASUREMENT_ID');
 
   return {
-    googleAdsId: (cmsConfig?.googleAdsId || envAds || DEFAULT_GOOGLE_ADS_ID).trim(),
-    gaMeasurementId: (cmsConfig?.gaMeasurementId || envGa).trim(),
+    googleAdsId: (
+      cmsConfig?.googleAdsId ||
+      envAds ||
+      DEFAULT_GOOGLE_ADS_ID
+    ).trim(),
+
+    gaMeasurementId: (
+      cmsConfig?.gaMeasurementId ||
+      envGa
+    ).trim(),
+
     pageViewLabel: (
       cmsConfig?.pageViewLabel ||
       getEnv('VITE_GADS_PAGEVIEW_LABEL') ||
       DEFAULT_PAGE_VIEW_CONVERSION_LABEL
     ).trim(),
+
     donationLabel: (
       cmsConfig?.donationLabel ||
       getEnv('VITE_GADS_DONATION_LABEL') ||
       ''
     ).trim(),
+
     contactLabel: (
       cmsConfig?.contactLabel ||
       getEnv('VITE_GADS_CONTACT_LABEL') ||
       DEFAULT_CONTACT_CONVERSION_LABEL
     ).trim(),
+
     partnerLabel: (
       cmsConfig?.partnerLabel ||
       getEnv('VITE_GADS_PARTNER_LABEL') ||
       ''
     ).trim(),
+
     newsletterLabel: (
       cmsConfig?.newsletterLabel ||
       getEnv('VITE_GADS_NEWSLETTER_LABEL') ||
       ''
     ).trim(),
+
     talentLabel: (
       cmsConfig?.talentLabel ||
       getEnv('VITE_GADS_TALENT_LABEL') ||
@@ -95,17 +129,25 @@ export function resolveGoogleAdsConfig(cmsConfig?: GoogleAdsConfig): GoogleAdsCo
 }
 
 /**
- * Updates Google Consent Mode v2 state when a visitor changes privacy preferences.
+ * Updates Google Consent Mode v2 state
+ * when a visitor changes privacy preferences.
  */
 export function updateGoogleConsent(granted: boolean) {
   if (typeof window === 'undefined') return;
+
   try {
-    window.localStorage.setItem('grsei_consent_state', granted ? 'granted' : 'denied');
+    window.localStorage.setItem(
+      'grsei_consent_state',
+      granted ? 'granted' : 'denied'
+    );
   } catch {
-    // Ignore storage restrictions
+    // Ignore storage restrictions.
   }
+
   if (!window.gtag) return;
+
   const state = granted ? 'granted' : 'denied';
+
   window.gtag('consent', 'update', {
     ad_storage: state,
     ad_user_data: state,
@@ -115,77 +157,61 @@ export function updateGoogleConsent(granted: boolean) {
 }
 
 /**
- * Ensures gtag.js (GTM-W7MP2G9M) is present at most once and GTM-W7MP2G9M + AW-18595148019 are configured once.
+ * Uses the dataLayer created by the GTM snippet in index.html.
+ *
+ * IMPORTANT:
+ * - Does not load another GTM container.
+ * - Does not load gtag.js using a GTM container ID.
+ * - Does not initialize a second Google Ads base tag.
+ * - GTM handles the Google Ads base tag.
  */
-export function ensureGoogleTagsInitialized(rawConfig?: GoogleAdsConfig): {
+export function ensureGoogleTagsInitialized(
+  rawConfig?: GoogleAdsConfig
+): {
   adsId: string;
   gaId: string;
 } {
   const cfg = resolveGoogleAdsConfig(rawConfig);
-  const adsId = isValidGoogleAdsId(cfg.googleAdsId) ? cfg.googleAdsId.toUpperCase() : '';
+
+  const adsId = isValidGoogleAdsId(cfg.googleAdsId)
+    ? cfg.googleAdsId.toUpperCase()
+    : '';
+
   const gaId = isValidGaMeasurementId(cfg.gaMeasurementId)
     ? cfg.gaMeasurementId!.toUpperCase()
     : '';
 
-  if (typeof window === 'undefined' || (!adsId && !gaId)) {
+  if (typeof window === 'undefined') {
     return { adsId, gaId };
   }
-
-  const primaryId = GOOGLE_TAG_ID || adsId || gaId;
 
   if (!window.dataLayer) {
     window.dataLayer = [];
   }
+
+  // Use the dataLayer already created by index.html / GTM.
   if (!window.gtag) {
     window.gtag = function gtag(...args: unknown[]) {
       window.dataLayer!.push(args);
     };
+
     window.gtag('js', new Date());
   }
 
-  if (
-    !document.querySelector(
-      'script[data-grsei-gtag="true"], script[src*="googletagmanager.com/gtag/js"]'
-    )
-  ) {
-    const script = document.createElement('script');
-    script.async = true;
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(primaryId)}`;
-    script.setAttribute('data-grsei-gtag', 'true');
-    document.head.appendChild(script);
-  }
-
-  if (!window.__grseiConfiguredTagIds) {
-    window.__grseiConfiguredTagIds = new Set<string>();
-    for (const entry of window.dataLayer) {
-      if (
-        entry &&
-        typeof entry === 'object' &&
-        (entry as IArguments)[0] === 'config' &&
-        typeof (entry as IArguments)[1] === 'string'
-      ) {
-        window.__grseiConfiguredTagIds.add(String((entry as IArguments)[1]).toUpperCase());
-      } else if (
-        Array.isArray(entry) &&
-        entry[0] === 'config' &&
-        typeof entry[1] === 'string'
-      ) {
-        window.__grseiConfiguredTagIds.add(entry[1].toUpperCase());
-      }
+  // Configure GA4 only when a valid GA4 Measurement ID exists.
+  // Google Ads base tag is managed by GTM.
+  if (gaId) {
+    if (!window.__grseiConfiguredTagIds) {
+      window.__grseiConfiguredTagIds = new Set<string>();
     }
-  }
 
-  if (GOOGLE_TAG_ID && !window.__grseiConfiguredTagIds.has(GOOGLE_TAG_ID)) {
-    window.gtag('config', GOOGLE_TAG_ID, { send_page_view: false });
-    window.__grseiConfiguredTagIds.add(GOOGLE_TAG_ID);
-  }
-  if (adsId && !window.__grseiConfiguredTagIds.has(adsId)) {
-    window.gtag('config', adsId, { send_page_view: false });
-    window.__grseiConfiguredTagIds.add(adsId);
-  }
-  if (gaId && !window.__grseiConfiguredTagIds.has(gaId)) {
-    window.gtag('config', gaId, { send_page_view: false });
-    window.__grseiConfiguredTagIds.add(gaId);
+    if (!window.__grseiConfiguredTagIds.has(gaId)) {
+      window.gtag('config', gaId, {
+        send_page_view: false,
+      });
+
+      window.__grseiConfiguredTagIds.add(gaId);
+    }
   }
 
   return { adsId, gaId };
@@ -193,56 +219,93 @@ export function ensureGoogleTagsInitialized(rawConfig?: GoogleAdsConfig): {
 
 function normalizeRouteKey(pagePath: string): string {
   const withoutHash = pagePath.split('#')[0] || '/';
+
   const [pathnameRaw, queryRaw] = withoutHash.split('?');
-  const normalizedPathname = pathnameRaw.replace(/\/+$/, '') || '/';
-  return queryRaw ? `${normalizedPathname}?${queryRaw}` : normalizedPathname;
+
+  const normalizedPathname =
+    pathnameRaw.replace(/\/+$/, '') || '/';
+
+  return queryRaw
+    ? `${normalizedPathname}?${queryRaw}`
+    : normalizedPathname;
 }
 
 function isExcludedInternalRoute(routeKey: string): boolean {
   const pathname = routeKey.split('?')[0] || '/';
-  return pathname.startsWith('/admin') || pathname.startsWith('/deployment');
+
+  return (
+    pathname.startsWith('/admin') ||
+    pathname.startsWith('/deployment')
+  );
 }
 
+/**
+ * Tracks public page views.
+ */
 export function trackGooglePageView(
   rawConfig: GoogleAdsConfig | undefined,
   pagePath: string,
   pageTitle: string
 ) {
   const routeKey = normalizeRouteKey(pagePath);
+
   if (isExcludedInternalRoute(routeKey)) return;
 
-  const { adsId, gaId } = ensureGoogleTagsInitialized(rawConfig);
-  if ((!adsId && !gaId) || typeof window === 'undefined' || !window.gtag) return;
+  const { adsId, gaId } =
+    ensureGoogleTagsInitialized(rawConfig);
+
+  if (
+    (!adsId && !gaId) ||
+    typeof window === 'undefined' ||
+    !window.gtag
+  ) {
+    return;
+  }
 
   window.gtag('event', 'page_view', {
     page_path: routeKey,
     page_title: pageTitle,
     page_location: window.location.href,
+    ...(gaId ? { send_to: gaId } : {}),
   });
 }
 
 /**
- * Fires the Google Ads Page View conversion event (AW-18595148019/ZmKkCLyn0sIdEPPh7aJF)
- * for genuine public page visits and SPA route changes, deduplicated per unique route
- * so React StrictMode double-mounts and re-renders never fire duplicate conversions.
+ * Fires Google Ads Page View conversion
+ * for public page visits and SPA route changes.
+ * Deduplicates repeated events per route.
  */
 export function trackGoogleAdsPageViewConversion(
   rawConfig: GoogleAdsConfig | undefined,
   pagePath: string
 ) {
   const routeKey = normalizeRouteKey(pagePath);
+
   if (isExcludedInternalRoute(routeKey)) return;
 
   const cfg = resolveGoogleAdsConfig(rawConfig);
+
   const { adsId } = ensureGoogleTagsInitialized(cfg);
-  if (!adsId || typeof window === 'undefined' || !window.gtag) return;
+
+  if (
+    !adsId ||
+    typeof window === 'undefined' ||
+    !window.gtag
+  ) {
+    return;
+  }
 
   const label = sanitizeLabel(cfg.pageViewLabel);
+
   if (!label) return;
 
-  const dedupeKey = `pageview:${adsId}/${label}:${routeKey}`;
+  const dedupeKey =
+    `pageview:${adsId}/${label}:${routeKey}`;
+
   const fired = getFiredConversionSet();
+
   if (fired?.has(dedupeKey)) return;
+
   fired?.add(dedupeKey);
 
   window.gtag('event', 'conversion', {
@@ -251,107 +314,185 @@ export function trackGoogleAdsPageViewConversion(
 }
 
 /**
- * Fires the Google Ads Contact conversion event (AW-18595148019/bIEPCLegt8QdEPPh7aJF)
- * strictly after a confirmed contact form submission, deduplicated against repeat submits.
+ * Fires Contact conversion only after a confirmed
+ * successful contact form submission.
  */
 export function trackContactConversion(
   rawConfig: GoogleAdsConfig | undefined,
-  options?: { value?: number; currency?: string; dedupeKey?: string }
+  options?: {
+    value?: number;
+    currency?: string;
+    dedupeKey?: string;
+  }
 ) {
   trackGoogleAdsConversion(rawConfig, 'contact', {
     value: options?.value ?? 1.0,
     currency: options?.currency || 'USD',
-    dedupeKey: options?.dedupeKey || 'contact-form-submitted',
+    dedupeKey:
+      options?.dedupeKey || 'contact-form-submitted',
   });
 }
 
 /**
- * Records outbound GlobalGiving click / form-redirect intent ONLY (non-conversion).
- * Never fires a Google Ads conversion event on button click.
+ * Records outbound GlobalGiving donation intent only.
+ * This is NOT a confirmed donation conversion.
  */
 export function trackDonationCheckoutInitiated(
   rawConfig: GoogleAdsConfig | undefined,
-  options?: { value?: number; source?: string }
+  options?: {
+    value?: number;
+    source?: string;
+  }
 ) {
   const cfg = resolveGoogleAdsConfig(rawConfig);
-  const { adsId, gaId } = ensureGoogleTagsInitialized(cfg);
-  if ((!adsId && !gaId) || typeof window === 'undefined' || !window.gtag) return;
+
+  const { adsId, gaId } =
+    ensureGoogleTagsInitialized(cfg);
+
+  if (
+    (!adsId && !gaId) ||
+    typeof window === 'undefined' ||
+    !window.gtag
+  ) {
+    return;
+  }
 
   window.gtag('event', 'begin_checkout', {
     event_category: 'GRSEI Donation Intent',
-    event_label: options?.source || 'globalgiving_outbound',
+    event_label:
+      options?.source || 'globalgiving_outbound',
+
     ...(adsId ? { send_to: adsId } : {}),
+
     ...(typeof options?.value === 'number'
-      ? { value: options.value, currency: 'USD' }
+      ? {
+          value: options.value,
+          currency: 'USD',
+        }
       : {}),
   });
 }
 
 /**
- * Preparation hook for future confirmed donations (e.g. GlobalGiving webhook/callback).
- * Fires a Google Ads conversion ONLY when a genuine verified confirmation ID, positive amount,
- * AND an explicitly configured Donation conversion label are present.
+ * Tracks a verified donation only when:
+ * - Confirmation ID is present.
+ * - Amount is positive.
+ * - A Donation conversion label is configured.
  */
 export function trackVerifiedDonationConversion(
   rawConfig: GoogleAdsConfig | undefined,
-  verification: { confirmationId: string; amount: number; currency?: string }
+  verification: {
+    confirmationId: string;
+    amount: number;
+    currency?: string;
+  }
 ) {
-  const confirmationId = verification.confirmationId.trim();
-  if (!confirmationId || !Number.isFinite(verification.amount) || verification.amount <= 0) {
+  const confirmationId =
+    verification.confirmationId.trim();
+
+  if (
+    !confirmationId ||
+    !Number.isFinite(verification.amount) ||
+    verification.amount <= 0
+  ) {
     return;
   }
 
   const cfg = resolveGoogleAdsConfig(rawConfig);
-  const label = sanitizeLabel(cfg.donationLabel);
-  const { adsId } = ensureGoogleTagsInitialized(cfg);
-  if (!adsId || !label || typeof window === 'undefined' || !window.gtag) return;
 
-  const dedupeKey = `donation:${adsId}/${label}:${confirmationId}`;
+  const label = sanitizeLabel(cfg.donationLabel);
+
+  const { adsId } =
+    ensureGoogleTagsInitialized(cfg);
+
+  if (
+    !adsId ||
+    !label ||
+    typeof window === 'undefined' ||
+    !window.gtag
+  ) {
+    return;
+  }
+
+  const dedupeKey =
+    `donation:${adsId}/${label}:${confirmationId}`;
+
   const fired = getFiredConversionSet();
+
   if (fired?.has(dedupeKey)) return;
+
   fired?.add(dedupeKey);
 
   window.gtag('event', 'conversion', {
     send_to: `${adsId}/${label}`,
     value: verification.amount,
-    currency: (verification.currency || 'USD').toUpperCase(),
+    currency: (
+      verification.currency || 'USD'
+    ).toUpperCase(),
     transaction_id: confirmationId,
   });
 }
 
 /**
- * Newsletter signup tracking helper.
- * Fires a standard sign_up event after confirmed server signup, and only fires a Google Ads
- * conversion if a dedicated newsletterLabel has been explicitly configured.
+ * Newsletter signup tracking.
  */
 export function trackNewsletterSignup(
   rawConfig: GoogleAdsConfig | undefined,
-  options?: { dedupeKey?: string }
+  options?: {
+    dedupeKey?: string;
+  }
 ) {
   trackGoogleAdsConversion(rawConfig, 'newsletter', {
-    dedupeKey: options?.dedupeKey || 'newsletter-signup',
+    dedupeKey:
+      options?.dedupeKey || 'newsletter-signup',
   });
 }
 
+/**
+ * Shared Google Ads conversion tracking.
+ */
 export function trackGoogleAdsConversion(
   rawConfig: GoogleAdsConfig | undefined,
   action: GoogleConversionAction,
-  options?: { value?: number; currency?: string; labelOverride?: string; dedupeKey?: string }
+  options?: {
+    value?: number;
+    currency?: string;
+    labelOverride?: string;
+    dedupeKey?: string;
+  }
 ) {
   const cfg = resolveGoogleAdsConfig(rawConfig);
-  const { adsId, gaId } = ensureGoogleTagsInitialized(cfg);
-  if ((!adsId && !gaId) || typeof window === 'undefined' || !window.gtag) return;
+
+  const { adsId, gaId } =
+    ensureGoogleTagsInitialized(cfg);
+
+  if (
+    (!adsId && !gaId) ||
+    typeof window === 'undefined' ||
+    !window.gtag
+  ) {
+    return;
+  }
 
   const fired = getFiredConversionSet();
+
   if (options?.dedupeKey) {
-    const key = `action:${action}:${options.dedupeKey}`;
+    const key =
+      `action:${action}:${options.dedupeKey}`;
+
     if (fired?.has(key)) return;
+
     fired?.add(key);
   }
 
-  const currency = (options?.currency || 'USD').toUpperCase();
+  const currency = (
+    options?.currency || 'USD'
+  ).toUpperCase();
 
-  const eventMap: Record<GoogleConversionAction, string> = {
+  const eventMap: Record<
+    GoogleConversionAction,
+    string
+  > = {
     contact: 'generate_lead',
     partnership: 'generate_lead',
     newsletter: 'sign_up',
@@ -359,18 +500,28 @@ export function trackGoogleAdsConversion(
     engagement: 'user_engagement',
   };
 
-  window.gtag('event', eventMap[action], {
-    event_category: 'GRSEI Ad Grant',
-    event_label: action,
-    ...(adsId ? { send_to: adsId } : {}),
-    ...(typeof options?.value === 'number'
-      ? { value: options.value, currency }
-      : {}),
-  });
+  // Standard event. Explicitly route to GA4 when configured.
+  if (gaId) {
+    window.gtag('event', eventMap[action], {
+      event_category: 'GRSEI Ad Grant',
+      event_label: action,
+      send_to: gaId,
+
+      ...(typeof options?.value === 'number'
+        ? {
+            value: options.value,
+            currency,
+          }
+        : {}),
+    });
+  }
 
   if (!adsId) return;
 
-  const labelMap: Record<GoogleConversionAction, string | undefined> = {
+  const labelMap: Record<
+    GoogleConversionAction,
+    string | undefined
+  > = {
     contact: cfg.contactLabel,
     partnership: cfg.partnerLabel,
     newsletter: cfg.newsletterLabel,
@@ -378,12 +529,19 @@ export function trackGoogleAdsConversion(
     engagement: undefined,
   };
 
-  const label = sanitizeLabel(options?.labelOverride || labelMap[action]);
+  const label = sanitizeLabel(
+    options?.labelOverride || labelMap[action]
+  );
+
   if (label) {
     window.gtag('event', 'conversion', {
       send_to: `${adsId}/${label}`,
+
       ...(typeof options?.value === 'number'
-        ? { value: options.value, currency }
+        ? {
+            value: options.value,
+            currency,
+          }
         : {}),
     });
   }
