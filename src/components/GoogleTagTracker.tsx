@@ -15,6 +15,10 @@ export function GoogleTagTracker() {
   cmsGoogleAdsRef.current = cms.googleAds;
 
   useEffect(() => {
+    ensureGoogleTagsInitialized(cms.googleAds);
+  }, [cms.googleAds]);
+
+  useEffect(() => {
     const pagePath = `${location.pathname}${location.search}`;
     const isAdminOrInternal =
       location.pathname.startsWith('/admin') ||

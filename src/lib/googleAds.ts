@@ -156,6 +156,22 @@ export function ensureGoogleTagsInitialized(rawConfig?: GoogleAdsConfig): {
 
   if (!window.__grseiConfiguredTagIds) {
     window.__grseiConfiguredTagIds = new Set<string>();
+    for (const entry of window.dataLayer) {
+      if (
+        entry &&
+        typeof entry === 'object' &&
+        (entry as IArguments)[0] === 'config' &&
+        typeof (entry as IArguments)[1] === 'string'
+      ) {
+        window.__grseiConfiguredTagIds.add(String((entry as IArguments)[1]).toUpperCase());
+      } else if (
+        Array.isArray(entry) &&
+        entry[0] === 'config' &&
+        typeof entry[1] === 'string'
+      ) {
+        window.__grseiConfiguredTagIds.add(entry[1].toUpperCase());
+      }
+    }
   }
 
   if (adsId && !window.__grseiConfiguredTagIds.has(adsId)) {

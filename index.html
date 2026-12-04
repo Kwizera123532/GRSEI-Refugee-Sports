@@ -3,6 +3,32 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      var gpc = Boolean(window.navigator && window.navigator.globalPrivacyControl);
+      var storedConsent = null;
+      try {
+        storedConsent = window.localStorage.getItem('grsei_consent_state');
+      } catch (e) {}
+      var adConsentGranted = storedConsent === 'denied' ? false : (storedConsent === 'granted' ? true : !gpc);
+      gtag('consent', 'default', {
+        ad_storage: adConsentGranted ? 'granted' : 'denied',
+        ad_user_data: adConsentGranted ? 'granted' : 'denied',
+        ad_personalization: adConsentGranted ? 'granted' : 'denied',
+        analytics_storage: storedConsent === 'denied' ? 'denied' : 'granted',
+        wait_for_update: 500
+      });
+    </script>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18595148019"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+
+      gtag('config', 'AW-18595148019');
+    </script>
     <title>GRSEI – Giharo Refugee Sports &amp; Entertainment Initiative</title>
     <meta
       name="description"
@@ -67,28 +93,6 @@
         "identifier": "730/43/P/CAB/2025",
         "description": "GRSEI empowers refugee and vulnerable children, young people, women and families through sports, education, talent development, creative arts, digital skills, peacebuilding and community engagement."
       }
-    </script>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18595148019"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      var gpc = Boolean(window.navigator && window.navigator.globalPrivacyControl);
-      var storedConsent = null;
-      try {
-        storedConsent = window.localStorage.getItem('grsei_consent_state');
-      } catch (e) {}
-      var adConsentGranted = storedConsent === 'denied' ? false : (storedConsent === 'granted' ? true : !gpc);
-      gtag('consent', 'default', {
-        ad_storage: adConsentGranted ? 'granted' : 'denied',
-        ad_user_data: adConsentGranted ? 'granted' : 'denied',
-        ad_personalization: adConsentGranted ? 'granted' : 'denied',
-        analytics_storage: storedConsent === 'denied' ? 'denied' : 'granted',
-        wait_for_update: 500
-      });
-      gtag('js', new Date());
-      gtag('config', 'AW-18595148019');
-      window.__grseiConfiguredTagIds = window.__grseiConfiguredTagIds || new Set(['AW-18595148019']);
     </script>
   </head>
   <body class="bg-white text-slate-900 antialiased selection:bg-[#0A3161] selection:text-white">
