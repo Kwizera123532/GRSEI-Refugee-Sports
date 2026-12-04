@@ -3,7 +3,6 @@ import { useLocation } from 'react-router-dom';
 import { useCms } from '../context/CmsContext';
 import {
   ensureGoogleTagsInitialized,
-  trackGoogleAdsPageViewConversion,
   trackGooglePageView,
 } from '../lib/googleAds';
 
@@ -24,15 +23,11 @@ export function GoogleTagTracker() {
       location.pathname.startsWith('/admin') ||
       location.pathname.startsWith('/deployment');
 
-    // Initial mount: index.html already sent the base gtag config page_view,
-    // so only ensure initialization and fire the deduplicated Page View conversion
-    // once for the initial public route.
+    // Initial mount: ensure tag/consent queue initialization without duplicating initial page_view
+    // or creating artificial conversion events on ordinary page loads.
     if (lastTrackedUrlRef.current === null) {
       lastTrackedUrlRef.current = pagePath;
       ensureGoogleTagsInitialized(cmsGoogleAdsRef.current);
-      if (!isAdminOrInternal) {
-        trackGoogleAdsPageViewConversion(cmsGoogleAdsRef.current, pagePath);
-      }
       return;
     }
 
@@ -48,7 +43,6 @@ export function GoogleTagTracker() {
 
     const timer = window.setTimeout(() => {
       trackGooglePageView(cmsGoogleAdsRef.current, pagePath, document.title);
-      trackGoogleAdsPageViewConversion(cmsGoogleAdsRef.current, pagePath);
     }, 50);
 
     return () => {

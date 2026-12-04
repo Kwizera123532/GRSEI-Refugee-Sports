@@ -1,166 +1,69 @@
-
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
-    <!-- Google Consent Mode: Default Consent -->
     <script>
       window.dataLayer = window.dataLayer || [];
-
-      function gtag() {
-        window.dataLayer.push(arguments);
-      }
-
-      var gpc = Boolean(
-        window.navigator &&
-        window.navigator.globalPrivacyControl
-      );
-
+      function gtag(){dataLayer.push(arguments);}
+      var gpc = Boolean(window.navigator && window.navigator.globalPrivacyControl);
       var storedConsent = null;
-
       try {
-        storedConsent = window.localStorage.getItem(
-          'grsei_consent_state'
-        );
+        storedConsent = window.localStorage.getItem('grsei_consent_state');
       } catch (e) {}
-
-      var adConsentGranted =
-        storedConsent === 'denied'
-          ? false
-          : (storedConsent === 'granted' ? true : !gpc);
-
+      var adConsentGranted = storedConsent === 'denied' ? false : (storedConsent === 'granted' ? true : !gpc);
       gtag('consent', 'default', {
         ad_storage: adConsentGranted ? 'granted' : 'denied',
         ad_user_data: adConsentGranted ? 'granted' : 'denied',
         ad_personalization: adConsentGranted ? 'granted' : 'denied',
-        analytics_storage:
-          storedConsent === 'denied' ? 'denied' : 'granted',
+        analytics_storage: storedConsent === 'denied' ? 'denied' : 'granted',
         wait_for_update: 500
       });
     </script>
-
     <!-- Google Tag Manager -->
     <script>
-      (function(w,d,s,l,i) {
-        w[l] = w[l] || [];
-        w[l].push({
-          'gtm.start': new Date().getTime(),
-          event: 'gtm.js'
-        });
-
-        var f = d.getElementsByTagName(s)[0];
-        var j = d.createElement(s);
-        var dl = l !== 'dataLayer' ? '&l=' + l : '';
-
-        j.async = true;
-        j.src =
-          'https://www.googletagmanager.com/gtm.js?id=' +
-          i + dl;
-
-        f.parentNode.insertBefore(j,f);
-      })(
-        window,
-        document,
-        'script',
-        'dataLayer',
-        'GTM-W7MP2G9M'
-      );
+      (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+      new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+      j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+      'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+      })(window,document,'script','dataLayer','GTM-585GNXGW');
     </script>
     <!-- End Google Tag Manager -->
-
-    <title>
-      GRSEI – Giharo Refugee Sports &amp; Entertainment Initiative
-    </title>
-
+    <title>GRSEI – Giharo Refugee Sports &amp; Entertainment Initiative</title>
     <meta
       name="description"
       content="GRSEI empowers refugee and vulnerable children, youth, women, and families in Burundi through sports, creative arts, digital skills, education, and peacebuilding."
     />
-
-    <meta
-      name="keywords"
-      content="GRSEI, Giharo Refugee Sports, Burundi NGO, refugee youth sports, sport for development, peacebuilding, Kwizera Sebastien"
-    />
-
-    <meta
-      name="author"
-      content="GRSEI – Giharo Refugee Sports & Entertainment Initiative"
-    />
-
-    <link
-      rel="canonical"
-      href="https://www.grseirefugeesports.org/"
-    />
-
-    <link
-      rel="icon"
-      type="image/png"
-      href="/assets/aistudio/GRSEI-Refugee_-png_86f9841d.png"
-    />
-
-    <link
-      rel="apple-touch-icon"
-      href="/assets/aistudio/GRSEI-Refugee_-png_86f9841d.png"
-    />
-
+    <meta name="keywords" content="GRSEI, Giharo Refugee Sports, Burundi NGO, refugee youth sports, sport for development, peacebuilding, Kwizera Sebastien" />
+    <meta name="author" content="GRSEI – Giharo Refugee Sports & Entertainment Initiative" />
+    <link rel="canonical" href="https://www.grseirefugeesports.org/" />
+    <link rel="icon" type="image/png" href="/assets/aistudio/GRSEI-Refugee_-png_86f9841d.png" />
+    <link rel="apple-touch-icon" href="/assets/aistudio/GRSEI-Refugee_-png_86f9841d.png" />
     <meta name="theme-color" content="#0A3161" />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="GRSEI" />
-
-    <meta
-      property="og:url"
-      content="https://www.grseirefugeesports.org/"
-    />
-
-    <meta
-      property="og:title"
-      content="GRSEI – Empowering Young Lives. Building Peace."
-    />
-
+    <meta property="og:url" content="https://www.grseirefugeesports.org/" />
+    <meta property="og:title" content="GRSEI – Empowering Young Lives. Building Peace." />
     <meta
       property="og:description"
       content="Grassroots nonprofit in Giharo, Burundi empowering refugee and vulnerable youth, women, and families through sports, education, arts, and digital skills."
     />
-
-    <meta
-      property="og:image"
-      content="https://www.grseirefugeesports.org/assets/aistudio/GRSEI-Refugee_-png_86f9841d.png"
-    />
+    <meta property="og:image" content="https://www.grseirefugeesports.org/assets/aistudio/GRSEI-Refugee_-png_86f9841d.png" />
 
     <!-- Twitter Card -->
-    <meta
-      name="twitter:card"
-      content="summary_large_image"
-    />
-
-    <meta
-      name="twitter:title"
-      content="GRSEI – Empowering Young Lives. Building Peace."
-    />
-
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="GRSEI – Empowering Young Lives. Building Peace." />
     <meta
       name="twitter:description"
       content="Grassroots nonprofit in Giharo, Burundi empowering refugee and vulnerable youth through sports, education, creative arts, and peacebuilding."
     />
+    <meta name="twitter:image" content="https://www.grseirefugeesports.org/assets/aistudio/GRSEI-Refugee_-png_86f9841d.png" />
 
-    <meta
-      name="twitter:image"
-      content="https://www.grseirefugeesports.org/assets/aistudio/GRSEI-Refugee_-png_86f9841d.png"
-    />
-
-    <!-- Google Fonts -->
+    <!-- Google Fonts: Fraunces (Display), Plus Jakarta Sans (Body), JetBrains Mono (Tabular/Admin) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
-
-    <link
-      rel="preconnect"
-      href="https://fonts.gstatic.com"
-      crossorigin
-    />
-
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
@@ -168,51 +71,42 @@
 
     <!-- Schema.org Structured Data -->
     <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "NGO",
-      "name": "GRSEI – Giharo Refugee Sports & Entertainment Initiative",
-      "alternateName": "GRSEI",
-      "url": "https://www.grseirefugeesports.org",
-      "logo": "https://www.grseirefugeesports.org/assets/aistudio/GRSEI-Refugee_-png_86f9841d.png",
-      "email": "contact@grseirefugeesports.org",
-      "telephone": "+25761825838",
-      "founder": {
-        "@type": "Person",
-        "name": "Kwizera Sebastien",
-        "email": "sebastien@grseirefugeesports.org"
-      },
-      "address": {
-        "@type": "PostalAddress",
-        "addressLocality": "Giharo",
-        "addressCountry": "BI"
-      },
-      "identifier": "730/43/P/CAB/2025",
-      "description": "GRSEI empowers refugee and vulnerable children, young people, women and families through sports, education, talent development, creative arts, digital skills, peacebuilding and community engagement."
-    }
+      {
+        "@context": "https://schema.org",
+        "@type": "NGO",
+        "name": "GRSEI – Giharo Refugee Sports & Entertainment Initiative",
+        "alternateName": "GRSEI",
+        "url": "https://www.grseirefugeesports.org",
+        "logo": "https://www.grseirefugeesports.org/assets/aistudio/GRSEI-Refugee_-png_86f9841d.png",
+        "email": "contact@grseirefugeesports.org",
+        "telephone": "+25761825838",
+        "founder": {
+          "@type": "Person",
+          "name": "Kwizera Sebastien",
+          "email": "sebastien@grseirefugeesports.org"
+        },
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Giharo",
+          "addressCountry": "BI"
+        },
+        "identifier": "730/43/P/CAB/2025",
+        "description": "GRSEI empowers refugee and vulnerable children, young people, women and families through sports, education, talent development, creative arts, digital skills, peacebuilding and community engagement."
+      }
     </script>
   </head>
-
   <body class="bg-white text-slate-900 antialiased selection:bg-[#0A3161] selection:text-white">
-
     <!-- Google Tag Manager (noscript) -->
     <noscript>
       <iframe
-        src="https://www.googletagmanager.com/ns.html?id=GTM-W7MP2G9M"
+        src="https://www.googletagmanager.com/ns.html?id=GTM-585GNXGW"
         height="0"
         width="0"
         style="display:none;visibility:hidden"
       ></iframe>
     </noscript>
     <!-- End Google Tag Manager (noscript) -->
-
-    <!-- GRSEI React Application -->
     <div id="root"></div>
-
-    <script
-      type="module"
-      src="/src/main.tsx"
-    ></script>
-
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
