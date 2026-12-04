@@ -11,7 +11,7 @@ declare global {
 }
 
 // GTM container is loaded separately in index.html.
-export const GOOGLE_TAG_ID = 'GTM-585GNXGW';
+export const GOOGLE_TAG_ID = 'GTM-W7MP2G9M';
 
 export const DEFAULT_GOOGLE_ADS_ID = 'AW-18595148019';
 export const DEFAULT_PAGE_VIEW_CONVERSION_LABEL = 'ZmKkCLyn0sIdEPPh7aJF';
