@@ -28,6 +28,7 @@ import { MediaModal } from '../components/MediaModal';
 import { SeoHead } from '../components/SeoHead';
 import { GlobalGivingDonationForm } from '../components/GlobalGivingDonationForm';
 import { GlobalGivingBadgesShowcase } from '../components/GlobalGivingBadgesShowcase';
+import { PartnerLogoCarousel } from '../components/PartnerLogoCarousel';
 
 export function HomePage() {
   const { cms, media, mediaLoading } = useCms();
@@ -540,79 +541,12 @@ export function HomePage() {
       </section>
 
       {/* 6. Partners & Collaboration Readiness */}
-      <section className="py-16 sm:py-20 bg-white border-t border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-            <div className="lg:col-span-5 space-y-4">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#D97706]">
-                {hp.partnersEyebrow || 'Collaboration & Alignment'}
-              </p>
-              <h2 className="font-serif text-3xl font-semibold text-[#0A3161]">
-                {hp.partnersHeading || 'Building Global Alliances for Refugee Youth'}
-              </h2>
-              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                {hp.partnersDescription ||
-                  'GRSEI welcomes transparent, accountable partnerships with international NGOs, foundations, UN agencies, sports coalitions, and educational institutions. The networks listed alongside represent prospective collaboration and sector alignment areas—we never claim formal endorsement without signed agreements.'}
-              </p>
-              <Link
-                to="/partner"
-                className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-[#0A3161] border border-[#0A3161] hover:bg-[#0A3161] hover:text-white rounded-lg transition-colors"
-              >
-                <span>Submit Partnership Inquiry</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </Link>
-            </div>
-
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {cms.partners.map((partner) => {
-                const safeLogo =
-                  partner.logoUrl &&
-                  (isSafeHttpUrl(partner.logoUrl) || partner.logoUrl.startsWith('/'))
-                    ? partner.logoUrl
-                    : null;
-                const statusLabel =
-                  partner.relationshipStatus === 'confirmed'
-                    ? 'Confirmed Partner'
-                    : partner.relationshipStatus === 'umbrella-history' ||
-                      partner.id === 'ref-aeoep'
-                    ? 'Former Umbrella Entity'
-                    : 'Prospective Alignment';
-
-                return (
-                  <div
-                    key={partner.id}
-                    className="p-5 border border-slate-200 rounded-xl bg-[#F6F9FC] flex flex-col justify-between space-y-3"
-                  >
-                    <div className="flex items-start gap-3.5">
-                      {safeLogo && (
-                        <div className="w-12 h-12 rounded-lg bg-white border border-slate-200 p-1 flex items-center justify-center shrink-0 overflow-hidden">
-                          <img
-                            src={safeLogo}
-                            alt={`${partner.name} official logo`}
-                            className="w-full h-full object-contain"
-                            loading="lazy"
-                          />
-                        </div>
-                      )}
-                      <div className="space-y-1 min-w-0">
-                        <p className="text-xs text-[#0072CE] font-medium">
-                          {statusLabel} · {partner.sector}
-                        </p>
-                        <h3 className="font-serif text-lg font-semibold text-[#0A3161]">
-                          {partner.name}
-                        </h3>
-                      </div>
-                    </div>
-                    <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line">
-                      {partner.relationshipNote}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </section>
+      <PartnerLogoCarousel
+        partners={cms.partners}
+        eyebrow={hp.partnersEyebrow}
+        heading={hp.partnersHeading}
+        description={hp.partnersDescription}
+      />
 
       {/* 6B. Talent Unbound Official Creator Platform */}
       <section className="py-16 sm:py-20 bg-white border-t border-slate-200">

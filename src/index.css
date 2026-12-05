@@ -39,6 +39,28 @@
   }
 }
 
+@keyframes grsei-marquee-ltr {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0%, 0, 0);
+  }
+}
+
+.grsei-partner-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: grsei-marquee-ltr var(--grsei-marquee-duration, 36s) linear infinite;
+}
+
+.grsei-partner-carousel:hover .grsei-partner-track,
+.grsei-partner-carousel:focus-within .grsei-partner-track,
+.grsei-partner-track[data-paused="true"] {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -46,4 +68,20 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+
+  .grsei-partner-carousel {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .grsei-partner-track {
+    animation: none !important;
+    transform: none !important;
+    width: auto;
+  }
+
+  .grsei-partner-clone {
+    display: none !important;
+  }
 }
+
