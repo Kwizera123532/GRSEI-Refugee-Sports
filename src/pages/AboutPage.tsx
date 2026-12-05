@@ -5,6 +5,7 @@ import { useCms } from '../context/CmsContext';
 import { GENERATED_IMAGES, ORGANIZATION_INFO } from '../data/defaults';
 import { ResilientImage } from '../components/ResilientImage';
 import { SeoHead } from '../components/SeoHead';
+import { GlobalGivingBadgesShowcase } from '../components/GlobalGivingBadgesShowcase';
 
 const CORE_VALUES = [
   {
@@ -158,11 +159,11 @@ export function AboutPage() {
       </section>
 
       {/* Founder & Registration Record */}
-      <section className="py-16 sm:py-24 bg-white">
+      <section id="founder" className="py-16 sm:py-24 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             {/* Founder Spotlight */}
-            <div className="lg:col-span-7 bg-[#F6F9FC] border border-slate-200 rounded-2xl p-8 sm:p-10 space-y-5">
+            <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-8 sm:p-10 space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center gap-5">
                 {about?.founderPhotoUrl && (
                   <div className="w-20 h-20 rounded-xl overflow-hidden border border-slate-200 bg-white shrink-0">
@@ -208,6 +209,7 @@ export function AboutPage() {
                   <span>{site?.whatsappDisplay || ORGANIZATION_INFO.whatsappDisplay}</span>
                 </a>
               </div>
+              <GlobalGivingBadgesShowcase variant="founder" />
             </div>
 
             {/* Official Organizational Information */}

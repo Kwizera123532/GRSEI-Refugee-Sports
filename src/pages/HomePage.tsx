@@ -27,6 +27,7 @@ import { ResilientImage } from '../components/ResilientImage';
 import { MediaModal } from '../components/MediaModal';
 import { SeoHead } from '../components/SeoHead';
 import { GlobalGivingDonationForm } from '../components/GlobalGivingDonationForm';
+import { GlobalGivingBadgesShowcase } from '../components/GlobalGivingBadgesShowcase';
 
 export function HomePage() {
   const { cms, media, mediaLoading } = useCms();
@@ -221,6 +222,9 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* 2B. GlobalGiving 2026 Recognition Badges & Founder Attribution */}
+      <GlobalGivingBadgesShowcase variant="home" />
 
       {/* 3. Featured Programmes */}
       <section className="py-16 sm:py-24 bg-white">

@@ -21,6 +21,7 @@ export const ORGANIZATION_INFO = {
   globalGivingCartEndpoint: 'https://www.globalgiving.org/dy/cart/view/gg.html',
   globalGivingWidgetScriptUrl: 'https://www.globalgiving.org/javascript/widget/widget.js',
   globalGivingButtonImageUrl: 'https://www.globalgiving.org/img/buttons/donate_now.png',
+  globalGivingBadgesImageUrl: '/assets/aistudio/Screenshot_2026-12-05_210736_b684a5bd.jpg',
   globalGivingProjectId: '80457',
   globalGivingProjectName: 'Hope Through Sports Empower Refugee Children',
   campaignTitle: 'SUPPORT REFUGEE CHILDREN THROUGH SPORTS',
