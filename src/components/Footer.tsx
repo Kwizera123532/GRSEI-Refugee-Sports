@@ -103,7 +103,7 @@ export function Footer() {
   };
 
   return (
-    <footer className="bg-[#0A3161] text-slate-200 border-t border-[#114686]">
+    <footer className="bg-[#030712] text-slate-300 border-t border-white/10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-12">
           {/* Organization Identity */}
@@ -223,7 +223,7 @@ export function Footer() {
         </div>
 
         {/* GRSEI Newsletter Subscription Bar */}
-        <div className="mt-12 p-6 sm:p-8 rounded-2xl bg-[#062044]/85 border border-[#1B5AA6]/70">
+        <div className="mt-12 p-6 sm:p-8 rounded-2xl bg-[#09162B] border border-white/12 shadow-[0_18px_40px_-14px_rgba(2,6,16,0.85)]">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             <div className="lg:col-span-5 space-y-1.5">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
@@ -274,7 +274,7 @@ export function Footer() {
                       value={subName}
                       onChange={(e) => setSubName(e.target.value)}
                       placeholder="Your name (optional)"
-                      className="sm:col-span-4 px-3.5 py-2.5 text-sm bg-white text-slate-900 placeholder:text-slate-500 rounded-lg border border-transparent focus:border-[#0072CE]"
+                      className="sm:col-span-4 px-3.5 py-2.5 text-sm bg-[#0F213E] text-slate-100 placeholder:text-slate-400 rounded-lg border border-white/15 focus:border-[#38BDF8]"
                     />
                     <input
                       type="email"
@@ -283,7 +283,7 @@ export function Footer() {
                       value={subEmail}
                       onChange={(e) => setSubEmail(e.target.value)}
                       placeholder="Enter your email address *"
-                      className="sm:col-span-5 px-3.5 py-2.5 text-sm bg-white text-slate-900 placeholder:text-slate-500 rounded-lg border border-transparent focus:border-[#0072CE]"
+                      className="sm:col-span-5 px-3.5 py-2.5 text-sm bg-[#0F213E] text-slate-100 placeholder:text-slate-400 rounded-lg border border-white/15 focus:border-[#38BDF8]"
                     />
                     <button
                       type="submit"

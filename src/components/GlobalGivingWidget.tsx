@@ -93,15 +93,17 @@ export function GlobalGivingWidget() {
   return (
     <div className="space-y-4">
       {widgetStatus !== 'blocked' && (
-        <div className="flex flex-col items-center justify-center rounded-xl bg-[#F6F9FC] border border-slate-200 p-4">
-          <iframe
-            title="Official GlobalGiving Project Widget – Project ID 80457"
-            srcDoc={WIDGET_SRC_DOC}
-            sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
-            className="w-[215px] h-[340px] border-0 bg-transparent mx-auto"
-          />
+        <div className="flex flex-col items-center justify-center rounded-xl bg-[#071122] border border-white/12 p-4">
+          <div className="rounded-lg bg-white/95 p-2">
+            <iframe
+              title="Official GlobalGiving Project Widget – Project ID 80457"
+              srcDoc={WIDGET_SRC_DOC}
+              sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
+              className="w-[215px] h-[340px] border-0 bg-transparent mx-auto"
+            />
+          </div>
           {widgetStatus === 'loading' && (
-            <p className="text-[11px] text-slate-500 mt-1">
+            <p className="text-[11px] text-slate-400 mt-2">
               Loading official GlobalGiving widget (#{ORGANIZATION_INFO.globalGivingProjectId})...
             </p>
           )}
@@ -109,17 +111,17 @@ export function GlobalGivingWidget() {
       )}
 
       {widgetStatus === 'blocked' && (
-        <div className="p-4 rounded-xl border border-[#0072CE]/30 bg-[#F6F9FC] space-y-3">
+        <div className="p-4 rounded-xl border border-[#38BDF8]/30 bg-[#0B172C] space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-sans text-sm font-semibold text-[#0A3161] flex items-center gap-2">
-              <Globe className="w-4 h-4 text-[#15803D]" aria-hidden="true" />
+            <span className="font-sans text-sm font-semibold text-white flex items-center gap-2">
+              <Globe className="w-4 h-4 text-emerald-400" aria-hidden="true" />
               <span>GlobalGiving Project #{ORGANIZATION_INFO.globalGivingProjectId}</span>
             </span>
-            <span className="text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">
+            <span className="text-[11px] font-medium text-[#F59E0B] bg-amber-950/60 border border-amber-500/35 px-2 py-0.5 rounded">
               Fallback Link Active
             </span>
           </div>
-          <p className="text-xs text-slate-600 leading-relaxed">
+          <p className="text-xs text-slate-300 leading-relaxed">
             The external GlobalGiving widget preview was blocked by your browser or network shield, but the donation form and direct GlobalGiving links remain fully active.
           </p>
           <a

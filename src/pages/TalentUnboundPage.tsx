@@ -64,28 +64,28 @@ function getLevelMeta(level: TalentLevel) {
     case 'Level 3: Gold':
       return {
         label: 'Level 3 · Gold Champion',
-        colorClass: 'text-[#B45309] bg-[#FEF3C7] border-[#F59E0B]/40',
+        colorClass: 'text-amber-300 bg-amber-950/60 border-amber-500/40',
         nextTarget: 6,
         nextLabel: 'Maximum Tier Reached',
       };
     case 'Level 2: Silver':
       return {
         label: 'Level 2 · Silver Ambassador',
-        colorClass: 'text-slate-700 bg-slate-100 border-slate-300',
+        colorClass: 'text-slate-200 bg-slate-800/80 border-slate-500/40',
         nextTarget: 6,
         nextLabel: 'Level 3 · Gold (6 friends)',
       };
     case 'Level 1: Bronze':
       return {
         label: 'Level 1 · Bronze Creator',
-        colorClass: 'text-[#9A3412] bg-[#FFEDD5] border-[#FB923C]/40',
+        colorClass: 'text-orange-300 bg-orange-950/60 border-orange-500/40',
         nextTarget: 3,
         nextLabel: 'Level 2 · Silver (3 friends)',
       };
     default:
       return {
         label: 'Starter Creator',
-        colorClass: 'text-[#0A3161] bg-[#F6F9FC] border-slate-300',
+        colorClass: 'text-sky-300 bg-[#071122] border-white/15',
         nextTarget: 1,
         nextLabel: 'Level 1 · Bronze (1 friend)',
       };
@@ -887,24 +887,24 @@ export function TalentUnboundPage() {
       />
 
       {/* Hero Section */}
-      <section className="bg-gradient-to-br from-[#062044] via-[#0A3161] to-[#005CA8] text-white py-16 sm:py-24">
+      <section className="bg-gradient-to-br from-[#040914] via-[#07152B] to-[#0B2245] text-white py-16 sm:py-24 border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-8 space-y-5">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
                 Official GRSEI Creator Platform · Giharo, Burundi
               </p>
-              <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-tight">
+              <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-tight text-white">
                 Talent Unbound
               </h1>
-              <p className="text-base sm:text-lg text-slate-200 leading-relaxed max-w-2xl">
+              <p className="text-base sm:text-lg text-slate-300 leading-relaxed max-w-2xl">
                 An official international stage for refugee and community creators in sport, music, dance, visual arts, and digital innovation. Register your profile, verify two social channels, post photos and videos, and grow through creator levels.
               </p>
               <div className="pt-2 flex flex-wrap items-center gap-4">
                 <button
                   type="button"
                   onClick={() => scrollToPortal('register')}
-                  className="inline-flex items-center gap-2 px-7 py-3.5 text-base font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-7 py-3.5 text-base font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-lg shadow-[#15803D]/25"
                 >
                   <UserPlus className="w-4 h-4" aria-hidden="true" />
                   <span>Join Now Talent Unbound</span>
@@ -912,18 +912,18 @@ export function TalentUnboundPage() {
                 <button
                   type="button"
                   onClick={() => scrollToPortal('login')}
-                  className="inline-flex items-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white border border-white/30 hover:bg-white/10 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white border border-white/25 bg-white/5 hover:bg-white/10 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <span>Creator Login</span>
                 </button>
               </div>
             </div>
 
-            <div className="lg:col-span-4 bg-white/10 border border-white/20 rounded-2xl p-6 space-y-4">
+            <div className="lg:col-span-4 grsei-card-3d rounded-2xl p-6 space-y-4">
               <h2 className="font-serif text-lg font-semibold text-white">
                 Official Onboarding &amp; Tiers
               </h2>
-              <div className="space-y-3 text-xs sm:text-sm text-slate-200">
+              <div className="space-y-3 text-xs sm:text-sm text-slate-300">
                 <div className="flex items-start gap-2.5">
                   <Clock className="w-4 h-4 text-[#F59E0B] mt-0.5 shrink-0" aria-hidden="true" />
                   <p>
@@ -949,32 +949,32 @@ export function TalentUnboundPage() {
       </section>
 
       {/* Creator Registration, Login, Verification & Studio */}
-      <section id="creator-portal" className="py-16 sm:py-20 bg-[#F6F9FC] border-b border-slate-200">
+      <section id="creator-portal" className="py-16 sm:py-20 bg-[#050B14] border-b border-white/10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           {/* Password Recovery Return Flow */}
           {isRecoveryMode && session ? (
-            <div className="max-w-lg mx-auto bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-5 shadow-sm">
+            <div className="max-w-lg mx-auto grsei-card-3d rounded-2xl p-6 sm:p-8 space-y-5">
               <div className="space-y-1">
-                <h2 className="font-serif text-2xl font-semibold text-[#0A3161]">
+                <h2 className="font-serif text-2xl font-semibold text-white">
                   Set Your New Password
                 </h2>
-                <p className="text-sm text-slate-600">
+                <p className="text-sm text-slate-300">
                   Enter a new password (at least 8 characters) for your Talent Unbound account.
                 </p>
               </div>
               {authError && (
-                <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+                <div className="p-3 rounded-lg bg-red-950/60 border border-red-500/40 text-xs text-red-200">
                   {authError}
                 </div>
               )}
               {authMessage && (
-                <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
+                <div className="p-3 rounded-lg bg-emerald-950/60 border border-emerald-500/40 text-xs text-emerald-200">
                   {authMessage}
                 </div>
               )}
               <form onSubmit={handleSaveNewPassword} className="space-y-4">
                 <div className="space-y-1.5">
-                  <label className="block text-sm font-medium text-slate-800">
+                  <label className="block text-sm font-medium text-slate-200">
                     New Password *
                   </label>
                   <input
@@ -984,28 +984,28 @@ export function TalentUnboundPage() {
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="Minimum 8 characters"
-                    className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0072CE]"
+                    className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={authLoading}
-                  className="w-full py-3 px-4 text-sm font-semibold text-white bg-[#0A3161] hover:bg-[#114686] rounded-lg"
+                  className="w-full py-3 px-4 text-sm font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] rounded-lg transition-colors"
                 >
                   {authLoading ? 'Updating Password...' : 'Save New Password'}
                 </button>
               </form>
             </div>
           ) : !authReady ? (
-            <div className="py-12 text-center text-sm text-slate-600">
+            <div className="py-12 text-center text-sm text-slate-300">
               Loading Talent Unbound creator portal...
             </div>
           ) : !session ? (
             /* Logged-out Auth Card (Register / Login / Forgot Password + Gmail & Facebook) */
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6 shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
-                  <div className="inline-flex p-1 bg-slate-100 rounded-lg">
+              <div className="lg:col-span-7 grsei-card-3d rounded-2xl p-6 sm:p-8 space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
+                  <div className="inline-flex p-1 bg-[#071122] border border-white/10 rounded-lg">
                     <button
                       type="button"
                       onClick={() => {
@@ -1015,8 +1015,8 @@ export function TalentUnboundPage() {
                       }}
                       className={`px-4 py-2 text-xs sm:text-sm font-semibold rounded-md transition-colors whitespace-nowrap ${
                         authTab === 'register'
-                          ? 'bg-[#0A3161] text-white'
-                          : 'text-slate-600 hover:text-[#0A3161]'
+                          ? 'bg-[#0072CE] text-white'
+                          : 'text-slate-300 hover:text-white'
                       }`}
                     >
                       Join Now Talent Unbound
@@ -1030,8 +1030,8 @@ export function TalentUnboundPage() {
                       }}
                       className={`px-4 py-2 text-xs sm:text-sm font-semibold rounded-md transition-colors whitespace-nowrap ${
                         authTab === 'login'
-                          ? 'bg-[#0A3161] text-white'
-                          : 'text-slate-600 hover:text-[#0A3161]'
+                          ? 'bg-[#0072CE] text-white'
+                          : 'text-slate-300 hover:text-white'
                       }`}
                     >
                       Creator Login
@@ -1045,8 +1045,8 @@ export function TalentUnboundPage() {
                       }}
                       className={`px-4 py-2 text-xs sm:text-sm font-semibold rounded-md transition-colors whitespace-nowrap ${
                         authTab === 'reset'
-                          ? 'bg-[#0A3161] text-white'
-                          : 'text-slate-600 hover:text-[#0A3161]'
+                          ? 'bg-[#0072CE] text-white'
+                          : 'text-slate-300 hover:text-white'
                       }`}
                     >
                       Reset Password
@@ -1057,7 +1057,7 @@ export function TalentUnboundPage() {
                 {/* Social Sign-In Options (Google/Gmail & Facebook) */}
                 {authTab !== 'reset' && (
                   <div className="space-y-3">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                       Quick Sign-In With Your Account
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1065,14 +1065,14 @@ export function TalentUnboundPage() {
                         type="button"
                         disabled={authLoading}
                         onClick={() => void handleOAuthLogin('google')}
-                        className="flex flex-col items-center justify-center gap-0.5 py-2.5 px-4 border border-slate-300 rounded-lg bg-white hover:bg-slate-50 text-sm font-semibold text-slate-800 transition-colors cursor-pointer"
+                        className="flex flex-col items-center justify-center gap-0.5 py-2.5 px-4 border border-white/15 rounded-lg bg-[#0D1B33] hover:bg-[#132544] text-sm font-semibold text-white transition-colors cursor-pointer"
                       >
                         <span className="inline-flex items-center gap-2">
-                          <span className="font-serif font-bold text-[#0072CE]">G</span>
+                          <span className="font-serif font-bold text-[#38BDF8]">G</span>
                           <span>Continue with Gmail / Google</span>
                         </span>
                         {providerStatus.loaded && !providerStatus.google && (
-                          <span className="text-[11px] font-normal text-amber-700">
+                          <span className="text-[11px] font-normal text-amber-300">
                             Requires Google OAuth toggle in Supabase
                           </span>
                         )}
@@ -1095,17 +1095,17 @@ export function TalentUnboundPage() {
                       </button>
                     </div>
                     <div className="relative py-2 flex items-center">
-                      <div className="flex-grow border-t border-slate-200" />
-                      <span className="px-3 text-xs text-slate-500">
+                      <div className="flex-grow border-t border-white/10" />
+                      <span className="px-3 text-xs text-slate-400">
                         Or continue with Email &amp; Password (Active)
                       </span>
-                      <div className="flex-grow border-t border-slate-200" />
+                      <div className="flex-grow border-t border-white/10" />
                     </div>
                   </div>
                 )}
 
                 {authError && (
-                  <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-xs sm:text-sm text-red-700 space-y-2" role="alert">
+                  <div className="p-3.5 rounded-lg bg-red-950/60 border border-red-500/40 text-xs sm:text-sm text-red-200 space-y-2" role="alert">
                     <div className="flex items-start gap-2">
                       <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                       <span>{authError}</span>
@@ -1115,7 +1115,7 @@ export function TalentUnboundPage() {
                         type="button"
                         disabled={authLoading}
                         onClick={() => void handleResendConfirmation()}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0A3161] hover:bg-[#114686] rounded-md"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] rounded-md"
                       >
                         Resend Confirmation Email
                       </button>
@@ -1123,9 +1123,9 @@ export function TalentUnboundPage() {
                   </div>
                 )}
                 {authMessage && (
-                  <div className="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-800 space-y-2">
+                  <div className="p-3.5 rounded-lg bg-emerald-950/60 border border-emerald-500/40 text-xs sm:text-sm text-emerald-200 space-y-2">
                     <div className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-400" aria-hidden="true" />
                       <span>{authMessage}</span>
                     </div>
                     {needsEmailConfirm && (
@@ -1133,7 +1133,7 @@ export function TalentUnboundPage() {
                         type="button"
                         disabled={authLoading}
                         onClick={() => void handleResendConfirmation()}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#0A3161] bg-white border border-emerald-300 rounded-md hover:bg-emerald-100"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-md"
                       >
                         Resend Confirmation Email
                       </button>
@@ -1145,7 +1145,7 @@ export function TalentUnboundPage() {
                   <form onSubmit={handleEmailRegister} noValidate className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-1.5">
-                        <label htmlFor="tu-fullname" className="block text-sm font-medium text-slate-800">
+                        <label htmlFor="tu-fullname" className="block text-sm font-medium text-slate-200">
                           Full Name *
                         </label>
                         <input
@@ -1155,11 +1155,11 @@ export function TalentUnboundPage() {
                           value={fullName}
                           onChange={(e) => setFullName(e.target.value)}
                           placeholder="Your legal full name"
-                          className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0072CE]"
+                          className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                         />
                       </div>
                       <div className="space-y-1.5">
-                        <label htmlFor="tu-stagename" className="block text-sm font-medium text-slate-800">
+                        <label htmlFor="tu-stagename" className="block text-sm font-medium text-slate-200">
                           Creator / Stage Name (Optional)
                         </label>
                         <input
@@ -1168,14 +1168,14 @@ export function TalentUnboundPage() {
                           value={stageName}
                           onChange={(e) => setStageName(e.target.value)}
                           placeholder="e.g. DJ Kivu, Amina Arts"
-                          className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0072CE]"
+                          className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                         />
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-1.5">
-                        <label htmlFor="tu-email" className="block text-sm font-medium text-slate-800">
+                        <label htmlFor="tu-email" className="block text-sm font-medium text-slate-200">
                           Email Address *
                         </label>
                         <input
@@ -1185,11 +1185,11 @@ export function TalentUnboundPage() {
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="you@example.com"
-                          className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0072CE]"
+                          className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                         />
                       </div>
                       <div className="space-y-1.5">
-                        <label htmlFor="tu-password" className="block text-sm font-medium text-slate-800">
+                        <label htmlFor="tu-password" className="block text-sm font-medium text-slate-200">
                           Password *
                         </label>
                         <input
@@ -1200,21 +1200,21 @@ export function TalentUnboundPage() {
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder="At least 8 characters"
-                          className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0072CE]"
+                          className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                         />
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-1.5">
-                        <label htmlFor="tu-category" className="block text-sm font-medium text-slate-800">
+                        <label htmlFor="tu-category" className="block text-sm font-medium text-slate-200">
                           Talent Category *
                         </label>
                         <select
                           id="tu-category"
                           value={category}
                           onChange={(e) => setCategory(e.target.value)}
-                          className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:border-[#0072CE]"
+                          className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                         >
                           {TALENT_CATEGORIES.map((c) => (
                             <option key={c} value={c}>
@@ -1224,7 +1224,7 @@ export function TalentUnboundPage() {
                         </select>
                       </div>
                       <div className="space-y-1.5">
-                        <label htmlFor="tu-ref" className="block text-sm font-medium text-slate-800">
+                        <label htmlFor="tu-ref" className="block text-sm font-medium text-slate-200">
                           Friend Invite Code (Optional)
                         </label>
                         <input
@@ -1233,14 +1233,14 @@ export function TalentUnboundPage() {
                           value={referralCodeInput}
                           onChange={(e) => setReferralCodeInput(e.target.value.toUpperCase())}
                           placeholder="e.g. TU-KWI4A1B"
-                          className="w-full px-3.5 py-2.5 text-sm font-mono border border-slate-300 rounded-lg focus:border-[#0072CE]"
+                          className="w-full px-3.5 py-2.5 text-sm font-mono bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                         />
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-1.5">
-                        <label htmlFor="tu-social1" className="block text-sm font-medium text-slate-800">
+                        <label htmlFor="tu-social1" className="block text-sm font-medium text-slate-200">
                           Social Media Link 1 *
                         </label>
                         <input
@@ -1250,11 +1250,11 @@ export function TalentUnboundPage() {
                           value={socialLink1}
                           onChange={(e) => setSocialLink1(e.target.value)}
                           placeholder="https://facebook.com/yourprofile"
-                          className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0072CE]"
+                          className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                         />
                       </div>
                       <div className="space-y-1.5">
-                        <label htmlFor="tu-social2" className="block text-sm font-medium text-slate-800">
+                        <label htmlFor="tu-social2" className="block text-sm font-medium text-slate-200">
                           Social Media Link 2 *
                         </label>
                         <input
@@ -1264,13 +1264,13 @@ export function TalentUnboundPage() {
                           value={socialLink2}
                           onChange={(e) => setSocialLink2(e.target.value)}
                           placeholder="https://instagram.com/yourhandle"
-                          className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0072CE]"
+                          className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                         />
                       </div>
                     </div>
 
                     <div className="space-y-1.5">
-                      <label htmlFor="tu-bio" className="block text-sm font-medium text-slate-800">
+                      <label htmlFor="tu-bio" className="block text-sm font-medium text-slate-200">
                         Short Creator Bio (Optional)
                       </label>
                       <textarea
@@ -1279,7 +1279,7 @@ export function TalentUnboundPage() {
                         value={bio}
                         onChange={(e) => setBio(e.target.value)}
                         placeholder="Describe your sport, music, art, or creative focus..."
-                        className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:border-[#0072CE]"
+                        className="w-full px-3.5 py-2 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                       />
                     </div>
 
@@ -1296,7 +1296,7 @@ export function TalentUnboundPage() {
                 {authTab === 'login' && (
                   <form onSubmit={handleEmailLogin} noValidate className="space-y-4">
                     <div className="space-y-1.5">
-                      <label htmlFor="tu-login-email" className="block text-sm font-medium text-slate-800">
+                      <label htmlFor="tu-login-email" className="block text-sm font-medium text-slate-200">
                         Creator Email *
                       </label>
                       <input
@@ -1306,12 +1306,12 @@ export function TalentUnboundPage() {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="you@example.com"
-                        className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0072CE]"
+                        className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                       />
                     </div>
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <label htmlFor="tu-login-password" className="block text-sm font-medium text-slate-800">
+                        <label htmlFor="tu-login-password" className="block text-sm font-medium text-slate-200">
                           Password *
                         </label>
                         <button
@@ -1321,7 +1321,7 @@ export function TalentUnboundPage() {
                             setAuthError(null);
                             setAuthMessage(null);
                           }}
-                          className="text-xs font-semibold text-[#0072CE] hover:underline"
+                          className="text-xs font-semibold text-[#38BDF8] hover:underline"
                         >
                           Forgot password?
                         </button>
@@ -1333,13 +1333,13 @@ export function TalentUnboundPage() {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••"
-                        className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0072CE]"
+                        className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                       />
                     </div>
                     <button
                       type="submit"
                       disabled={authLoading}
-                      className="w-full py-3 px-5 text-sm font-semibold text-white bg-[#0A3161] hover:bg-[#114686] disabled:opacity-60 rounded-lg transition-colors"
+                      className="w-full py-3 px-5 text-sm font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] disabled:opacity-60 rounded-lg transition-colors"
                     >
                       {authLoading ? 'Signing in...' : 'Sign In to Talent Unbound'}
                     </button>
@@ -1349,16 +1349,16 @@ export function TalentUnboundPage() {
                 {authTab === 'reset' && (
                   <form onSubmit={handlePasswordResetRequest} className="space-y-4">
                     <div className="space-y-1">
-                      <h3 className="font-serif text-xl font-semibold text-[#0A3161] flex items-center gap-2">
-                        <KeyRound className="w-5 h-5 text-[#D97706]" aria-hidden="true" />
+                      <h3 className="font-serif text-xl font-semibold text-white flex items-center gap-2">
+                        <KeyRound className="w-5 h-5 text-[#F59E0B]" aria-hidden="true" />
                         <span>Reset Creator Password</span>
                       </h3>
-                      <p className="text-xs text-slate-600">
+                      <p className="text-xs text-slate-300">
                         Enter your registered email address and we will send a secure password reset link.
                       </p>
                     </div>
                     <div className="space-y-1.5">
-                      <label htmlFor="tu-reset-email" className="block text-sm font-medium text-slate-800">
+                      <label htmlFor="tu-reset-email" className="block text-sm font-medium text-slate-200">
                         Account Email *
                       </label>
                       <input
@@ -1368,13 +1368,13 @@ export function TalentUnboundPage() {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="you@example.com"
-                        className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0072CE]"
+                        className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                       />
                     </div>
                     <button
                       type="submit"
                       disabled={authLoading}
-                      className="w-full py-3 px-5 text-sm font-semibold text-white bg-[#0A3161] hover:bg-[#114686] disabled:opacity-60 rounded-lg transition-colors"
+                      className="w-full py-3 px-5 text-sm font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] disabled:opacity-60 rounded-lg transition-colors"
                     >
                       {authLoading ? 'Sending Reset Link...' : 'Send Password Reset Email'}
                     </button>
@@ -1384,65 +1384,65 @@ export function TalentUnboundPage() {
 
               {/* Right Column: Verification & Creator Tiers Explanation */}
               <div className="lg:col-span-5 space-y-6">
-                <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#0072CE]">
+                <div className="grsei-card-3d rounded-2xl p-6 space-y-4">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#38BDF8]">
                     How Official Verification Works
                   </p>
-                  <h3 className="font-serif text-xl font-semibold text-[#0A3161]">
+                  <h3 className="font-serif text-xl font-semibold text-white">
                     15 Minutes – 4 Hours Approval
                   </h3>
-                  <ol className="list-decimal list-inside space-y-2.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  <ol className="list-decimal list-inside space-y-2.5 text-xs sm:text-sm text-slate-300 leading-relaxed">
                     <li>Sign up with Gmail/Google, Facebook, or standard email and password.</li>
-                    <li>Provide <strong>two active social media links</strong> so GRSEI can verify your creative identity.</li>
-                    <li>GRSEI leadership receives an instant email notice and verifies profiles within <strong>15 minutes to 4 hours</strong>.</li>
+                    <li>Provide <strong className="text-white">two active social media links</strong> so GRSEI can verify your creative identity.</li>
+                    <li>GRSEI leadership receives an instant email notice and verifies profiles within <strong className="text-white">15 minutes to 4 hours</strong>.</li>
                     <li>Once verified, upload unlimited photos and videos directly into Talent Unbound.</li>
                   </ol>
                 </div>
 
-                <div className="bg-[#0A3161] text-white rounded-2xl p-6 space-y-4">
+                <div className="grsei-card-3d rounded-2xl p-6 space-y-4 border-[#F59E0B]/25">
                   <p className="text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
                     Invite Friends &amp; Grow
                   </p>
-                  <h3 className="font-serif text-xl font-semibold">
+                  <h3 className="font-serif text-xl font-semibold text-white">
                     Creator Tiers: Bronze, Silver &amp; Gold
                   </h3>
-                  <div className="space-y-2.5 text-xs sm:text-sm text-slate-200">
+                  <div className="space-y-2.5 text-xs sm:text-sm text-slate-300">
                     <p>
-                      <strong className="text-[#FB923C]">Level 1 · Bronze:</strong> Invite <strong>1+</strong> fellow creator
+                      <strong className="text-orange-300">Level 1 · Bronze:</strong> Invite <strong className="text-white">1+</strong> fellow creator
                     </p>
                     <p>
-                      <strong className="text-slate-100">Level 2 · Silver:</strong> Invite <strong>3+</strong> fellow creators
+                      <strong className="text-slate-100">Level 2 · Silver:</strong> Invite <strong className="text-white">3+</strong> fellow creators
                     </p>
                     <p>
-                      <strong className="text-[#F59E0B]">Level 3 · Gold:</strong> Invite <strong>6+</strong> fellow creators for official GRSEI spotlight priority
+                      <strong className="text-[#F59E0B]">Level 3 · Gold:</strong> Invite <strong className="text-white">6+</strong> fellow creators for official GRSEI spotlight priority
                     </p>
                   </div>
                 </div>
               </div>
             </div>
           ) : profileLoading ? (
-            <div className="py-12 text-center text-sm text-slate-600">
+            <div className="py-12 text-center text-sm text-slate-300">
               Loading your Talent Unbound creator profile...
             </div>
           ) : !creatorProfile ? (
             /* Signed in via OAuth/Email, needs to complete 2 Social Media Links onboarding */
-            <div className="max-w-2xl mx-auto bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6 shadow-sm">
-              <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
+            <div className="max-w-2xl mx-auto grsei-card-3d rounded-2xl p-6 sm:p-8 space-y-6">
+              <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
                 <div className="space-y-1">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#15803D]">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
                     Signed in as {session.user.email}
                   </p>
-                  <h2 className="font-serif text-2xl font-semibold text-[#0A3161]">
+                  <h2 className="font-serif text-2xl font-semibold text-white">
                     Complete Your Talent Unbound Profile
                   </h2>
-                  <p className="text-xs sm:text-sm text-slate-600">
+                  <p className="text-xs sm:text-sm text-slate-300">
                     Add your talent category and two social media links to submit for official verification (15 minutes – 4 hours).
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-600 hover:text-red-700 border border-slate-300 rounded-lg shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-200 hover:text-red-300 border border-white/15 rounded-lg shrink-0"
                 >
                   <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Sign Out</span>
@@ -1450,7 +1450,7 @@ export function TalentUnboundPage() {
               </div>
 
               {authError && (
-                <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+                <div className="p-3.5 rounded-lg bg-red-950/60 border border-red-500/40 text-xs text-red-200">
                   {authError}
                 </div>
               )}
@@ -1458,37 +1458,37 @@ export function TalentUnboundPage() {
               <form onSubmit={handleCompleteProfile} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="block text-sm font-medium text-slate-800">Full Name *</label>
+                    <label className="block text-sm font-medium text-slate-200">Full Name *</label>
                     <input
                       type="text"
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
+                      className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="block text-sm font-medium text-slate-800">
+                    <label className="block text-sm font-medium text-slate-200">
                       Stage / Creator Name
                     </label>
                     <input
                       type="text"
                       value={stageName}
                       onChange={(e) => setStageName(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
+                      className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="block text-sm font-medium text-slate-800">
+                    <label className="block text-sm font-medium text-slate-200">
                       Talent Category *
                     </label>
                     <select
                       value={category}
                       onChange={(e) => setCategory(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg bg-white"
+                      className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                     >
                       {TALENT_CATEGORIES.map((c) => (
                         <option key={c} value={c}>
@@ -1498,7 +1498,7 @@ export function TalentUnboundPage() {
                     </select>
                   </div>
                   <div className="space-y-1.5">
-                    <label className="block text-sm font-medium text-slate-800">
+                    <label className="block text-sm font-medium text-slate-200">
                       Friend Invite Code (Optional)
                     </label>
                     <input
@@ -1506,14 +1506,14 @@ export function TalentUnboundPage() {
                       value={referralCodeInput}
                       onChange={(e) => setReferralCodeInput(e.target.value.toUpperCase())}
                       placeholder="e.g. TU-KWI4A1B"
-                      className="w-full px-3.5 py-2.5 text-sm font-mono border border-slate-300 rounded-lg"
+                      className="w-full px-3.5 py-2.5 text-sm font-mono bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="block text-sm font-medium text-slate-800">
+                    <label className="block text-sm font-medium text-slate-200">
                       Social Media Link 1 *
                     </label>
                     <input
@@ -1522,11 +1522,11 @@ export function TalentUnboundPage() {
                       value={socialLink1}
                       onChange={(e) => setSocialLink1(e.target.value)}
                       placeholder="https://facebook.com/..."
-                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
+                      className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="block text-sm font-medium text-slate-800">
+                    <label className="block text-sm font-medium text-slate-200">
                       Social Media Link 2 *
                     </label>
                     <input
@@ -1535,7 +1535,7 @@ export function TalentUnboundPage() {
                       value={socialLink2}
                       onChange={(e) => setSocialLink2(e.target.value)}
                       placeholder="https://instagram.com/..."
-                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
+                      className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                     />
                   </div>
                 </div>
@@ -1555,16 +1555,16 @@ export function TalentUnboundPage() {
             /* Signed-In Creator Dashboard (Pending / Approved / Rejected + Levels + Posting) */
             <div className="space-y-8">
               {/* Creator Header Bar */}
-              <div className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="grsei-card-3d rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span
                       className={`font-semibold px-2.5 py-0.5 rounded border ${
                         creatorProfile.status === 'approved'
-                          ? 'text-[#15803D] bg-emerald-50 border-emerald-200'
+                          ? 'text-emerald-300 bg-emerald-950/60 border-emerald-500/40'
                           : creatorProfile.status === 'rejected'
-                          ? 'text-red-700 bg-red-50 border-red-200'
-                          : 'text-[#B45309] bg-amber-50 border-amber-200'
+                          ? 'text-red-300 bg-red-950/60 border-red-500/40'
+                          : 'text-amber-300 bg-amber-950/60 border-amber-500/40'
                       }`}
                     >
                       {creatorProfile.status === 'approved'
@@ -1579,10 +1579,10 @@ export function TalentUnboundPage() {
                       </span>
                     )}
                   </div>
-                  <h2 className="font-serif text-2xl font-semibold text-[#0A3161]">
+                  <h2 className="font-serif text-2xl font-semibold text-white">
                     Welcome, {creatorProfile.stageName || creatorProfile.fullName}
                   </h2>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-400">
                     {creatorProfile.category} · {creatorProfile.email} · Signed in via{' '}
                     {creatorProfile.authProvider}
                   </p>
@@ -1592,14 +1592,14 @@ export function TalentUnboundPage() {
                   <button
                     type="button"
                     onClick={() => void loadCreatorProfile(session)}
-                    className="px-3.5 py-2 text-xs font-medium border border-slate-300 rounded-lg hover:bg-slate-50"
+                    className="px-3.5 py-2 text-xs font-medium text-slate-200 border border-white/15 bg-[#071122] rounded-lg hover:bg-white/10"
                   >
                     Refresh Status
                   </button>
                   <button
                     type="button"
                     onClick={handleSignOut}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-200 border border-white/15 bg-[#071122] rounded-lg hover:bg-white/10"
                   >
                     <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Sign Out</span>
@@ -1608,7 +1608,7 @@ export function TalentUnboundPage() {
               </div>
 
               {authMessage && (
-                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-800">
+                <div className="p-4 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-sm text-emerald-200">
                   {authMessage}
                 </div>
               )}
@@ -1617,16 +1617,16 @@ export function TalentUnboundPage() {
                 {/* Left 7 Cols: Either Verification Waiting Card OR Verified Creator Studio */}
                 <div className="lg:col-span-7 space-y-6">
                   {creatorProfile.status !== 'approved' ? (
-                    <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-5">
+                    <div className="grsei-card-3d rounded-2xl p-6 sm:p-8 space-y-5">
                       <div className="flex items-start gap-3">
-                        <Clock className="w-6 h-6 text-[#D97706] shrink-0 mt-0.5" aria-hidden="true" />
+                        <Clock className="w-6 h-6 text-[#F59E0B] shrink-0 mt-0.5" aria-hidden="true" />
                         <div className="space-y-1.5">
-                          <h3 className="font-serif text-xl font-semibold text-[#0A3161]">
+                          <h3 className="font-serif text-xl font-semibold text-white">
                             {creatorProfile.status === 'rejected'
                               ? 'Profile Verification Needs Attention'
                               : 'Account Awaiting Official GRSEI Verification'}
                           </h3>
-                          <p className="text-sm text-slate-600 leading-relaxed">
+                          <p className="text-sm text-slate-300 leading-relaxed">
                             {creatorProfile.status === 'rejected'
                               ? 'Your previous submission could not be verified. Update your two active social media links below or contact contact@grseirefugeesports.org.'
                               : 'Thank you for registering! GRSEI has received an email notification and is reviewing your two social media links. Approval typically takes 15 minutes to 4 hours. Posting photos and videos unlocks immediately upon approval.'}
@@ -1634,15 +1634,15 @@ export function TalentUnboundPage() {
                         </div>
                       </div>
 
-                      <div className="p-4 rounded-xl bg-[#F6F9FC] border border-slate-200 space-y-2 text-xs">
-                        <p className="font-semibold text-[#0A3161]">Submitted Social Media Links:</p>
+                      <div className="p-4 rounded-xl bg-[#071122] border border-white/10 space-y-2 text-xs text-slate-300">
+                        <p className="font-semibold text-white">Submitted Social Media Links:</p>
                         <p>
                           1.{' '}
                           <a
                             href={creatorProfile.socialLink1}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-[#0072CE] hover:underline break-all"
+                            className="text-[#38BDF8] hover:underline break-all"
                           >
                             {creatorProfile.socialLink1}
                           </a>
@@ -1653,7 +1653,7 @@ export function TalentUnboundPage() {
                             href={creatorProfile.socialLink2}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-[#0072CE] hover:underline break-all"
+                            className="text-[#38BDF8] hover:underline break-all"
                           >
                             {creatorProfile.socialLink2}
                           </a>
@@ -1661,7 +1661,7 @@ export function TalentUnboundPage() {
                         <button
                           type="button"
                           onClick={() => setEditingLinks(!editingLinks)}
-                          className="pt-1 font-semibold text-[#0A3161] hover:underline"
+                          className="pt-1 font-semibold text-amber-300 hover:underline"
                         >
                           {editingLinks ? 'Cancel Edit' : 'Edit Social Media Links'}
                         </button>
@@ -1670,7 +1670,7 @@ export function TalentUnboundPage() {
                       {editingLinks && (
                         <form onSubmit={handleCompleteProfile} className="space-y-3 pt-2">
                           {authError && (
-                            <p className="text-xs text-red-700">{authError}</p>
+                            <p className="text-xs text-red-300">{authError}</p>
                           )}
                           <input
                             type="url"
@@ -1678,7 +1678,7 @@ export function TalentUnboundPage() {
                             value={socialLink1}
                             onChange={(e) => setSocialLink1(e.target.value)}
                             placeholder="Social Media Link 1"
-                            className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
+                            className="w-full px-3.5 py-2 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                           />
                           <input
                             type="url"
@@ -1686,12 +1686,12 @@ export function TalentUnboundPage() {
                             value={socialLink2}
                             onChange={(e) => setSocialLink2(e.target.value)}
                             placeholder="Social Media Link 2"
-                            className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
+                            className="w-full px-3.5 py-2 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                           />
                           <button
                             type="submit"
                             disabled={authLoading}
-                            className="px-4 py-2 text-xs font-semibold text-white bg-[#0A3161] rounded-lg"
+                            className="px-4 py-2 text-xs font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] rounded-lg"
                           >
                             Update Links
                           </button>
@@ -1701,24 +1701,24 @@ export function TalentUnboundPage() {
                   ) : (
                     /* Verified Creator Media Studio */
                     <>
-                      <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-5">
+                      <div className="grsei-card-3d rounded-2xl p-6 sm:p-8 space-y-5">
                         <div className="space-y-1">
-                          <p className="text-xs font-semibold uppercase tracking-wider text-[#15803D]">
+                          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
                             Verified Creator Studio
                           </p>
-                          <h3 className="font-serif text-2xl font-semibold text-[#0A3161]">
+                          <h3 className="font-serif text-2xl font-semibold text-white">
                             Post Photo or Video to Talent Unbound
                           </h3>
                         </div>
 
-                        <div className="grid grid-cols-3 gap-2 p-1 bg-slate-100 rounded-lg">
+                        <div className="grid grid-cols-3 gap-2 p-1 bg-[#071122] border border-white/10 rounded-lg">
                           <button
                             type="button"
                             onClick={() => setPostMode('photo')}
                             className={`py-2 px-2 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 ${
                               postMode === 'photo'
-                                ? 'bg-white text-[#0A3161] shadow-sm'
-                                : 'text-slate-600'
+                                ? 'bg-[#0072CE] text-white shadow-sm'
+                                : 'text-slate-300 hover:text-white'
                             }`}
                           >
                             <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1729,8 +1729,8 @@ export function TalentUnboundPage() {
                             onClick={() => setPostMode('video')}
                             className={`py-2 px-2 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 ${
                               postMode === 'video'
-                                ? 'bg-white text-[#0A3161] shadow-sm'
-                                : 'text-slate-600'
+                                ? 'bg-[#0072CE] text-white shadow-sm'
+                                : 'text-slate-300 hover:text-white'
                             }`}
                           >
                             <Video className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1741,8 +1741,8 @@ export function TalentUnboundPage() {
                             onClick={() => setPostMode('youtube')}
                             className={`py-2 px-2 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 ${
                               postMode === 'youtube'
-                                ? 'bg-white text-[#0A3161] shadow-sm'
-                                : 'text-slate-600'
+                                ? 'bg-[#0072CE] text-white shadow-sm'
+                                : 'text-slate-300 hover:text-white'
                             }`}
                           >
                             <Youtube className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1751,19 +1751,19 @@ export function TalentUnboundPage() {
                         </div>
 
                         {postError && (
-                          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+                          <div className="p-3 rounded-lg bg-red-950/60 border border-red-500/40 text-xs text-red-200">
                             {postError}
                           </div>
                         )}
                         {postStatusMsg && (
-                          <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
+                          <div className="p-3 rounded-lg bg-emerald-950/60 border border-emerald-500/40 text-xs text-emerald-200">
                             {postStatusMsg}
                           </div>
                         )}
 
                         <form onSubmit={handleCreatePost} className="space-y-4">
                           <div className="space-y-1.5">
-                            <label className="block text-sm font-medium text-slate-800">
+                            <label className="block text-sm font-medium text-slate-200">
                               Title *
                             </label>
                             <input
@@ -1772,13 +1772,13 @@ export function TalentUnboundPage() {
                               value={postTitle}
                               onChange={(e) => setPostTitle(e.target.value)}
                               placeholder="e.g. Freestyle Football Training Session"
-                              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
+                              className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                             />
                           </div>
 
                           {postMode === 'youtube' ? (
                             <div className="space-y-1.5">
-                              <label className="block text-sm font-medium text-slate-800">
+                              <label className="block text-sm font-medium text-slate-200">
                                 YouTube Video Link *
                               </label>
                               <input
@@ -1787,25 +1787,25 @@ export function TalentUnboundPage() {
                                 value={postYoutubeUrl}
                                 onChange={(e) => setPostYoutubeUrl(e.target.value)}
                                 placeholder="https://youtu.be/..."
-                                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
+                                className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                               />
                             </div>
                           ) : (
                             <div className="space-y-1.5">
-                              <label className="block text-sm font-medium text-slate-800">
+                              <label className="block text-sm font-medium text-slate-200">
                                 Select {postMode === 'photo' ? 'Photo (JPG/PNG/WEBP)' : 'Video (MP4/WEBM, max 25MB)'} *
                               </label>
                               <input
                                 type="file"
                                 accept={postMode === 'photo' ? 'image/*' : 'video/mp4,video/webm,video/quicktime'}
                                 onChange={(e) => setPostFile(e.target.files?.[0] || null)}
-                                className="w-full text-sm text-slate-700 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#0A3161] file:text-white hover:file:bg-[#114686]"
+                                className="w-full text-sm text-slate-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#0072CE] file:text-white hover:file:bg-[#005CA8]"
                               />
                             </div>
                           )}
 
                           <div className="space-y-1.5">
-                            <label className="block text-sm font-medium text-slate-800">
+                            <label className="block text-sm font-medium text-slate-200">
                               Story / Description
                             </label>
                             <textarea
@@ -1813,7 +1813,7 @@ export function TalentUnboundPage() {
                               value={postCaption}
                               onChange={(e) => setPostCaption(e.target.value)}
                               placeholder="Tell viewers about this performance or artwork..."
-                              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
+                              className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                             />
                           </div>
 
@@ -1828,12 +1828,12 @@ export function TalentUnboundPage() {
                       </div>
 
                       {/* My Published Works */}
-                      <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
-                        <h3 className="font-serif text-lg font-semibold text-[#0A3161]">
+                      <div className="grsei-card-3d rounded-2xl p-6 space-y-4">
+                        <h3 className="font-serif text-lg font-semibold text-white">
                           My Published Works ({myPosts.length})
                         </h3>
                         {myPosts.length === 0 ? (
-                          <p className="text-xs text-slate-500">
+                          <p className="text-xs text-slate-400">
                             You haven&apos;t posted yet. Upload your first photo or video above!
                           </p>
                         ) : (
@@ -1841,20 +1841,20 @@ export function TalentUnboundPage() {
                             {myPosts.map((post) => (
                               <div
                                 key={post.id}
-                                className="p-3 rounded-xl border border-slate-200 bg-[#F6F9FC] flex items-center justify-between gap-3"
+                                className="p-3 rounded-xl border border-white/10 bg-[#071122] flex items-center justify-between gap-3"
                               >
                                 <div className="min-w-0">
-                                  <p className="text-sm font-semibold text-[#0A3161] truncate">
+                                  <p className="text-sm font-semibold text-white truncate">
                                     {post.title}
                                   </p>
-                                  <p className="text-xs text-slate-500">
+                                  <p className="text-xs text-slate-400">
                                     {post.mediaType} · {new Date(post.createdAt).toLocaleDateString()}
                                   </p>
                                 </div>
                                 <button
                                   type="button"
                                   onClick={() => void handleDeleteOwnPost(post.id)}
-                                  className="p-2 text-red-600 hover:bg-red-50 border border-red-200 rounded-lg shrink-0"
+                                  className="p-2 text-red-300 hover:bg-red-950/60 border border-red-500/35 rounded-lg shrink-0"
                                   aria-label={`Delete ${post.title}`}
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -1870,24 +1870,24 @@ export function TalentUnboundPage() {
 
                 {/* Right 5 Cols: Invite Friends & Level 1/2/3 Progression */}
                 <div className="lg:col-span-5 space-y-6">
-                  <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5">
+                  <div className="grsei-card-3d rounded-2xl p-6 space-y-5">
                     <div className="space-y-1">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-[#0072CE]">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-[#38BDF8]">
                         Invite Friends &amp; Unlock Levels
                       </p>
-                      <h3 className="font-serif text-xl font-semibold text-[#0A3161]">
+                      <h3 className="font-serif text-xl font-semibold text-white">
                         Creator Ambassador Levels
                       </h3>
-                      <p className="text-xs text-slate-600 leading-relaxed">
+                      <p className="text-xs text-slate-300 leading-relaxed">
                         Share your invite link with talented friends. Every friend who registers counts toward your creator level:
                       </p>
                     </div>
 
                     {/* Invite Link Box */}
-                    <div className="p-4 rounded-xl bg-[#F6F9FC] border border-slate-200 space-y-3">
+                    <div className="p-4 rounded-xl bg-[#071122] border border-white/10 space-y-3">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="text-slate-600 font-medium">Your Invite Code:</span>
-                        <span className="font-mono font-semibold text-[#0A3161]">
+                        <span className="text-slate-300 font-medium">Your Invite Code:</span>
+                        <span className="font-mono font-semibold text-[#F59E0B]">
                           {creatorProfile.referralCode}
                         </span>
                       </div>
@@ -1896,13 +1896,13 @@ export function TalentUnboundPage() {
                         readOnly
                         value={inviteUrl}
                         aria-label="Your Talent Unbound Invite Link"
-                        className="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg text-slate-700"
+                        className="w-full px-3 py-2 text-xs font-mono bg-[#050B14] border border-white/15 rounded-lg text-slate-200"
                       />
                       <div className="grid grid-cols-2 gap-2">
                         <button
                           type="button"
                           onClick={handleCopyInvite}
-                          className="inline-flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-semibold text-white bg-[#0A3161] hover:bg-[#114686] rounded-lg"
+                          className="inline-flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] rounded-lg"
                         >
                           <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>{copiedInvite ? 'Copied!' : 'Copy Invite Link'}</span>
@@ -1924,12 +1924,12 @@ export function TalentUnboundPage() {
                     {/* Progress & Milestones */}
                     <div className="space-y-3">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-slate-700">Friends Joined</span>
-                        <span className="font-mono font-semibold text-[#0A3161] tabular-nums">
+                        <span className="font-medium text-slate-200">Friends Joined</span>
+                        <span className="font-mono font-semibold text-[#38BDF8] tabular-nums">
                           {creatorProfile.referralCount} invited
                         </span>
                       </div>
-                      <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div className="w-full h-2.5 bg-[#071122] border border-white/10 rounded-full overflow-hidden">
                         <div
                           className={`h-full bg-gradient-to-r from-[#0072CE] via-[#15803D] to-[#F59E0B] transition-all duration-300 ${
                             [
@@ -1970,17 +1970,17 @@ export function TalentUnboundPage() {
                             key={m.tier}
                             className={`p-3 rounded-xl border text-xs flex items-center justify-between gap-3 ${
                               m.active
-                                ? 'border-[#15803D]/40 bg-emerald-50/60'
-                                : 'border-slate-200 bg-white'
+                                ? 'border-emerald-500/40 bg-emerald-950/40'
+                                : 'border-white/10 bg-[#071122]'
                             }`}
                           >
                             <div>
-                              <p className="font-semibold text-[#0A3161]">{m.tier}</p>
-                              <p className="text-slate-600">{m.desc}</p>
+                              <p className="font-semibold text-white">{m.tier}</p>
+                              <p className="text-slate-300">{m.desc}</p>
                             </div>
                             <span
                               className={`font-semibold shrink-0 ${
-                                m.active ? 'text-[#15803D]' : 'text-slate-400'
+                                m.active ? 'text-emerald-400' : 'text-slate-400'
                               }`}
                             >
                               {m.active ? 'Unlocked' : `${m.req} req.`}
@@ -1991,21 +1991,21 @@ export function TalentUnboundPage() {
                     </div>
 
                     {invitedFriends.length > 0 && (
-                      <div className="pt-2 border-t border-slate-200 space-y-2">
-                        <p className="text-xs font-semibold text-[#0A3161] flex items-center gap-1.5">
-                          <Users className="w-3.5 h-3.5 text-[#0072CE]" aria-hidden="true" />
+                      <div className="pt-2 border-t border-white/10 space-y-2">
+                        <p className="text-xs font-semibold text-white flex items-center gap-1.5">
+                          <Users className="w-3.5 h-3.5 text-[#38BDF8]" aria-hidden="true" />
                           <span>Invited Creators ({invitedFriends.length})</span>
                         </p>
                         <div className="space-y-1.5 max-h-40 overflow-y-auto">
                           {invitedFriends.map((f) => (
                             <div
                               key={f.id}
-                              className="text-xs flex items-center justify-between py-1 border-b border-slate-100 last:border-b-0"
+                              className="text-xs flex items-center justify-between py-1 border-b border-white/10 last:border-b-0"
                             >
-                              <span className="font-medium text-slate-700 truncate">
+                              <span className="font-medium text-slate-200 truncate">
                                 {f.name} · {f.category}
                               </span>
-                              <span className="text-slate-500 capitalize shrink-0">{f.status}</span>
+                              <span className="text-slate-400 capitalize shrink-0">{f.status}</span>
                             </div>
                           ))}
                         </div>
@@ -2020,22 +2020,22 @@ export function TalentUnboundPage() {
       </section>
 
       {/* Public Talent Unbound Showcase */}
-      <section className="py-16 sm:py-24 bg-white">
+      <section className="py-16 sm:py-24 bg-[#060E1C]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div className="space-y-2 max-w-2xl">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#0072CE]">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#38BDF8]">
                 Verified Youth &amp; Community Showcase
               </p>
-              <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0A3161]">
+              <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-white">
                 Talent Unbound Gallery
               </h2>
-              <p className="text-sm sm:text-base text-slate-600">
+              <p className="text-sm sm:text-base text-slate-300">
                 Photos, performances, and videos shared directly by GRSEI-verified creators.
               </p>
             </div>
 
-            <div className="inline-flex p-1 bg-slate-100 rounded-lg self-start">
+            <div className="inline-flex p-1 bg-[#071122] border border-white/10 rounded-lg self-start">
               {(
                 [
                   { id: 'all', label: 'All Works' },
@@ -2049,8 +2049,8 @@ export function TalentUnboundPage() {
                   onClick={() => setFeedFilter(tab.id)}
                   className={`px-4 py-2 text-xs font-semibold rounded-md transition-colors ${
                     feedFilter === tab.id
-                      ? 'bg-[#0A3161] text-white'
-                      : 'text-slate-600 hover:text-[#0A3161]'
+                      ? 'bg-[#0072CE] text-white'
+                      : 'text-slate-300 hover:text-white'
                   }`}
                 >
                   {tab.label}
@@ -2062,15 +2062,15 @@ export function TalentUnboundPage() {
           {feedLoading ? (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {[1, 2, 3].map((n) => (
-                <div key={n} className="h-72 bg-slate-100 rounded-2xl animate-pulse" />
+                <div key={n} className="h-72 bg-[#0B172C] border border-white/10 rounded-2xl" />
               ))}
             </div>
           ) : visibleFeedPosts.length === 0 ? (
-            <div className="bg-[#F6F9FC] border border-slate-200 rounded-2xl p-10 text-center space-y-4">
-              <p className="font-serif text-xl font-semibold text-[#0A3161]">
+            <div className="grsei-card-3d rounded-2xl p-10 text-center space-y-4">
+              <p className="font-serif text-xl font-semibold text-white">
                 Be Among the First Verified Talent Unbound Creators
               </p>
-              <p className="text-sm text-slate-600 max-w-xl mx-auto">
+              <p className="text-sm text-slate-300 max-w-xl mx-auto">
                 Verified creator photos and videos appear here as soon as profiles pass the 15-minute to 4-hour verification check.
               </p>
               <button
@@ -2097,9 +2097,9 @@ export function TalentUnboundPage() {
                     key={post.id}
                     type="button"
                     onClick={() => setSelectedShowcasePost(post)}
-                    className="group text-left bg-white border border-slate-200 rounded-2xl overflow-hidden hover:border-[#0072CE]/60 transition-colors flex flex-col"
+                    className="group text-left grsei-card-3d rounded-2xl overflow-hidden flex flex-col cursor-pointer"
                   >
-                    <div className="relative aspect-[4/3] bg-[#062044] overflow-hidden">
+                    <div className="relative aspect-[4/3] bg-[#040914] overflow-hidden w-full">
                       {post.mediaType === 'video' ? (
                         <video
                           src={post.mediaUrl}
@@ -2112,25 +2112,25 @@ export function TalentUnboundPage() {
                         <ResilientImage
                           src={thumb}
                           alt={post.title}
-                          className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                           fallbackTitle={post.title}
                         />
                       )}
                       {(post.mediaType === 'video' || post.mediaType === 'youtube') && (
-                        <span className="absolute bottom-3 right-3 w-10 h-10 rounded-full bg-[#0A3161]/90 text-white flex items-center justify-center">
+                        <span className="absolute bottom-3 right-3 w-10 h-10 rounded-full bg-[#0A3161]/90 border border-white/25 text-white flex items-center justify-center">
                           <Play className="w-4 h-4 ml-0.5" aria-hidden="true" />
                         </span>
                       )}
                     </div>
                     <div className="p-5 space-y-2 flex-1">
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-slate-400">
                         {post.creatorName} · {post.creatorCategory} · {post.creatorLevel}
                       </p>
-                      <h3 className="font-serif text-lg font-semibold text-[#0A3161] line-clamp-1">
+                      <h3 className="font-serif text-lg font-semibold text-white group-hover:text-[#38BDF8] transition-colors line-clamp-1">
                         {post.title}
                       </h3>
                       {post.caption && (
-                        <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
+                        <p className="text-xs text-slate-300 line-clamp-2 leading-relaxed">
                           {post.caption}
                         </p>
                       )}
@@ -2143,10 +2143,10 @@ export function TalentUnboundPage() {
 
           {/* Featured Verified Creators Directory */}
           {featuredCreators.length > 0 && (
-            <div className="pt-8 border-t border-slate-200 space-y-5">
+            <div className="pt-8 border-t border-white/10 space-y-5">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-[#15803D]" aria-hidden="true" />
-                <h3 className="font-serif text-2xl font-semibold text-[#0A3161]">
+                <ShieldCheck className="w-5 h-5 text-emerald-400" aria-hidden="true" />
+                <h3 className="font-serif text-2xl font-semibold text-white">
                   Verified Talent Unbound Creators ({featuredCreators.length})
                 </h3>
               </div>
@@ -2154,23 +2154,23 @@ export function TalentUnboundPage() {
                 {featuredCreators.map((creator) => (
                   <div
                     key={creator.id}
-                    className="p-4 rounded-xl border border-slate-200 bg-[#F6F9FC] space-y-2"
+                    className="p-4 rounded-xl border border-white/10 bg-[#071122] space-y-2"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <p className="font-serif text-base font-semibold text-[#0A3161] truncate">
+                      <p className="font-serif text-base font-semibold text-white truncate">
                         {creator.displayName}
                       </p>
-                      <span className="text-xs font-semibold text-[#D97706] shrink-0">
+                      <span className="text-xs font-semibold text-[#F59E0B] shrink-0">
                         {creator.level}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-600">{creator.category}</p>
+                    <p className="text-xs text-slate-300">{creator.category}</p>
                     <div className="flex items-center gap-3 pt-1 text-xs">
                       <a
                         href={creator.socialLink1}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[#0072CE] hover:underline"
+                        className="inline-flex items-center gap-1 text-[#38BDF8] hover:underline"
                       >
                         <span>Social 1</span>
                         <ExternalLink className="w-3 h-3" aria-hidden="true" />
@@ -2179,7 +2179,7 @@ export function TalentUnboundPage() {
                         href={creator.socialLink2}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[#0072CE] hover:underline"
+                        className="inline-flex items-center gap-1 text-[#38BDF8] hover:underline"
                       >
                         <span>Social 2</span>
                         <ExternalLink className="w-3 h-3" aria-hidden="true" />
@@ -2196,36 +2196,36 @@ export function TalentUnboundPage() {
       {/* Showcase Media Viewer Modal */}
       {selectedShowcasePost && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#062044]/85 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#040914]/90"
           role="dialog"
           aria-modal="true"
           onClick={() => setSelectedShowcasePost(null)}
         >
           <div
-            className="w-full max-w-4xl bg-white rounded-2xl overflow-hidden shadow-2xl border border-slate-200"
+            className="w-full max-w-4xl bg-[#0B172C] rounded-2xl overflow-hidden shadow-2xl border border-white/15"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
               <div className="min-w-0 pr-4">
-                <p className="text-xs text-[#0072CE] font-medium">
+                <p className="text-xs text-[#38BDF8] font-medium">
                   {selectedShowcasePost.creatorName} · {selectedShowcasePost.creatorCategory} ·{' '}
                   {selectedShowcasePost.creatorLevel}
                 </p>
-                <h3 className="font-serif text-lg sm:text-xl font-semibold text-[#0A3161] truncate">
+                <h3 className="font-serif text-lg sm:text-xl font-semibold text-white truncate">
                   {selectedShowcasePost.title}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedShowcasePost(null)}
-                className="p-2 rounded-lg text-slate-500 hover:text-[#0A3161] hover:bg-slate-100"
+                className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10"
                 aria-label="Close viewer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="bg-[#062044] flex items-center justify-center">
+            <div className="bg-[#040914] flex items-center justify-center">
               {selectedShowcasePost.mediaType === 'youtube' ? (
                 <div className="w-full aspect-video">
                   <iframe
@@ -2258,8 +2258,8 @@ export function TalentUnboundPage() {
             </div>
 
             {selectedShowcasePost.caption && (
-              <div className="px-6 py-4 bg-white border-t border-slate-200">
-                <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+              <div className="px-6 py-4 bg-[#071122] border-t border-white/10">
+                <p className="text-sm text-slate-200 leading-relaxed whitespace-pre-line">
                   {selectedShowcasePost.caption}
                 </p>
               </div>

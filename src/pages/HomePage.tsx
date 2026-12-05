@@ -29,6 +29,7 @@ import { SeoHead } from '../components/SeoHead';
 import { GlobalGivingDonationForm } from '../components/GlobalGivingDonationForm';
 import { GlobalGivingBadgesShowcase } from '../components/GlobalGivingBadgesShowcase';
 import { PartnerLogoCarousel } from '../components/PartnerLogoCarousel';
+import { HeroFootball3D } from '../components/HeroFootball3D';
 
 export function HomePage() {
   const { cms, media, mediaLoading } = useCms();
@@ -90,8 +91,8 @@ export function HomePage() {
         description="GRSEI empowers refugee and vulnerable children, youth, women, and families in Giharo, Burundi through sports, creative arts, digital skills, education, and peacebuilding."
       />
 
-      {/* 1. Hero Section */}
-      <section className="relative bg-[#062044] text-white overflow-hidden">
+      {/* 1. Hero Section with 3D Interactive Football & Floodlit Pitch */}
+      <section className="relative bg-[#040914] text-white overflow-hidden border-b border-white/10">
         <div className="absolute inset-0">
           {heroVideo ? (
             <video
@@ -101,91 +102,101 @@ export function HomePage() {
               muted
               loop
               playsInline
-              className="w-full h-full object-cover object-center opacity-55"
+              className="w-full h-full object-cover object-center opacity-25"
             />
           ) : (
             <ResilientImage
               src={heroImg}
               alt="GRSEI community youth empowerment in Giharo, Burundi"
-              className="w-full h-full object-cover object-center opacity-55"
+              className="w-full h-full object-cover object-center opacity-25"
               fallbackTitle="GRSEI Youth Sports"
             />
           )}
           <div
-            className="absolute inset-0 bg-gradient-to-r from-[#062044]/95 via-[#0A3161]/85 to-[#005CA8]/45"
+            className="absolute inset-0 bg-gradient-to-r from-[#040914]/95 via-[#061326]/90 to-[#050D1C]/92"
+            aria-hidden="true"
+          />
+          <div
+            className="pointer-events-none absolute -top-28 -right-24 w-[520px] h-[520px] rounded-full bg-[#0072CE]/15 blur-3xl"
             aria-hidden="true"
           />
         </div>
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 lg:py-36">
-          <div className="max-w-2xl space-y-6">
-            <p className="text-xs sm:text-sm font-medium tracking-wider uppercase text-[#F59E0B]">
-              {hp.heroBadge || `Giharo, Burundi · Reg. ${site?.registrationNumber || ORGANIZATION_INFO.registrationNumber}`}
-            </p>
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div className="lg:col-span-7 space-y-6">
+              <p className="text-xs sm:text-sm font-semibold tracking-wider uppercase text-[#F59E0B]">
+                {hp.heroBadge || `Giharo, Burundi · Reg. ${site?.registrationNumber || ORGANIZATION_INFO.registrationNumber}`}
+              </p>
 
-            <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.08] text-white">
-              {hp.heroHeadline}
-            </h1>
+              <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.08] text-white">
+                {hp.heroHeadline}
+              </h1>
 
-            <p className="text-base sm:text-lg text-slate-200 leading-relaxed max-w-xl">
-              {hp.heroSubheadline}
-            </p>
+              <p className="text-base sm:text-lg text-slate-300 leading-relaxed max-w-xl">
+                {hp.heroSubheadline}
+              </p>
 
-            <div className="pt-2 space-y-4">
-              <div className="flex flex-wrap items-center gap-3.5">
-                <a
-                  href={primaryDonateUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() =>
-                    trackDonationCheckoutInitiated(cms.googleAds, { source: 'home_hero' })
-                  }
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0"
-                >
-                  <HeartHandshake className="w-4 h-4" aria-hidden="true" />
-                  <span>{hp.heroPrimaryCtaLabel || 'Donate Now'}</span>
-                  <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                </a>
-                <Link
-                  to="/partner"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-[#062044] bg-[#F59E0B] hover:bg-[#D97706] hover:text-white rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0"
-                >
-                  <span>Partner With GRSEI</span>
-                </Link>
-                <Link
-                  to="/programmes"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white border border-white/35 bg-[#0072CE]/25 hover:bg-[#0072CE]/45 rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0"
-                >
-                  <span>{hp.heroSecondaryCtaLabel || 'Explore Our Programmes'}</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </Link>
+              <div className="pt-2 space-y-4">
+                <div className="flex flex-wrap items-center gap-3.5">
+                  <a
+                    href={primaryDonateUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() =>
+                      trackDonationCheckoutInitiated(cms.googleAds, { source: 'home_hero' })
+                    }
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg shadow-[0_10px_28px_-6px_rgba(21,128,61,0.65)] transition-colors duration-150 whitespace-nowrap shrink-0"
+                  >
+                    <HeartHandshake className="w-4 h-4" aria-hidden="true" />
+                    <span>{hp.heroPrimaryCtaLabel || 'Donate Now'}</span>
+                    <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                  </a>
+                  <Link
+                    to="/partner"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-[#040914] bg-[#F59E0B] hover:bg-[#D97706] hover:text-white rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0"
+                  >
+                    <span>Partner With GRSEI</span>
+                  </Link>
+                  <Link
+                    to="/programmes"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white border border-white/25 bg-white/5 hover:bg-[#0072CE]/35 hover:border-[#38BDF8] rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0"
+                  >
+                    <span>{hp.heroSecondaryCtaLabel || 'Explore Our Programmes'}</span>
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </Link>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-slate-300">
+                  <Link
+                    to="/talent-unbound"
+                    className="inline-flex items-center gap-1.5 font-medium text-[#F59E0B] hover:text-white transition-colors"
+                  >
+                    <UserPlus className="w-4 h-4" aria-hidden="true" />
+                    <span>{hp.heroTalentCtaLabel || 'Join Now Talent Unbound'} →</span>
+                  </Link>
+                  <span className="text-white/25" aria-hidden="true">|</span>
+                  <Link
+                    to="/transparency"
+                    className="inline-flex items-center gap-1.5 font-medium text-slate-300 hover:text-white transition-colors"
+                  >
+                    <ShieldCheck className="w-4 h-4 text-[#F59E0B]" aria-hidden="true" />
+                    <span>Safeguarding &amp; Financial Transparency</span>
+                  </Link>
+                </div>
               </div>
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-slate-200">
-                <Link
-                  to="/talent-unbound"
-                  className="inline-flex items-center gap-1.5 font-medium text-[#F59E0B] hover:text-white transition-colors"
-                >
-                  <UserPlus className="w-4 h-4" aria-hidden="true" />
-                  <span>{hp.heroTalentCtaLabel || 'Join Now Talent Unbound'} →</span>
-                </Link>
-                <span className="text-white/30" aria-hidden="true">|</span>
-                <Link
-                  to="/transparency"
-                  className="inline-flex items-center gap-1.5 font-medium text-slate-200 hover:text-white transition-colors"
-                >
-                  <ShieldCheck className="w-4 h-4 text-[#F59E0B]" aria-hidden="true" />
-                  <span>Safeguarding &amp; Financial Transparency</span>
-                </Link>
-              </div>
+            </div>
+
+            <div className="lg:col-span-5">
+              <HeroFootball3D />
             </div>
           </div>
         </div>
       </section>
 
       {/* 2. Verified Organizational Facts Strip (Admin Editable) */}
-      <section className="bg-[#F6F9FC] border-b border-slate-200" aria-label="Organizational Profile Facts">
+      <section className="bg-[#081224] border-b border-white/10" aria-label="Organizational Profile Facts">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8 divide-y sm:divide-y-0 sm:divide-x divide-white/10">
             {factsStrip.map((fact, idx) => (
               <div
                 key={`${fact.label}-${idx}`}
@@ -197,21 +208,21 @@ export function HomePage() {
                     : 'pt-4 sm:pt-0 sm:px-6'
                 }
               >
-                <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
                   {fact.label}
                 </p>
                 <p
                   className={
                     idx === 0
-                      ? 'mt-1 font-mono text-lg font-medium text-[#0A3161] tabular-nums'
-                      : 'mt-1 font-serif text-xl font-semibold text-[#0A3161]'
+                      ? 'mt-1 font-mono text-lg font-medium text-[#F59E0B] tabular-nums'
+                      : 'mt-1 font-serif text-xl font-semibold text-white'
                   }
                 >
                   {fact.value}
                 </p>
-                <p className="mt-1 text-xs text-slate-600">
+                <p className="mt-1 text-xs text-slate-300">
                   {idx === factsStrip.length - 1 ? (
-                    <Link to="/impact" className="text-[#0072CE] font-medium hover:underline">
+                    <Link to="/impact" className="text-[#38BDF8] font-medium hover:underline">
                       {fact.subtitle}
                     </Link>
                   ) : (
@@ -228,20 +239,20 @@ export function HomePage() {
       <GlobalGivingBadgesShowcase variant="home" />
 
       {/* 3. Featured Programmes */}
-      <section className="py-16 sm:py-24 bg-white">
+      <section className="py-16 sm:py-24 bg-[#050B14]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-10 border-b border-slate-200">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-10 border-b border-white/10">
             <div className="max-w-2xl space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#0072CE]">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#38BDF8]">
                 {hp.programmesEyebrow || 'Our Work in Giharo'}
               </p>
-              <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0A3161] tracking-tight">
+              <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-white tracking-tight">
                 {hp.programmesHeading || 'Six Integrated Pillars of Youth & Community Empowerment'}
               </h2>
             </div>
             <Link
               to="/programmes"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-[#0A3161] hover:text-[#0072CE] transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-[#38BDF8] hover:text-white transition-colors whitespace-nowrap shrink-0"
             >
               <span>View all programmes</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -252,21 +263,21 @@ export function HomePage() {
             {cms.programmes.map((prog, index) => (
               <article
                 key={prog.id}
-                className="group flex flex-col bg-white border border-slate-200 rounded-xl overflow-hidden hover:border-[#0072CE]/50 transition-colors duration-150"
+                className="grsei-card-3d group flex flex-col rounded-xl overflow-hidden"
               >
-                <div className="aspect-[4/3] overflow-hidden bg-slate-100">
+                <div className="aspect-[4/3] overflow-hidden bg-[#081224]">
                   {prog.secondaryImage ? (
-                    <div className="grid grid-cols-2 gap-0.5 w-full h-full bg-white">
+                    <div className="grid grid-cols-2 gap-0.5 w-full h-full bg-[#050B14]">
                       <ResilientImage
                         src={prog.image}
                         alt={prog.imageCaption || prog.title}
-                        className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                         fallbackTitle={prog.title}
                       />
                       <ResilientImage
                         src={prog.secondaryImage}
                         alt={prog.secondaryImageCaption || prog.title}
-                        className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                         fallbackTitle={prog.title}
                       />
                     </div>
@@ -274,28 +285,28 @@ export function HomePage() {
                     <ResilientImage
                       src={prog.image}
                       alt={prog.imageCaption || prog.title}
-                      className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                       fallbackTitle={prog.title}
                     />
                   )}
                 </div>
                 <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
                   <div className="space-y-2.5">
-                    <p className="text-xs font-mono text-[#0072CE]">
+                    <p className="text-xs font-mono text-[#F59E0B]">
                       {String(index + 1).padStart(2, '0')} · Programme Pillar
                     </p>
-                    <h3 className="font-serif text-xl font-semibold text-[#0A3161]">
+                    <h3 className="font-serif text-xl font-semibold text-white">
                       {prog.title}
                     </h3>
-                    <p className="text-sm text-slate-600 leading-relaxed">
+                    <p className="text-sm text-slate-300 leading-relaxed">
                       {prog.shortSummary}
                     </p>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+                  <div className="pt-3 border-t border-white/10 flex items-center justify-between">
                     <Link
                       to={`/programmes#${prog.slug}`}
-                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0A3161] hover:text-[#15803D] transition-colors"
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-400 hover:text-emerald-300 transition-colors"
                     >
                       <span>Read objectives</span>
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -309,7 +320,7 @@ export function HomePage() {
       </section>
 
       {/* 4. Featured Official Video */}
-      <section className="py-16 sm:py-24 bg-gradient-to-br from-[#062044] via-[#0A3161] to-[#114686] text-white">
+      <section className="py-16 sm:py-24 bg-[#071122] border-y border-white/10 text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             <div className="lg:col-span-5 space-y-5">
@@ -319,13 +330,13 @@ export function HomePage() {
               <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-white tracking-tight">
                 {hp.featuredVideoTitle}
               </h2>
-              <p className="text-base text-slate-200 leading-relaxed">
+              <p className="text-base text-slate-300 leading-relaxed">
                 {hp.featuredVideoDescription}
               </p>
               <div className="pt-2 flex flex-wrap items-center gap-4">
                 <Link
                   to="/gallery"
-                  className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-[#0A3161] bg-white hover:bg-slate-100 rounded-lg transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] rounded-lg transition-colors whitespace-nowrap"
                 >
                   <span>Explore Media Gallery</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -335,7 +346,7 @@ export function HomePage() {
                     href={hp.featuredVideoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 text-sm font-medium text-slate-200 hover:text-white underline underline-offset-4"
+                    className="inline-flex items-center gap-2 text-sm font-medium text-slate-300 hover:text-white underline underline-offset-4"
                   >
                     {featuredEmbed ? 'Open on YouTube' : 'Open Video'}
                   </a>
@@ -344,7 +355,7 @@ export function HomePage() {
             </div>
 
             <div className="lg:col-span-7">
-              <div className="aspect-video w-full rounded-xl overflow-hidden bg-slate-950 border border-[#1B5AA6] shadow-xl">
+              <div className="aspect-video w-full rounded-xl overflow-hidden bg-black border border-white/15 shadow-[0_24px_60px_-15px_rgba(0,114,206,0.3)]">
                 {featuredEmbed ? (
                   <iframe
                     src={featuredEmbed}
@@ -373,20 +384,20 @@ export function HomePage() {
       </section>
 
       {/* 5. Latest News, Blog & Field Media */}
-      <section className="py-16 sm:py-24 bg-[#F6F9FC]">
+      <section className="py-16 sm:py-24 bg-[#050B14]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-slate-200">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-white/10">
             <div className="max-w-2xl space-y-2.5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#15803D]">
+              <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
                 {hp.newsEyebrow || 'Blog & Community Updates'}
               </p>
-              <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0A3161]">
+              <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-white">
                 {hp.newsHeading || 'Latest News & Activities'}
               </h2>
             </div>
             <Link
               to="/news"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-[#0A3161] hover:text-[#0072CE] transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-[#38BDF8] hover:text-white transition-colors whitespace-nowrap"
             >
               <span>Open News &amp; Blog</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -404,11 +415,11 @@ export function HomePage() {
               return (
                 <article
                   key={story.id}
-                  className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col justify-between"
+                  className="grsei-card-3d rounded-xl overflow-hidden flex flex-col justify-between"
                 >
                   <div>
                     {safeCover && (
-                      <div className="aspect-[16/9] overflow-hidden bg-slate-100">
+                      <div className="aspect-[16/9] overflow-hidden bg-[#081224]">
                         <ResilientImage
                           src={safeCover}
                           alt={story.title}
@@ -418,14 +429,14 @@ export function HomePage() {
                       </div>
                     )}
                     <div className="p-6 space-y-3">
-                      <p className="text-xs font-medium text-[#0072CE]">
-                        {story.category} <span aria-hidden="true" className="text-slate-400">·</span>{' '}
-                        <span className="text-slate-500">{story.date}</span>
+                      <p className="text-xs font-medium text-[#38BDF8]">
+                        {story.category} <span aria-hidden="true" className="text-slate-500">·</span>{' '}
+                        <span className="text-slate-400">{story.date}</span>
                       </p>
-                      <h3 className="font-serif text-xl font-semibold text-[#0A3161] leading-snug">
+                      <h3 className="font-serif text-xl font-semibold text-white leading-snug">
                         {story.title}
                       </h3>
-                      <p className="text-sm text-slate-600 leading-relaxed">
+                      <p className="text-sm text-slate-300 leading-relaxed">
                         {story.summary}
                       </p>
                     </div>
@@ -433,7 +444,7 @@ export function HomePage() {
                   <div className="px-6 pb-6">
                     <Link
                       to={`/news?post=${encodeURIComponent(story.id)}`}
-                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#15803D] hover:underline"
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-400 hover:underline"
                     >
                       <span>Read full article</span>
                       <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -447,12 +458,12 @@ export function HomePage() {
           {/* Dynamic Published Gallery Highlights from Supabase */}
           <div className="space-y-6">
             <div className="flex items-center justify-between">
-              <h3 className="font-serif text-2xl font-semibold text-[#0A3161]">
+              <h3 className="font-serif text-2xl font-semibold text-white">
                 Recent Published Field Media
               </h3>
               <Link
                 to="/gallery"
-                className="text-sm font-semibold text-[#0A3161] hover:text-[#0072CE] transition-colors"
+                className="text-sm font-semibold text-[#38BDF8] hover:text-white transition-colors"
               >
                 Open full gallery
               </Link>
@@ -461,7 +472,7 @@ export function HomePage() {
             {mediaLoading ? (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {[1, 2, 3].map((n) => (
-                  <div key={n} className="h-64 bg-slate-200/70 rounded-xl animate-pulse" />
+                  <div key={n} className="h-64 bg-[#0D1B33] border border-white/10 rounded-xl" />
                 ))}
               </div>
             ) : latestMedia.length > 0 ? (
@@ -478,11 +489,11 @@ export function HomePage() {
                       key={item.id}
                       type="button"
                       onClick={() => setSelectedMedia(item)}
-                      className="group text-left bg-white border border-slate-200 rounded-xl overflow-hidden hover:border-[#0072CE]/50 transition-colors"
+                      className="grsei-card-3d group text-left rounded-xl overflow-hidden"
                     >
-                      <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
+                      <div className="relative aspect-[4/3] bg-[#081224] overflow-hidden">
                         {kind === 'video' && thumb ? (
-                          <div className="w-full h-full bg-[#0A3161] relative flex items-center justify-center text-white">
+                          <div className="w-full h-full bg-[#061326] relative flex items-center justify-center text-white">
                             <video
                               src={`${thumb}#t=0.5`}
                               muted
@@ -495,21 +506,21 @@ export function HomePage() {
                           <ResilientImage
                             src={thumb}
                             alt={item.title}
-                            className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                             fallbackTitle={item.title}
                           />
                         )}
                         {(kind === 'youtube' || kind === 'video') && (
-                          <span className="absolute bottom-3 right-3 w-10 h-10 rounded-full bg-[#0A3161]/90 text-white flex items-center justify-center">
+                          <span className="absolute bottom-3 right-3 w-10 h-10 rounded-full bg-[#040914]/90 border border-white/25 text-white flex items-center justify-center">
                             <Play className="w-4 h-4 ml-0.5" aria-hidden="true" />
                           </span>
                         )}
                       </div>
                       <div className="p-4 space-y-1">
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-slate-400">
                           {item.category || 'Community Activity'} · {kind === 'youtube' ? 'Video' : kind}
                         </p>
-                        <p className="font-serif text-base font-semibold text-[#0A3161] line-clamp-1">
+                        <p className="font-serif text-base font-semibold text-white line-clamp-1">
                           {item.title}
                         </p>
                       </div>
@@ -518,18 +529,18 @@ export function HomePage() {
                 })}
               </div>
             ) : (
-              <div className="bg-white border border-slate-200 rounded-xl p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="grsei-card-3d rounded-xl p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="space-y-1">
-                  <p className="font-serif text-lg font-semibold text-[#0A3161]">
+                  <p className="font-serif text-lg font-semibold text-white">
                     Official Video &amp; Programme Gallery Live
                   </p>
-                  <p className="text-sm text-slate-600">
+                  <p className="text-sm text-slate-300">
                     Visit the Gallery to watch our official GRSEI YouTube documentary and browse published media uploaded by our team in Burundi.
                   </p>
                 </div>
                 <Link
                   to="/gallery"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#0A3161] hover:bg-[#114686] rounded-lg whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] rounded-lg whitespace-nowrap shrink-0"
                 >
                   <span>Open Gallery</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -549,17 +560,17 @@ export function HomePage() {
       />
 
       {/* 6B. Talent Unbound Official Creator Platform */}
-      <section className="py-16 sm:py-20 bg-white border-t border-slate-200">
+      <section className="py-16 sm:py-20 bg-[#050B14] border-t border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="rounded-2xl border border-[#0072CE]/25 bg-[#F6F9FC] p-8 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="rounded-2xl border border-[#38BDF8]/25 bg-gradient-to-br from-[#0D1E3A] via-[#09162B] to-[#071122] p-8 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center shadow-[0_24px_60px_-15px_rgba(2,6,16,0.85)]">
             <div className="lg:col-span-7 space-y-4">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#0072CE]">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#38BDF8]">
                 {hp.talentEyebrow || 'Official Creator Platform · Giharo & Beyond'}
               </p>
-              <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0A3161]">
+              <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-white">
                 {hp.talentHeading || 'GRSEI Talent Unbound'}
               </h2>
-              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+              <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
                 {hp.talentDescription ||
                   'Are you a young athlete, musician, dancer, painter, or digital creator? Register with Gmail, Facebook, or email, submit two social media links for official verification (15 minutes – 4 hours), publish photos and videos, and invite friends to reach Level 1 Bronze, Level 2 Silver, and Level 3 Gold.'}
               </p>
@@ -573,7 +584,7 @@ export function HomePage() {
                 </Link>
                 <Link
                   to="/talent-unbound"
-                  className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-[#0A3161] border border-[#0A3161] hover:bg-[#0A3161] hover:text-white rounded-lg transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white border border-white/25 bg-white/5 hover:bg-[#0072CE] hover:border-[#0072CE] rounded-lg transition-colors whitespace-nowrap shrink-0"
                 >
                   <span>Creator Login &amp; Showcase</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -598,14 +609,14 @@ export function HomePage() {
               ].map((tier) => (
                 <div
                   key={tier.title}
-                  className="p-4 rounded-xl bg-white border border-slate-200 flex items-start gap-3"
+                  className="grsei-card-3d p-4 rounded-xl flex items-start gap-3"
                 >
-                  <Award className="w-5 h-5 text-[#D97706] mt-0.5 shrink-0" aria-hidden="true" />
+                  <Award className="w-5 h-5 text-[#F59E0B] mt-0.5 shrink-0" aria-hidden="true" />
                   <div>
-                    <p className="font-serif text-sm font-semibold text-[#0A3161]">
+                    <p className="font-serif text-sm font-semibold text-white">
                       {tier.title}
                     </p>
-                    <p className="text-xs text-slate-600 mt-0.5">{tier.desc}</p>
+                    <p className="text-xs text-slate-300 mt-0.5">{tier.desc}</p>
                   </div>
                 </div>
               ))}
@@ -617,11 +628,11 @@ export function HomePage() {
       {/* 7. Official GlobalGiving Donation Call to Action & Embedded Form */}
       <section
         id="donate-home"
-        className="py-16 sm:py-24 bg-[#F6F9FC] border-t border-slate-200"
+        className="py-16 sm:py-24 bg-[#071122] border-t border-white/10"
         aria-label="Support GRSEI GlobalGiving Fundraising Project"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-gradient-to-br from-[#062044] via-[#0A3161] to-[#114686] text-white rounded-2xl p-6 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start shadow-lg">
+          <div className="bg-gradient-to-br from-[#0B1C38] via-[#08152C] to-[#050E1E] text-white rounded-2xl p-6 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start border border-white/12 shadow-[0_28px_70px_-15px_rgba(2,6,16,0.9)]">
             <div className="lg:col-span-6 space-y-5 lg:py-2">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
                 {hp.donateEyebrow ||
@@ -703,21 +714,21 @@ export function HomePage() {
             </div>
 
             <div className="lg:col-span-6">
-              <div className="bg-white text-slate-900 rounded-xl p-5 sm:p-7 space-y-5 shadow-md border border-white/20">
+              <div className="bg-[#0B172C] text-slate-100 rounded-xl p-5 sm:p-7 space-y-5 shadow-2xl border border-white/15">
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[#0072CE]">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#38BDF8]">
                       GlobalGiving Official Checkout
                     </p>
-                    <span className="font-mono text-xs font-semibold text-[#15803D] bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-md tabular-nums">
+                    <span className="font-mono text-xs font-semibold text-emerald-300 bg-emerald-950/70 border border-emerald-500/40 px-2.5 py-0.5 rounded-md tabular-nums">
                       Project ID: {ORGANIZATION_INFO.globalGivingProjectId}
                     </span>
                   </div>
-                  <h3 className="font-serif text-xl sm:text-2xl font-semibold text-[#0A3161]">
+                  <h3 className="font-serif text-xl sm:text-2xl font-semibold text-white">
                     {hp.donateCardTitle || ORGANIZATION_INFO.globalGivingProjectName}
                   </h3>
-                  <p className="text-xs text-slate-600 leading-relaxed flex items-start gap-1.5">
-                    <Lock className="w-3.5 h-3.5 text-[#15803D] shrink-0 mt-0.5" aria-hidden="true" />
+                  <p className="text-xs text-slate-300 leading-relaxed flex items-start gap-1.5">
+                    <Lock className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
                     <span>
                       Choose one-time or monthly giving below. Submitting opens GlobalGiving&apos;s official encrypted checkout in a new tab.
                     </span>
@@ -726,17 +737,17 @@ export function HomePage() {
 
                 <GlobalGivingDonationForm variant="card" showImpactNote={false} />
 
-                <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="pt-3 border-t border-white/12 flex flex-wrap items-center justify-between gap-3 text-xs">
                   <Link
                     to="/donate"
-                    className="font-semibold text-[#0A3161] hover:text-[#0072CE] inline-flex items-center gap-1 transition-colors"
+                    className="font-semibold text-[#38BDF8] hover:text-white inline-flex items-center gap-1 transition-colors"
                   >
                     <span>Full Donation Guide &amp; Official Widget</span>
                     <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </Link>
                   <Link
                     to="/transparency#financial"
-                    className="font-medium text-[#15803D] hover:underline"
+                    className="font-medium text-emerald-400 hover:underline"
                   >
                     Governance &amp; Policies
                   </Link>

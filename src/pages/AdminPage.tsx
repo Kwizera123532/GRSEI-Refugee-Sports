@@ -990,8 +990,8 @@ export function AdminPage() {
 
   if (authChecking) {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center bg-[#F6F9FC]">
-        <p className="text-sm text-slate-600">Verifying administrator session...</p>
+      <div className="min-h-[60vh] flex items-center justify-center bg-[#050B14]">
+        <p className="text-sm text-slate-300">Verifying administrator session...</p>
       </div>
     );
   }
@@ -1004,31 +1004,33 @@ export function AdminPage() {
           title="Set New Administrator Password | GRSEI"
           description="Set a new password for your GRSEI administrator account."
         />
-        <section className="min-h-[75vh] flex items-center justify-center bg-[#F6F9FC] py-16 px-4">
-          <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-8 space-y-6 shadow-sm">
-            <div className="space-y-2 text-center">
-              <img
-                src={ORGANIZATION_INFO.logoUrl}
-                alt="GRSEI Official Logo"
-                className="w-16 h-16 object-contain mx-auto"
-              />
-              <h1 className="font-serif text-2xl font-semibold text-[#0A3161]">
+        <section className="min-h-[75vh] flex items-center justify-center bg-[#050B14] py-16 px-4">
+          <div className="w-full max-w-md grsei-card-3d rounded-2xl p-8 space-y-6">
+            <div className="space-y-3 text-center">
+              <div className="inline-flex p-2 rounded-xl bg-white/95 mx-auto">
+                <img
+                  src={ORGANIZATION_INFO.logoUrl}
+                  alt="GRSEI Official Logo"
+                  className="w-14 h-14 object-contain"
+                />
+              </div>
+              <h1 className="font-serif text-2xl font-semibold text-white">
                 Set New Password
               </h1>
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-slate-300">
                 Enter a new password for {session.user.email}.
               </p>
             </div>
 
             {authError && (
-              <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800" role="alert">
+              <div className="p-3.5 rounded-lg bg-red-950/60 border border-red-500/40 text-sm text-red-200" role="alert">
                 {authError}
               </div>
             )}
 
             <form onSubmit={handleCompletePasswordReset} className="space-y-4">
               <div className="space-y-1.5">
-                <label htmlFor="new-admin-password" className="block text-sm font-medium text-slate-800">
+                <label htmlFor="new-admin-password" className="block text-sm font-medium text-slate-200">
                   New Password (min. 8 characters)
                 </label>
                 <input
@@ -1038,7 +1040,7 @@ export function AdminPage() {
                   minLength={8}
                   value={newAdminPassword}
                   onChange={(e) => setNewAdminPassword(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0072CE]"
+                  className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                 />
               </div>
               <button
@@ -1063,37 +1065,39 @@ export function AdminPage() {
           title="Administrator Sign In | GRSEI"
           description="Secure administrator portal for GRSEI website and media management."
         />
-        <section className="min-h-[75vh] flex items-center justify-center bg-[#F6F9FC] py-16 px-4">
-          <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-8 space-y-6 shadow-sm">
-            <div className="space-y-2 text-center">
-              <img
-                src={ORGANIZATION_INFO.logoUrl}
-                alt="GRSEI Official Logo"
-                className="w-16 h-16 object-contain mx-auto"
-              />
-              <h1 className="font-serif text-2xl font-semibold text-[#0A3161]">
+        <section className="min-h-[75vh] flex items-center justify-center bg-[#050B14] py-16 px-4">
+          <div className="w-full max-w-md grsei-card-3d rounded-2xl p-8 space-y-6">
+            <div className="space-y-3 text-center">
+              <div className="inline-flex p-2 rounded-xl bg-white/95 mx-auto">
+                <img
+                  src={ORGANIZATION_INFO.logoUrl}
+                  alt="GRSEI Official Logo"
+                  className="w-14 h-14 object-contain"
+                />
+              </div>
+              <h1 className="font-serif text-2xl font-semibold text-white">
                 GRSEI Admin Dashboard
               </h1>
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-slate-300">
                 Sign in with your authorized Supabase administrator account to manage gallery media, blog news, and programmes.
               </p>
             </div>
 
             {authError && (
-              <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800" role="alert">
+              <div className="p-3.5 rounded-lg bg-red-950/60 border border-red-500/40 text-sm text-red-200" role="alert">
                 {authError}
               </div>
             )}
 
             {authInfo && (
-              <div className="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-sm text-emerald-900" role="status">
+              <div className="p-3.5 rounded-lg bg-emerald-950/60 border border-emerald-500/40 text-sm text-emerald-200" role="status">
                 {authInfo}
               </div>
             )}
 
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="space-y-1.5">
-                <label htmlFor="admin-email" className="block text-sm font-medium text-slate-800">
+                <label htmlFor="admin-email" className="block text-sm font-medium text-slate-200">
                   Administrator Email
                 </label>
                 <input
@@ -1102,20 +1106,20 @@ export function AdminPage() {
                   required
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0072CE]"
+                  className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                 />
               </div>
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label htmlFor="admin-password" className="block text-sm font-medium text-slate-800">
+                  <label htmlFor="admin-password" className="block text-sm font-medium text-slate-200">
                     Password
                   </label>
                   <button
                     type="button"
                     onClick={() => void handleSendResetEmail()}
                     disabled={sendingReset}
-                    className="text-xs font-medium text-[#15803D] hover:underline disabled:opacity-60"
+                    className="text-xs font-medium text-emerald-400 hover:underline disabled:opacity-60"
                   >
                     {sendingReset ? 'Sending reset...' : 'Forgot password?'}
                   </button>
@@ -1127,25 +1131,25 @@ export function AdminPage() {
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
                   placeholder="Enter your Supabase password"
-                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0072CE]"
+                  className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={signingIn}
-                className="w-full py-3 px-4 text-sm font-semibold text-white bg-[#0A3161] hover:bg-[#114686] disabled:opacity-60 rounded-lg transition-colors"
+                className="w-full py-3 px-4 text-sm font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] disabled:opacity-60 rounded-lg transition-colors"
               >
                 {signingIn ? 'Signing In...' : 'Sign In Securely'}
               </button>
             </form>
 
-            <div className="pt-3 border-t border-slate-200 text-xs text-slate-500 space-y-1.5">
+            <div className="pt-3 border-t border-white/10 text-xs text-slate-400 space-y-1.5">
               <p>
                 First time signing in or forgot password? Set or reset the password for{' '}
-                <span className="font-mono text-slate-700">{AUTHORIZED_ADMIN_EMAIL}</span> in{' '}
-                <strong>Supabase Dashboard → Authentication → Users</strong>, or click{' '}
-                <strong>Forgot password?</strong> above.
+                <span className="font-mono text-slate-200">{AUTHORIZED_ADMIN_EMAIL}</span> in{' '}
+                <strong className="text-slate-200">Supabase Dashboard → Authentication → Users</strong>, or click{' '}
+                <strong className="text-slate-200">Forgot password?</strong> above.
               </p>
             </div>
           </div>
@@ -1163,26 +1167,26 @@ export function AdminPage() {
       />
 
       {/* Admin Top Bar */}
-      <section className="bg-gradient-to-r from-[#062044] via-[#0A3161] to-[#114686] text-white border-b border-[#1B5AA6]">
+      <section className="bg-gradient-to-r from-[#040914] via-[#07152B] to-[#0B2245] text-white border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <p className="text-xs font-mono text-[#F59E0B]">
               Signed in as {session.user.email}
             </p>
-            <h1 className="font-serif text-2xl sm:text-3xl font-semibold mt-0.5">
+            <h1 className="font-serif text-2xl sm:text-3xl font-semibold mt-0.5 text-white">
               GRSEI Administration Workspace
             </h1>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Link
               to="/news"
-              className="px-3.5 py-2 text-xs sm:text-sm font-medium border border-white/25 rounded-lg hover:bg-white/10 transition-colors"
+              className="px-3.5 py-2 text-xs sm:text-sm font-medium border border-white/20 bg-white/5 rounded-lg hover:bg-white/10 transition-colors"
             >
               View Live Blog &amp; News
             </Link>
             <Link
               to="/gallery"
-              className="px-3.5 py-2 text-xs sm:text-sm font-medium border border-white/25 rounded-lg hover:bg-white/10 transition-colors"
+              className="px-3.5 py-2 text-xs sm:text-sm font-medium border border-white/20 bg-white/5 rounded-lg hover:bg-white/10 transition-colors"
             >
               View Live Gallery
             </Link>
@@ -1199,7 +1203,7 @@ export function AdminPage() {
 
         {/* Navigation Tabs */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 overflow-x-auto">
-          <div className="flex items-center gap-1 min-w-max border-t border-[#1B5AA6] pt-2">
+          <div className="flex items-center gap-1 min-w-max border-t border-white/10 pt-2">
             {[
               { id: 'media', label: 'Media & Gallery', icon: Upload },
               { id: 'content', label: 'Site Editor (Home, Media & Pages)', icon: FileText },
@@ -1234,19 +1238,19 @@ export function AdminPage() {
         </div>
       </section>
 
-      <section className="py-10 bg-[#F6F9FC] min-h-[70vh]">
+      <section className="py-10 bg-[#050B14] min-h-[70vh]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           {statusNotice && (
             <div
               className={`p-4 rounded-xl border flex items-center justify-between gap-4 text-sm ${
                 statusNotice.type === 'ok'
-                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                  : 'bg-red-50 border-red-200 text-red-900'
+                  ? 'bg-emerald-950/70 border-emerald-500/35 text-emerald-200'
+                  : 'bg-red-950/70 border-red-500/35 text-red-200'
               }`}
               role="status"
             >
               <span className="flex items-center gap-2">
-                {statusNotice.type === 'ok' && <CheckCircle2 className="w-4 h-4 text-[#15803D]" />}
+                {statusNotice.type === 'ok' && <CheckCircle2 className="w-4 h-4 text-emerald-400" />}
                 <span>{statusNotice.text}</span>
               </span>
               <button
@@ -1264,22 +1268,22 @@ export function AdminPage() {
           {activeTab === 'media' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               {/* Upload / Add YouTube Panel */}
-              <div className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-6 space-y-6">
+              <div className="lg:col-span-5 grsei-card-3d rounded-2xl p-6 space-y-6">
                 <div className="space-y-1">
-                  <h2 className="font-serif text-xl font-semibold text-[#0A3161]">
+                  <h2 className="font-serif text-xl font-semibold text-white">
                     Add Media to Gallery
                   </h2>
-                  <p className="text-xs text-slate-500">
-                    Uploads directly to bucket <span className="font-mono">{STORAGE_BUCKET}</span> and table <span className="font-mono">{MEDIA_TABLE}</span>.
+                  <p className="text-xs text-slate-400">
+                    Uploads directly to bucket <span className="font-mono text-slate-300">{STORAGE_BUCKET}</span> and table <span className="font-mono text-slate-300">{MEDIA_TABLE}</span>.
                   </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-lg">
+                <div className="grid grid-cols-2 gap-2 p-1 bg-[#071122] border border-white/10 rounded-lg">
                   <button
                     type="button"
                     onClick={() => setMediaMode('upload')}
                     className={`py-2 px-3 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 ${
-                      mediaMode === 'upload' ? 'bg-white text-[#0A3161] shadow-sm' : 'text-slate-600'
+                      mediaMode === 'upload' ? 'bg-[#0072CE] text-white shadow-sm' : 'text-slate-300 hover:text-white'
                     }`}
                   >
                     <Upload className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1289,7 +1293,7 @@ export function AdminPage() {
                     type="button"
                     onClick={() => setMediaMode('youtube')}
                     className={`py-2 px-3 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 ${
-                      mediaMode === 'youtube' ? 'bg-white text-[#0A3161] shadow-sm' : 'text-slate-600'
+                      mediaMode === 'youtube' ? 'bg-[#0072CE] text-white shadow-sm' : 'text-slate-300 hover:text-white'
                     }`}
                   >
                     <Youtube className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1299,25 +1303,25 @@ export function AdminPage() {
 
                 <form onSubmit={handleCreateMedia} className="space-y-4">
                   <div className="space-y-1.5">
-                    <label className="block text-sm font-medium text-slate-800">Title *</label>
+                    <label className="block text-sm font-medium text-slate-200">Title *</label>
                     <input
                       type="text"
                       required
                       value={newTitle}
                       onChange={(e) => setNewTitle(e.target.value)}
                       placeholder="e.g. Saturday Youth Football Session"
-                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
+                      className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="block text-sm font-medium text-slate-800">
+                    <label className="block text-sm font-medium text-slate-200">
                       Programme Category
                     </label>
                     <select
                       value={newCategory}
                       onChange={(e) => setNewCategory(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg bg-white"
+                      className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                     >
                       {PROGRAMME_CATEGORIES.map((c) => (
                         <option key={c} value={c}>{c}</option>
@@ -1327,7 +1331,7 @@ export function AdminPage() {
 
                   {mediaMode === 'upload' ? (
                     <div className="space-y-1.5">
-                      <label className="block text-sm font-medium text-slate-800">
+                      <label className="block text-sm font-medium text-slate-200">
                         Select Photo or Video File *
                       </label>
                       <input
@@ -1335,9 +1339,9 @@ export function AdminPage() {
                         type="file"
                         accept="image/*,video/*,.mp4,.webm,.mov,.m4v"
                         onChange={(e) => setNewFile(e.target.files?.[0] || null)}
-                        className="w-full text-sm text-slate-700 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#0A3161] file:text-white hover:file:bg-[#114686]"
+                        className="w-full text-sm text-slate-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#0072CE] file:text-white hover:file:bg-[#005CA8]"
                       />
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-[11px] text-slate-400">
                         {newFile
                           ? `Selected: ${newFile.name} (${(newFile.size / (1024 * 1024)).toFixed(1)} MB)`
                           : 'Supports JPG, PNG, WebP photos and MP4, WebM, MOV videos (up to ~50 MB).'}
@@ -1345,7 +1349,7 @@ export function AdminPage() {
                     </div>
                   ) : (
                     <div className="space-y-1.5">
-                      <label className="block text-sm font-medium text-slate-800">
+                      <label className="block text-sm font-medium text-slate-200">
                         YouTube URL *
                       </label>
                       <input
@@ -1353,28 +1357,28 @@ export function AdminPage() {
                         value={newYoutubeUrl}
                         onChange={(e) => setNewYoutubeUrl(e.target.value)}
                         placeholder="https://youtu.be/1mh415H4FsE"
-                        className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
+                        className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                       />
                     </div>
                   )}
 
                   <div className="space-y-1.5">
-                    <label className="block text-sm font-medium text-slate-800">Description</label>
+                    <label className="block text-sm font-medium text-slate-200">Description</label>
                     <textarea
                       rows={3}
                       value={newDesc}
                       onChange={(e) => setNewDesc(e.target.value)}
                       placeholder="Describe the activity or story..."
-                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
+                      className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                     />
                   </div>
 
-                  <label className="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer">
+                  <label className="flex items-center gap-2.5 text-sm text-slate-200 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={newPublished}
                       onChange={(e) => setNewPublished(e.target.checked)}
-                      className="w-4 h-4 rounded border-slate-300 text-[#15803D]"
+                      className="w-4 h-4 rounded border-white/25 bg-[#071122] text-[#15803D]"
                     />
                     <span>Publish immediately to public website</span>
                   </label>
@@ -1390,20 +1394,20 @@ export function AdminPage() {
               </div>
 
               {/* Existing Records List */}
-              <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-6 space-y-5">
+              <div className="lg:col-span-7 grsei-card-3d rounded-2xl p-6 space-y-5">
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <h2 className="font-serif text-xl font-semibold text-[#0A3161]">
+                    <h2 className="font-serif text-xl font-semibold text-white">
                       Supabase Media Records ({adminMedia.length})
                     </h2>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-400">
                       Publish, unpublish, edit titles/categories, or delete items.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => void loadAdminMedia()}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border border-slate-300 rounded-lg hover:bg-slate-50"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-200 border border-white/15 bg-[#071122] rounded-lg hover:bg-white/10"
                   >
                     <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Refresh</span>
@@ -1411,13 +1415,13 @@ export function AdminPage() {
                 </div>
 
                 {mediaLoading ? (
-                  <p className="text-sm text-slate-500 py-8 text-center">Loading Supabase media...</p>
+                  <p className="text-sm text-slate-400 py-8 text-center">Loading Supabase media...</p>
                 ) : adminMedia.length === 0 ? (
-                  <div className="py-12 text-center border border-dashed border-slate-300 rounded-xl text-sm text-slate-600">
+                  <div className="py-12 text-center border border-dashed border-white/15 bg-[#071122] rounded-xl text-sm text-slate-300">
                     No records found in <span className="font-mono">{MEDIA_TABLE}</span> yet. Add your first photo or YouTube video on the left.
                   </div>
                 ) : (
-                  <div className="divide-y divide-slate-200">
+                  <div className="divide-y divide-white/10">
                     {adminMedia.map((item) => {
                       const kind = normalizeMediaType(item);
                       const thumb =
@@ -1431,7 +1435,7 @@ export function AdminPage() {
                           className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                         >
                           <div className="flex items-start gap-4 min-w-0">
-                            <div className="relative w-24 h-16 rounded-lg overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
+                            <div className="relative w-24 h-16 rounded-lg overflow-hidden bg-[#071122] border border-white/15 shrink-0">
                               {kind === 'video' && thumb ? (
                                 <div className="w-full h-full bg-[#0A3161] relative flex items-center justify-center">
                                   <video
@@ -1458,14 +1462,14 @@ export function AdminPage() {
                               )}
                             </div>
                             <div className="min-w-0 space-y-1">
-                              <p className="font-serif text-base font-semibold text-[#0A3161] truncate">
+                              <p className="font-serif text-base font-semibold text-white truncate">
                                 {item.title}
                               </p>
-                              <p className="text-xs text-slate-500">
+                              <p className="text-xs text-slate-400">
                                 {item.category || 'Uncategorized'} · {kind} ·{' '}
                                 <span
                                   className={
-                                    item.published ? 'text-[#15803D] font-semibold' : 'text-amber-700 font-semibold'
+                                    item.published ? 'text-emerald-400 font-semibold' : 'text-amber-300 font-semibold'
                                   }
                                 >
                                   {item.published ? 'Published' : 'Unpublished'}
@@ -1478,7 +1482,7 @@ export function AdminPage() {
                             <button
                               type="button"
                               onClick={() => void handleTogglePublish(item)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-slate-300 rounded-lg hover:bg-slate-50"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-200 border border-white/15 bg-[#071122] rounded-lg hover:bg-white/10"
                               title={item.published ? 'Unpublish' : 'Publish'}
                             >
                               {item.published ? (
@@ -1497,7 +1501,7 @@ export function AdminPage() {
                             <button
                               type="button"
                               onClick={() => setEditingMedia(item)}
-                              className="p-2 text-slate-600 hover:text-[#0A3161] border border-slate-300 rounded-lg"
+                              className="p-2 text-slate-300 hover:text-white border border-white/15 bg-[#071122] rounded-lg hover:bg-white/10"
                               aria-label={`Edit ${item.title}`}
                             >
                               <Edit3 className="w-3.5 h-3.5" />
@@ -1506,7 +1510,7 @@ export function AdminPage() {
                             <button
                               type="button"
                               onClick={() => void handleDeleteMedia(item)}
-                              className="p-2 text-red-600 hover:bg-red-50 border border-red-200 rounded-lg"
+                              className="p-2 text-red-300 hover:bg-red-950/60 border border-red-500/35 rounded-lg"
                               aria-label={`Delete ${item.title}`}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1536,16 +1540,16 @@ export function AdminPage() {
           {activeTab === 'stories_team' && (
             <div className="space-y-8">
               {/* Blog & Latest News Section */}
-              <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
+              <div className="grsei-card-3d rounded-2xl p-6 sm:p-8 space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <Newspaper className="w-5 h-5 text-[#0072CE]" aria-hidden="true" />
-                      <h2 className="font-serif text-2xl font-semibold text-[#0A3161]">
+                      <Newspaper className="w-5 h-5 text-[#38BDF8]" aria-hidden="true" />
+                      <h2 className="font-serif text-2xl font-semibold text-white">
                         Blog &amp; Latest News
                       </h2>
                     </div>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-400">
                       Publish news articles, field stories, and event announcements with cover photos. Posts appear automatically on the News &amp; Blog page, Homepage, and Our Impact.
                     </p>
                   </div>
@@ -1563,15 +1567,15 @@ export function AdminPage() {
                 {/* Publish New Blog / News Post Form */}
                 <form
                   onSubmit={handleAddBlogPost}
-                  className="p-5 sm:p-6 border border-slate-200 rounded-xl bg-[#F6F9FC] space-y-4"
+                  className="p-5 sm:p-6 border border-white/10 rounded-xl bg-[#071122] space-y-4"
                 >
-                  <p className="text-sm font-semibold text-[#0A3161]">
+                  <p className="text-sm font-semibold text-white">
                     Publish New Blog / News Article
                   </p>
 
                   <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                     <div className="md:col-span-2 space-y-1.5">
-                      <label htmlFor="new-post-title" className="block text-xs font-medium text-slate-700">
+                      <label htmlFor="new-post-title" className="block text-xs font-medium text-slate-300">
                         Article Headline *
                       </label>
                       <input
@@ -1581,19 +1585,19 @@ export function AdminPage() {
                         value={newPostTitle}
                         onChange={(e) => setNewPostTitle(e.target.value)}
                         placeholder="e.g. Giharo Youth Peace Cup Welcomes 12 Teams"
-                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-[#050B14] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                       />
                     </div>
 
                     <div className="space-y-1.5">
-                      <label htmlFor="new-post-cat" className="block text-xs font-medium text-slate-700">
+                      <label htmlFor="new-post-cat" className="block text-xs font-medium text-slate-300">
                         Category
                       </label>
                       <select
                         id="new-post-cat"
                         value={newPostCategory}
                         onChange={(e) => setNewPostCategory(e.target.value)}
-                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-[#050B14] text-slate-100 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                       >
                         {NEWS_CATEGORIES.map((c) => (
                           <option key={c} value={c}>{c}</option>
@@ -1602,7 +1606,7 @@ export function AdminPage() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <label htmlFor="new-post-date" className="block text-xs font-medium text-slate-700">
+                      <label htmlFor="new-post-date" className="block text-xs font-medium text-slate-300">
                         Publish Date
                       </label>
                       <input
@@ -1611,14 +1615,14 @@ export function AdminPage() {
                         value={newPostDate}
                         onChange={(e) => setNewPostDate(e.target.value)}
                         placeholder="YYYY-MM-DD"
-                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-[#050B14] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <label htmlFor="new-post-author" className="block text-xs font-medium text-slate-700">
+                      <label htmlFor="new-post-author" className="block text-xs font-medium text-slate-300">
                         Author / Reporter
                       </label>
                       <input
@@ -1627,12 +1631,12 @@ export function AdminPage() {
                         value={newPostAuthor}
                         onChange={(e) => setNewPostAuthor(e.target.value)}
                         placeholder="e.g. Kwizera Sebastien"
-                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-[#050B14] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                       />
                     </div>
 
                     <div className="space-y-1.5">
-                      <label htmlFor="new-post-cover" className="block text-xs font-medium text-slate-700">
+                      <label htmlFor="new-post-cover" className="block text-xs font-medium text-slate-300">
                         Cover Photo (Optional · PNG / JPG)
                       </label>
                       <input
@@ -1641,13 +1645,13 @@ export function AdminPage() {
                         type="file"
                         accept="image/*"
                         onChange={(e) => setNewPostImageFile(e.target.files?.[0] || null)}
-                        className="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#0A3161] file:text-white hover:file:bg-[#114686]"
+                        className="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#0072CE] file:text-white hover:file:bg-[#005CA8]"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="new-post-summary" className="block text-xs font-medium text-slate-700">
+                    <label htmlFor="new-post-summary" className="block text-xs font-medium text-slate-300">
                       Short Preview Summary *
                     </label>
                     <input
@@ -1657,12 +1661,12 @@ export function AdminPage() {
                       value={newPostSummary}
                       onChange={(e) => setNewPostSummary(e.target.value)}
                       placeholder="1–2 sentence preview shown on news cards..."
-                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                      className="w-full px-3 py-2 text-sm bg-[#050B14] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="new-post-content" className="block text-xs font-medium text-slate-700">
+                    <label htmlFor="new-post-content" className="block text-xs font-medium text-slate-300">
                       Full Article Story *
                     </label>
                     <textarea
@@ -1672,12 +1676,12 @@ export function AdminPage() {
                       value={newPostContent}
                       onChange={(e) => setNewPostContent(e.target.value)}
                       placeholder="Write the full news update or story from Giharo..."
-                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                      className="w-full px-3 py-2 text-sm bg-[#050B14] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                     />
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-4">
-                    <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                    <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-200 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={newPostPublished}
@@ -1689,7 +1693,7 @@ export function AdminPage() {
                     <button
                       type="submit"
                       disabled={savingPost}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-[#0A3161] hover:bg-[#114686] disabled:opacity-60 rounded-lg transition-colors"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] disabled:opacity-60 rounded-lg transition-colors"
                     >
                       <Plus className="w-4 h-4" aria-hidden="true" />
                       <span>{savingPost ? 'Publishing Post...' : 'Publish Blog / News Post'}</span>
@@ -1708,10 +1712,10 @@ export function AdminPage() {
                     return (
                       <div
                         key={story.id}
-                        className="p-5 border border-slate-200 rounded-xl bg-[#F6F9FC] space-y-3"
+                        className="p-5 border border-white/10 rounded-xl bg-[#071122] space-y-3"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-4">
-                          <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700">
+                          <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-200">
                             <input
                               type="checkbox"
                               checked={story.published}
@@ -1725,7 +1729,7 @@ export function AdminPage() {
                           </label>
 
                           <div className="flex items-center gap-3">
-                            <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0072CE] hover:text-[#0A3161] cursor-pointer underline">
+                            <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#38BDF8] hover:text-white cursor-pointer underline">
                               <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
                               <span>
                                 {uploadingStoryId === story.id
@@ -1753,7 +1757,7 @@ export function AdminPage() {
                                   updated[idx] = { ...story, image: undefined };
                                   setCmsDraft({ ...cmsDraft, stories: updated });
                                 }}
-                                className="text-xs text-slate-500 hover:underline"
+                                className="text-xs text-slate-400 hover:underline"
                               >
                                 Remove Cover
                               </button>
@@ -1766,7 +1770,7 @@ export function AdminPage() {
                                   stories: cmsDraft.stories.filter((s) => s.id !== story.id),
                                 });
                               }}
-                              className="text-xs text-red-600 hover:underline"
+                              className="text-xs text-red-400 hover:underline"
                             >
                               Delete Post
                             </button>
@@ -1774,7 +1778,7 @@ export function AdminPage() {
                         </div>
 
                         {safeCover && (
-                          <div className="w-44 h-24 rounded-lg overflow-hidden border border-slate-200 bg-white">
+                          <div className="w-44 h-24 rounded-lg overflow-hidden border border-white/15 bg-[#050B14]">
                             <img
                               src={safeCover}
                               alt={story.title}
@@ -1793,7 +1797,7 @@ export function AdminPage() {
                               setCmsDraft({ ...cmsDraft, stories: updated });
                             }}
                             placeholder="Article headline"
-                            className="md:col-span-2 px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                            className="md:col-span-2 px-3 py-2 text-sm bg-[#050B14] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                           />
                           <input
                             type="text"
@@ -1804,7 +1808,7 @@ export function AdminPage() {
                               setCmsDraft({ ...cmsDraft, stories: updated });
                             }}
                             placeholder="Category"
-                            className="px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                            className="px-3 py-2 text-sm bg-[#050B14] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                           />
                           <input
                             type="text"
@@ -1815,7 +1819,7 @@ export function AdminPage() {
                               setCmsDraft({ ...cmsDraft, stories: updated });
                             }}
                             placeholder="Date"
-                            className="px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                            className="px-3 py-2 text-sm bg-[#050B14] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                           />
                         </div>
 
@@ -1828,7 +1832,7 @@ export function AdminPage() {
                             setCmsDraft({ ...cmsDraft, stories: updated });
                           }}
                           placeholder="Author name (optional)"
-                          className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                          className="w-full px-3 py-2 text-sm bg-[#050B14] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                         />
 
                         <input
@@ -1840,7 +1844,7 @@ export function AdminPage() {
                             setCmsDraft({ ...cmsDraft, stories: updated });
                           }}
                           placeholder="Short summary"
-                          className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                          className="w-full px-3 py-2 text-sm bg-[#050B14] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                         />
 
                         <textarea
@@ -1852,7 +1856,7 @@ export function AdminPage() {
                             setCmsDraft({ ...cmsDraft, stories: updated });
                           }}
                           placeholder="Full article narrative"
-                          className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                          className="w-full px-3 py-2 text-sm bg-[#050B14] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                         />
                       </div>
                     );
@@ -1861,13 +1865,13 @@ export function AdminPage() {
               </div>
 
               {/* Team Section Management */}
-              <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
+              <div className="grsei-card-3d rounded-2xl p-6 sm:p-8 space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <h2 className="font-serif text-2xl font-semibold text-[#0A3161]">
+                    <h2 className="font-serif text-2xl font-semibold text-white">
                       Team Members (About GRSEI Page)
                     </h2>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-400">
                       Add or update leadership and programme coordinators displayed on the About page.
                     </p>
                   </div>
@@ -1886,7 +1890,7 @@ export function AdminPage() {
                           team: [...cmsDraft.team, member],
                         });
                       }}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0A3161] border border-slate-300 rounded-lg hover:bg-slate-50"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-200 border border-white/15 bg-[#071122] rounded-lg hover:bg-white/10"
                     >
                       <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Add Team Member</span>
@@ -1907,12 +1911,12 @@ export function AdminPage() {
                   {cmsDraft.team.map((member, idx) => (
                     <div
                       key={member.id}
-                      className="p-5 border border-slate-200 rounded-xl bg-[#F6F9FC] space-y-3"
+                      className="p-5 border border-white/10 rounded-xl bg-[#071122] space-y-3"
                     >
                       <div className="flex justify-between items-center gap-3">
                         <div className="flex items-center gap-3">
                           {member.photoUrl && (
-                            <div className="w-11 h-11 rounded-lg overflow-hidden border border-slate-200 bg-white shrink-0">
+                            <div className="w-11 h-11 rounded-lg overflow-hidden border border-white/15 bg-[#050B14] shrink-0">
                               <ResilientImage
                                 src={member.photoUrl}
                                 alt={member.name}
@@ -1921,10 +1925,10 @@ export function AdminPage() {
                               />
                             </div>
                           )}
-                          <span className="text-xs font-mono text-slate-500">Member #{idx + 1}</span>
+                          <span className="text-xs font-mono text-slate-400">Member #{idx + 1}</span>
                         </div>
                         <div className="flex items-center gap-3">
-                          <label className="inline-flex items-center gap-1 text-xs font-medium text-[#0072CE] hover:text-[#0A3161] cursor-pointer underline">
+                          <label className="inline-flex items-center gap-1 text-xs font-medium text-[#38BDF8] hover:text-white cursor-pointer underline">
                             <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>
                               {uploadingTeamId === member.id
@@ -1951,7 +1955,7 @@ export function AdminPage() {
                                 team: cmsDraft.team.filter((m) => m.id !== member.id),
                               })
                             }
-                            className="text-xs text-red-600 hover:underline"
+                            className="text-xs text-red-400 hover:underline"
                           >
                             Remove
                           </button>
@@ -1966,7 +1970,7 @@ export function AdminPage() {
                           setCmsDraft({ ...cmsDraft, team: updated });
                         }}
                         placeholder="Full name"
-                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-[#050B14] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                       />
                       <input
                         type="text"
@@ -1977,7 +1981,7 @@ export function AdminPage() {
                           setCmsDraft({ ...cmsDraft, team: updated });
                         }}
                         placeholder="Role title"
-                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-[#050B14] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                       />
                       <input
                         type="email"
@@ -1988,7 +1992,7 @@ export function AdminPage() {
                           setCmsDraft({ ...cmsDraft, team: updated });
                         }}
                         placeholder="Optional email"
-                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-[#050B14] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                       />
                       <textarea
                         rows={2}
@@ -1999,7 +2003,7 @@ export function AdminPage() {
                           setCmsDraft({ ...cmsDraft, team: updated });
                         }}
                         placeholder="Short bio"
-                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-[#050B14] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                       />
                     </div>
                   ))}
@@ -2007,16 +2011,16 @@ export function AdminPage() {
               </div>
 
               {/* Partners & Collaborators Management */}
-              <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
+              <div className="grsei-card-3d rounded-2xl p-6 sm:p-8 space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <Handshake className="w-5 h-5 text-[#D97706]" aria-hidden="true" />
-                      <h2 className="font-serif text-2xl font-semibold text-[#0A3161]">
+                      <Handshake className="w-5 h-5 text-[#F59E0B]" aria-hidden="true" />
+                      <h2 className="font-serif text-2xl font-semibold text-white">
                         Partners &amp; Collaborators
                       </h2>
                     </div>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-400">
                       Add partner or collaborating organizations with their logo, name, and background history. Displayed on the Home and Partner With Us pages.
                     </p>
                   </div>
@@ -2034,15 +2038,15 @@ export function AdminPage() {
                 {/* Quick Add Partner Form */}
                 <form
                   onSubmit={handleAddPartner}
-                  className="p-5 sm:p-6 border border-slate-200 rounded-xl bg-[#F6F9FC] space-y-4"
+                  className="p-5 sm:p-6 border border-white/10 rounded-xl bg-[#071122] space-y-4"
                 >
-                  <p className="text-sm font-semibold text-[#0A3161]">
+                  <p className="text-sm font-semibold text-white">
                     Add New Partner or Collaborator
                   </p>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div className="space-y-1.5">
-                      <label htmlFor="new-partner-name" className="block text-xs font-medium text-slate-700">
+                      <label htmlFor="new-partner-name" className="block text-xs font-medium text-slate-300">
                         Organization Name *
                       </label>
                       <input
@@ -2052,12 +2056,12 @@ export function AdminPage() {
                         value={newPartnerName}
                         onChange={(e) => setNewPartnerName(e.target.value)}
                         placeholder="e.g. SSCN"
-                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-[#050B14] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                       />
                     </div>
 
                     <div className="space-y-1.5">
-                      <label htmlFor="new-partner-sector" className="block text-xs font-medium text-slate-700">
+                      <label htmlFor="new-partner-sector" className="block text-xs font-medium text-slate-300">
                         Relationship / Focus Area
                       </label>
                       <input
@@ -2066,12 +2070,12 @@ export function AdminPage() {
                         value={newPartnerSector}
                         onChange={(e) => setNewPartnerSector(e.target.value)}
                         placeholder="e.g. Official Partner & Collaborator"
-                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-[#050B14] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                       />
                     </div>
 
                     <div className="space-y-1.5">
-                      <label htmlFor="new-partner-status" className="block text-xs font-medium text-slate-700">
+                      <label htmlFor="new-partner-status" className="block text-xs font-medium text-slate-300">
                         Partnership Classification
                       </label>
                       <select
@@ -2082,7 +2086,7 @@ export function AdminPage() {
                             e.target.value as 'confirmed' | 'prospective' | 'umbrella-history'
                           )
                         }
-                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-[#050B14] text-slate-100 border border-white/15 rounded-lg"
                       >
                         <option value="confirmed">Confirmed Partner</option>
                         <option value="prospective">Prospective / Alignment Network</option>
@@ -2091,7 +2095,7 @@ export function AdminPage() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <label htmlFor="new-partner-logo" className="block text-xs font-medium text-slate-700">
+                      <label htmlFor="new-partner-logo" className="block text-xs font-medium text-slate-300">
                         Organization Logo (PNG / JPG)
                       </label>
                       <input
@@ -2100,13 +2104,13 @@ export function AdminPage() {
                         type="file"
                         accept="image/*"
                         onChange={(e) => setNewPartnerLogoFile(e.target.files?.[0] || null)}
-                        className="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#0A3161] file:text-white hover:file:bg-[#114686]"
+                        className="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#0072CE] file:text-white hover:file:bg-[#005CA8]"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="new-partner-history" className="block text-xs font-medium text-slate-700">
+                    <label htmlFor="new-partner-history" className="block text-xs font-medium text-slate-300">
                       History &amp; Background of the Organization *
                     </label>
                     <textarea
@@ -2116,14 +2120,14 @@ export function AdminPage() {
                       value={newPartnerHistory}
                       onChange={(e) => setNewPartnerHistory(e.target.value)}
                       placeholder="Write the history of this organization and how they collaborate with GRSEI..."
-                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                      className="w-full px-3 py-2 text-sm bg-[#050B14] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                     />
                   </div>
 
                   <button
                     type="submit"
                     disabled={savingPartner}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-[#0A3161] hover:bg-[#114686] disabled:opacity-60 rounded-lg transition-colors"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] disabled:opacity-60 rounded-lg transition-colors"
                   >
                     <Plus className="w-4 h-4" aria-hidden="true" />
                     <span>{savingPartner ? 'Uploading & Saving...' : 'Add Partner / Collaborator'}</span>
@@ -2142,11 +2146,11 @@ export function AdminPage() {
                     return (
                       <div
                         key={partner.id}
-                        className="p-5 border border-slate-200 rounded-xl bg-white space-y-3"
+                        className="p-5 border border-white/10 rounded-xl bg-[#071122] space-y-3"
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div className="flex items-center gap-3">
-                            <div className="w-14 h-14 rounded-lg border border-slate-200 bg-[#F6F9FC] flex items-center justify-center overflow-hidden shrink-0 p-1">
+                            <div className="w-14 h-14 rounded-lg border border-white/15 bg-white/95 flex items-center justify-center overflow-hidden shrink-0 p-1">
                               {safeLogo ? (
                                 <img
                                   src={safeLogo}
@@ -2154,15 +2158,15 @@ export function AdminPage() {
                                   className="w-full h-full object-contain"
                                 />
                               ) : (
-                                <Handshake className="w-5 h-5 text-slate-400" aria-hidden="true" />
+                                <Handshake className="w-5 h-5 text-slate-500" aria-hidden="true" />
                               )}
                             </div>
                             <div className="space-y-1">
-                              <span className="text-xs font-mono text-slate-500">
+                              <span className="text-xs font-mono text-slate-400">
                                 Partner #{idx + 1}
                               </span>
                               <div>
-                                <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0A3161] hover:text-[#15803D] cursor-pointer underline">
+                                <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#38BDF8] hover:text-emerald-300 cursor-pointer underline">
                                   <Upload className="w-3 h-3" aria-hidden="true" />
                                   <span>
                                     {uploadingPartnerId === partner.id
@@ -2194,7 +2198,7 @@ export function AdminPage() {
                                 partners: cmsDraft.partners.filter((p) => p.id !== partner.id),
                               })
                             }
-                            className="text-xs text-red-600 hover:underline shrink-0"
+                            className="text-xs text-red-400 hover:underline shrink-0"
                           >
                             Remove
                           </button>
@@ -2202,7 +2206,7 @@ export function AdminPage() {
 
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                           <div className="space-y-1">
-                            <label className="block text-[11px] font-medium text-slate-500">
+                            <label className="block text-[11px] font-medium text-slate-400">
                               Organization Name
                             </label>
                             <input
@@ -2214,11 +2218,11 @@ export function AdminPage() {
                                 setCmsDraft({ ...cmsDraft, partners: updated });
                               }}
                               placeholder="Organization name"
-                              className="w-full px-3 py-2 text-sm bg-[#F6F9FC] border border-slate-300 rounded-lg"
+                              className="w-full px-3 py-2 text-sm bg-[#050B14] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                             />
                           </div>
                           <div className="space-y-1">
-                            <label className="block text-[11px] font-medium text-slate-500">
+                            <label className="block text-[11px] font-medium text-slate-400">
                               Sector / Relationship
                             </label>
                             <input
@@ -2230,11 +2234,11 @@ export function AdminPage() {
                                 setCmsDraft({ ...cmsDraft, partners: updated });
                               }}
                               placeholder="Sector or partnership role"
-                              className="w-full px-3 py-2 text-sm bg-[#F6F9FC] border border-slate-300 rounded-lg"
+                              className="w-full px-3 py-2 text-sm bg-[#050B14] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                             />
                           </div>
                           <div className="space-y-1">
-                            <label className="block text-[11px] font-medium text-slate-500">
+                            <label className="block text-[11px] font-medium text-slate-400">
                               Classification
                             </label>
                             <select
@@ -2250,7 +2254,7 @@ export function AdminPage() {
                                 };
                                 setCmsDraft({ ...cmsDraft, partners: updated });
                               }}
-                              className="w-full px-3 py-2 text-sm bg-[#F6F9FC] border border-slate-300 rounded-lg"
+                              className="w-full px-3 py-2 text-sm bg-[#050B14] text-slate-100 border border-white/15 rounded-lg"
                             >
                               <option value="confirmed">Confirmed Partner</option>
                               <option value="prospective">Prospective Network</option>
@@ -2260,7 +2264,7 @@ export function AdminPage() {
                         </div>
 
                         <div className="space-y-1">
-                          <label className="block text-[11px] font-medium text-slate-500">
+                          <label className="block text-[11px] font-medium text-slate-400">
                             History &amp; Background
                           </label>
                           <textarea
@@ -2272,7 +2276,7 @@ export function AdminPage() {
                               setCmsDraft({ ...cmsDraft, partners: updated });
                             }}
                             placeholder="Organization history and background..."
-                            className="w-full px-3 py-2 text-sm bg-[#F6F9FC] border border-slate-300 rounded-lg"
+                            className="w-full px-3 py-2 text-sm bg-[#050B14] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                           />
                         </div>
                       </div>
@@ -2299,20 +2303,20 @@ export function AdminPage() {
 
             return (
               <div className="space-y-8">
-                <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
+                <div className="grsei-card-3d rounded-2xl p-6 sm:p-8 space-y-6">
                   <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                      <h2 className="font-serif text-2xl font-semibold text-[#0A3161]">
+                      <h2 className="font-serif text-2xl font-semibold text-white">
                         Inbox: Contact, Partnerships &amp; Newsletter
                       </h2>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-slate-400">
                         Messages and newsletter subscribers forwarded to your GRSEI email addresses.
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => void loadSubmissions(session.access_token)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border border-slate-300 rounded-lg hover:bg-slate-50"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-200 border border-white/15 bg-[#071122] rounded-lg hover:bg-white/10"
                     >
                       <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Refresh</span>
@@ -2323,8 +2327,8 @@ export function AdminPage() {
                     <div
                       className={`p-4 rounded-xl border text-xs leading-relaxed flex items-start gap-3 ${
                         emailRelayStatus.configured
-                          ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                          : 'bg-amber-50 border-amber-200 text-amber-950'
+                          ? 'bg-emerald-950/60 border-emerald-500/35 text-emerald-200'
+                          : 'bg-amber-950/60 border-amber-500/35 text-amber-200'
                       }`}
                     >
                       <Mail className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
@@ -2356,13 +2360,13 @@ export function AdminPage() {
                   )}
 
                   {/* Newsletter Broadcast Panel */}
-                  <div className="p-5 sm:p-6 border border-slate-200 rounded-xl bg-[#F6F9FC] space-y-4">
+                  <div className="p-5 sm:p-6 border border-white/10 rounded-xl bg-[#071122] space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <h3 className="font-serif text-lg font-semibold text-[#0A3161]">
+                        <h3 className="font-serif text-lg font-semibold text-white">
                           Send Message to Newsletter Subscribers ({subscriberEmails.length})
                         </h3>
-                        <p className="text-xs text-slate-600">
+                        <p className="text-xs text-slate-300">
                           Send an update directly from GRSEI via BCC (keeps subscriber emails private) or copy addresses into Gmail.
                         </p>
                       </div>
@@ -2374,7 +2378,7 @@ export function AdminPage() {
                               void navigator.clipboard?.writeText(subscriberEmails.join(', '));
                               showNotice('ok', 'Copied all subscriber email addresses.');
                             }}
-                            className="px-3 py-1.5 text-xs font-medium text-[#0A3161] bg-white border border-slate-300 rounded-lg hover:bg-slate-50"
+                            className="px-3 py-1.5 text-xs font-medium text-slate-100 bg-[#0D1B33] border border-white/15 rounded-lg hover:bg-white/10"
                           >
                             Copy All Emails
                           </button>
@@ -2382,7 +2386,7 @@ export function AdminPage() {
                             href={`mailto:${ORGANIZATION_INFO.generalEmail}?bcc=${encodeURIComponent(
                               subscriberEmails.join(',')
                             )}&subject=${encodeURIComponent('GRSEI Community Update')}`}
-                            className="px-3 py-1.5 text-xs font-medium text-[#0A3161] bg-white border border-slate-300 rounded-lg hover:bg-slate-50"
+                            className="px-3 py-1.5 text-xs font-medium text-slate-100 bg-[#0D1B33] border border-white/15 rounded-lg hover:bg-white/10"
                           >
                             Open in Gmail / Mail App
                           </a>
@@ -2396,14 +2400,14 @@ export function AdminPage() {
                         value={broadcastSubject}
                         onChange={(e) => setBroadcastSubject(e.target.value)}
                         placeholder="Newsletter Subject (e.g. Giharo Youth Tournament & Monthly Update)"
-                        className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                        className="w-full px-3.5 py-2 text-sm bg-[#050B14] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                       />
                       <textarea
                         rows={3}
                         value={broadcastMessage}
                         onChange={(e) => setBroadcastMessage(e.target.value)}
                         placeholder="Write your newsletter message to send to all subscribed supporters..."
-                        className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                        className="w-full px-3.5 py-2 text-sm bg-[#050B14] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                       />
                       <button
                         type="submit"
@@ -2421,14 +2425,14 @@ export function AdminPage() {
                   </div>
 
                   {/* Filter Tabs */}
-                  <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+                  <div className="flex flex-wrap items-center gap-2 border-b border-white/10 pb-3">
                     <button
                       type="button"
                       onClick={() => setSubmissionFilter('all')}
                       className={`px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap ${
                         submissionFilter === 'all'
-                          ? 'bg-[#0A3161] text-white'
-                          : 'text-slate-600 hover:bg-slate-100'
+                          ? 'bg-[#0072CE] text-white'
+                          : 'text-slate-300 hover:bg-white/10'
                       }`}
                     >
                       All ({submissions.length})
@@ -2438,8 +2442,8 @@ export function AdminPage() {
                       onClick={() => setSubmissionFilter('inquiries')}
                       className={`px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap ${
                         submissionFilter === 'inquiries'
-                          ? 'bg-[#0A3161] text-white'
-                          : 'text-slate-600 hover:bg-slate-100'
+                          ? 'bg-[#0072CE] text-white'
+                          : 'text-slate-300 hover:bg-white/10'
                       }`}
                     >
                       Contact &amp; Partnerships ({inquirySubmissions.length})
@@ -2449,8 +2453,8 @@ export function AdminPage() {
                       onClick={() => setSubmissionFilter('newsletter')}
                       className={`px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap ${
                         submissionFilter === 'newsletter'
-                          ? 'bg-[#0A3161] text-white'
-                          : 'text-slate-600 hover:bg-slate-100'
+                          ? 'bg-[#0072CE] text-white'
+                          : 'text-slate-300 hover:bg-white/10'
                       }`}
                     >
                       Newsletter Subscribers ({newsletterSubscribers.length})
@@ -2458,9 +2462,9 @@ export function AdminPage() {
                   </div>
 
                   {submissionsLoading ? (
-                    <p className="text-sm text-slate-500 py-8 text-center">Loading submissions...</p>
+                    <p className="text-sm text-slate-400 py-8 text-center">Loading submissions...</p>
                   ) : filteredSubmissions.length === 0 ? (
-                    <div className="py-12 text-center border border-dashed border-slate-300 rounded-xl text-sm text-slate-600">
+                    <div className="py-12 text-center border border-dashed border-white/15 bg-[#071122] rounded-xl text-sm text-slate-300">
                       No entries found in this category yet.
                     </div>
                   ) : (
@@ -2469,22 +2473,22 @@ export function AdminPage() {
                         <div
                           key={sub.id}
                           className={`p-5 rounded-xl border space-y-2.5 ${
-                            sub.reviewed ? 'bg-slate-50 border-slate-200' : 'bg-[#F6F9FC] border-slate-300'
+                            sub.reviewed ? 'bg-[#060E1C] border-white/10' : 'bg-[#071122] border-[#38BDF8]/30'
                           }`}
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <p className="text-xs font-medium text-slate-500">
+                            <p className="text-xs font-medium text-slate-400">
                               {sub.type === 'partnership'
                                 ? 'Partnership Inquiry'
                                 : sub.type === 'newsletter'
                                 ? 'Newsletter Subscriber'
                                 : 'Contact Message'}{' '}
                               · {new Date(sub.createdAt).toLocaleString()} ·{' '}
-                              <span className={sub.reviewed ? 'text-slate-600' : 'text-[#15803D] font-semibold'}>
+                              <span className={sub.reviewed ? 'text-slate-400' : 'text-emerald-400 font-semibold'}>
                                 {sub.reviewed ? 'Reviewed' : 'New'}
                               </span>
                               {' · '}
-                              <span className={sub.emailDelivered ? 'text-[#15803D]' : 'text-slate-500'}>
+                              <span className={sub.emailDelivered ? 'text-emerald-400' : 'text-slate-400'}>
                                 {sub.emailDelivered ? `Email Sent (${sub.emailChannel || 'smtp'})` : 'Admin Inbox Only'}
                               </span>
                             </p>
@@ -2493,34 +2497,34 @@ export function AdminPage() {
                                 href={`mailto:${sub.email}?subject=${encodeURIComponent(
                                   sub.type === 'newsletter' ? 'GRSEI Update' : `Re: ${sub.subject}`
                                 )}`}
-                                className="px-2.5 py-1 text-xs font-medium text-[#0A3161] border border-slate-300 rounded-md bg-white hover:bg-slate-50"
+                                className="px-2.5 py-1 text-xs font-medium text-slate-100 border border-white/15 rounded-md bg-[#050B14] hover:bg-white/10"
                               >
                                 {sub.type === 'newsletter' ? 'Email Subscriber' : 'Reply via Email'}
                               </a>
                               <button
                                 type="button"
                                 onClick={() => void handleMarkSubmissionReviewed(sub)}
-                                className="px-2.5 py-1 text-xs font-medium border border-slate-300 rounded-md bg-white hover:bg-slate-50"
+                                className="px-2.5 py-1 text-xs font-medium text-slate-200 border border-white/15 rounded-md bg-[#050B14] hover:bg-white/10"
                               >
                                 {sub.reviewed ? 'Mark Unread' : 'Mark Reviewed'}
                               </button>
                               <button
                                 type="button"
                                 onClick={() => void handleDeleteSubmission(sub)}
-                                className="px-2.5 py-1 text-xs font-medium text-red-600 border border-red-200 rounded-md bg-white hover:bg-red-50"
+                                className="px-2.5 py-1 text-xs font-medium text-red-300 border border-red-500/35 rounded-md bg-[#050B14] hover:bg-red-950/60"
                               >
                                 Delete
                               </button>
                             </div>
                           </div>
-                          <h3 className="font-serif text-lg font-semibold text-[#0A3161]">
+                          <h3 className="font-serif text-lg font-semibold text-white">
                             {sub.subject}
                           </h3>
-                          <p className="text-xs text-slate-600">
-                            From: <strong>{sub.name}</strong> ({sub.email})
+                          <p className="text-xs text-slate-300">
+                            From: <strong className="text-white">{sub.name}</strong> ({sub.email})
                             {sub.organization ? ` · ${sub.organization} (${sub.organizationType || ''})` : ''}
                           </p>
-                          <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line pt-1">
+                          <p className="text-sm text-slate-200 leading-relaxed whitespace-pre-line pt-1">
                             {sub.message}
                           </p>
                         </div>
@@ -2535,13 +2539,13 @@ export function AdminPage() {
           {/* TAB 5: PAYMENTS CONFIG & ZIP PROJECT EXPORT */}
           {activeTab === 'payments_export' && (
             <div className="space-y-8">
-              <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
+              <div className="grsei-card-3d rounded-2xl p-6 sm:p-8 space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <h2 className="font-serif text-2xl font-semibold text-[#0A3161]">
+                    <h2 className="font-serif text-2xl font-semibold text-white">
                       GlobalGiving Official Donation Integration
                     </h2>
-                    <p className="text-xs text-slate-500 max-w-2xl">
+                    <p className="text-xs text-slate-400 max-w-2xl">
                       GlobalGiving Project ID 80457 (<em>Hope Through Sports Empower Refugee Children</em>) is the sole official donation provider across the GRSEI website. All payment cards are processed exclusively by GlobalGiving—GRSEI never stores payment credentials or fabricates totals.
                     </p>
                   </div>
@@ -2558,87 +2562,87 @@ export function AdminPage() {
 
                 {/* Verified Integration Configuration Details */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="p-4 rounded-xl bg-[#F6F9FC] border border-slate-200 space-y-1">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <div className="p-4 rounded-xl bg-[#071122] border border-white/10 space-y-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                       Provider &amp; Project ID
                     </p>
-                    <p className="text-sm font-semibold text-[#0A3161]">
+                    <p className="text-sm font-semibold text-white">
                       GlobalGiving · Project ID:{' '}
-                      <span className="font-mono text-[#15803D]">{ORGANIZATION_INFO.globalGivingProjectId}</span>
+                      <span className="font-mono text-emerald-400">{ORGANIZATION_INFO.globalGivingProjectId}</span>
                     </p>
-                    <p className="text-xs text-slate-600">{ORGANIZATION_INFO.globalGivingProjectName}</p>
+                    <p className="text-xs text-slate-300">{ORGANIZATION_INFO.globalGivingProjectName}</p>
                   </div>
 
-                  <div className="p-4 rounded-xl bg-[#F6F9FC] border border-slate-200 space-y-1">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <div className="p-4 rounded-xl bg-[#071122] border border-white/10 space-y-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                       Official Project URL
                     </p>
                     <a
                       href={ORGANIZATION_INFO.globalGivingUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-xs font-medium text-[#0072CE] hover:underline break-all inline-flex items-center gap-1"
+                      className="text-xs font-medium text-[#38BDF8] hover:underline break-all inline-flex items-center gap-1"
                     >
                       <span>{ORGANIZATION_INFO.globalGivingUrl}</span>
                       <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
                     </a>
-                    <p className="text-[11px] font-mono text-slate-500">
+                    <p className="text-[11px] font-mono text-slate-400">
                       Short URL: {ORGANIZATION_INFO.globalGivingShortUrl}
                     </p>
                   </div>
 
-                  <div className="p-4 rounded-xl bg-[#F6F9FC] border border-slate-200 space-y-1">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <div className="p-4 rounded-xl bg-[#071122] border border-white/10 space-y-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                       Monthly Recurring URL
                     </p>
                     <a
                       href={ORGANIZATION_INFO.globalGivingMonthlyUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-xs font-medium text-[#0072CE] hover:underline break-all inline-flex items-center gap-1"
+                      className="text-xs font-medium text-[#38BDF8] hover:underline break-all inline-flex items-center gap-1"
                     >
                       <span>{ORGANIZATION_INFO.globalGivingMonthlyUrl}</span>
                       <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
                     </a>
                   </div>
 
-                  <div className="p-4 rounded-xl bg-[#F6F9FC] border border-slate-200 space-y-1">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <div className="p-4 rounded-xl bg-[#071122] border border-white/10 space-y-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                       Donation Form Status
                     </p>
-                    <p className="text-xs font-semibold text-[#15803D] flex items-center gap-1.5">
+                    <p className="text-xs font-semibold text-emerald-400 flex items-center gap-1.5">
                       <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       <span>Active (Homepage &amp; /donate)</span>
                     </p>
-                    <p className="text-[11px] text-slate-600 font-mono break-all">
+                    <p className="text-[11px] text-slate-300 font-mono break-all">
                       POST {ORGANIZATION_INFO.globalGivingCartEndpoint} · ONCE &amp; MONTH · $10–$85,000 USD
                     </p>
                   </div>
 
-                  <div className="p-4 rounded-xl bg-[#F6F9FC] border border-slate-200 space-y-1">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <div className="p-4 rounded-xl bg-[#071122] border border-white/10 space-y-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                       Widget Integration Status
                     </p>
-                    <p className="text-xs font-semibold text-[#15803D] flex items-center gap-1.5">
+                    <p className="text-xs font-semibold text-emerald-400 flex items-center gap-1.5">
                       <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       <span>Active on /donate (Isolated iframe + Blocked Fallback)</span>
                     </p>
-                    <p className="text-[11px] text-slate-600 font-mono break-all">
+                    <p className="text-[11px] text-slate-300 font-mono break-all">
                       {ORGANIZATION_INFO.globalGivingWidgetScriptUrl} · {`{ "projectids": "${ORGANIZATION_INFO.globalGivingProjectId}" }`}
                     </p>
                   </div>
 
-                  <div className="p-4 rounded-xl bg-[#F6F9FC] border border-slate-200 space-y-1">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <div className="p-4 rounded-xl bg-[#071122] border border-white/10 space-y-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                       Last Integration Test Status
                     </p>
                     <p
                       className={`text-xs font-semibold flex items-center gap-1.5 ${
                         ggTestResult.status === 'ok'
-                          ? 'text-[#15803D]'
+                          ? 'text-emerald-400'
                           : ggTestResult.status === 'blocked'
-                          ? 'text-amber-700'
-                          : 'text-slate-700'
+                          ? 'text-amber-300'
+                          : 'text-slate-200'
                       }`}
                     >
                       {ggTestResult.status === 'ok' ? (
@@ -2654,16 +2658,16 @@ export function AdminPage() {
                           : 'Ready to test'}
                       </span>
                     </p>
-                    <p className="text-[11px] text-slate-600 leading-relaxed">{ggTestResult.message}</p>
+                    <p className="text-[11px] text-slate-300 leading-relaxed">{ggTestResult.message}</p>
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl border border-[#0072CE]/25 bg-slate-50 flex flex-wrap items-center justify-between gap-4">
-                  <div className="space-y-0.5 text-xs text-slate-700">
-                    <p className="font-semibold text-[#0A3161]">
+                <div className="p-4 rounded-xl border border-[#38BDF8]/25 bg-[#071122] flex flex-wrap items-center justify-between gap-4">
+                  <div className="space-y-0.5 text-xs text-slate-300">
+                    <p className="font-semibold text-white">
                       Official GlobalGiving Donate Button &amp; Live Page Preview
                     </p>
-                    <p className="text-slate-600">
+                    <p className="text-slate-300">
                       All public Donate buttons, Homepage checkout card, and Footer links direct supporters to Project #{ORGANIZATION_INFO.globalGivingProjectId}.
                     </p>
                   </div>
@@ -2672,7 +2676,7 @@ export function AdminPage() {
                       href={ORGANIZATION_INFO.globalGivingUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-block hover:opacity-90 transition-opacity"
+                      className="inline-block rounded-lg bg-white/95 p-1.5 hover:opacity-90 transition-opacity"
                     >
                       <img
                         src={ORGANIZATION_INFO.globalGivingButtonImageUrl}
@@ -2683,7 +2687,7 @@ export function AdminPage() {
                     </a>
                     <Link
                       to="/donate"
-                      className="px-3.5 py-2 text-xs font-semibold text-[#0A3161] bg-white border border-slate-300 hover:border-[#0A3161] rounded-lg"
+                      className="px-3.5 py-2 text-xs font-semibold text-white bg-[#0D1B33] border border-white/15 hover:border-[#38BDF8] rounded-lg"
                     >
                       View Live /donate Page
                     </Link>
@@ -2692,14 +2696,14 @@ export function AdminPage() {
               </div>
 
               {/* Google Ads & Google Ad Grant Conversion Tags */}
-              <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
+              <div className="grsei-card-3d rounded-2xl p-6 sm:p-8 space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <h2 className="font-serif text-2xl font-semibold text-[#0A3161]">
+                    <h2 className="font-serif text-2xl font-semibold text-white">
                       Google Tag Manager &amp; Ad Grant Tags
                     </h2>
-                    <p className="text-xs text-slate-500 max-w-2xl">
-                      Google Tag Manager (<code>GTM-W7MP2G9M</code>) is installed once in <code>index.html</code> with Consent Mode v2 defaults and loads Google Ad Grants account <code>AW-18595148019</code>. Public route visits record standard <code>page_view</code> events without artificial page-view conversions, Contact form submissions fire the Contact conversion (<code>bIEPCLegt8QdEPPh7aJF</code>) only after confirmed email delivery, and other labels remain optional until configured in Google Ads.
+                    <p className="text-xs text-slate-400 max-w-2xl">
+                      Google Tag Manager (<code className="text-sky-300">GTM-W7MP2G9M</code>) is installed once in <code className="text-sky-300">index.html</code> with Consent Mode v2 defaults and loads Google Ad Grants account <code className="text-sky-300">AW-18595148019</code>. Public route visits record standard <code className="text-sky-300">page_view</code> events without artificial page-view conversions, Contact form submissions fire the Contact conversion (<code className="text-sky-300">bIEPCLegt8QdEPPh7aJF</code>) only after confirmed email delivery, and other labels remain optional until configured in Google Ads.
                     </p>
                   </div>
                   <button
@@ -2744,23 +2748,23 @@ export function AdminPage() {
 
                   return (
                     <div className="space-y-5">
-                      <div className="p-4 rounded-xl bg-[#F6F9FC] border border-slate-200 text-xs text-slate-700 flex flex-wrap items-center justify-between gap-3">
+                      <div className="p-4 rounded-xl bg-[#071122] border border-white/10 text-xs text-slate-300 flex flex-wrap items-center justify-between gap-3">
                         <span>
                           Tag Status:{' '}
-                          <strong className={hasValidAds || hasValidGa ? 'text-[#15803D]' : 'text-[#D97706]'}>
+                          <strong className={hasValidAds || hasValidGa ? 'text-emerald-400' : 'text-[#F59E0B]'}>
                             {hasValidAds || hasValidGa
                               ? `Active (${[hasValidAds ? adsDraft.googleAdsId.toUpperCase() : '', hasValidGa ? adsDraft.gaMeasurementId?.toUpperCase() : ''].filter(Boolean).join(' + ')})`
                               : 'Awaiting your Google Ads Tag ID (AW-...)'}
                           </strong>
                         </span>
-                        <span className="text-slate-500">
+                        <span className="text-slate-400">
                           Google Tag Manager GTM-W7MP2G9M (with AW-18595148019) is installed in index.html.
                         </span>
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-1.5">
-                          <label htmlFor="gads-id" className="block text-xs font-medium text-slate-700">
+                          <label htmlFor="gads-id" className="block text-xs font-medium text-slate-300">
                             Google Ads Conversion ID (AW-...)
                           </label>
                           <input
@@ -2769,12 +2773,12 @@ export function AdminPage() {
                             value={adsDraft.googleAdsId || ''}
                             onChange={(e) => updateAdsField('googleAdsId', e.target.value)}
                             placeholder="AW-18595148019"
-                            className="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-lg"
+                            className="w-full px-3 py-2 text-sm font-mono bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                           />
                         </div>
 
                         <div className="space-y-1.5">
-                          <label htmlFor="ga4-id" className="block text-xs font-medium text-slate-700">
+                          <label htmlFor="ga4-id" className="block text-xs font-medium text-slate-300">
                             Google Analytics 4 ID (Optional, G-...)
                           </label>
                           <input
@@ -2783,14 +2787,14 @@ export function AdminPage() {
                             value={adsDraft.gaMeasurementId || ''}
                             onChange={(e) => updateAdsField('gaMeasurementId', e.target.value)}
                             placeholder="G-XXXXXXXXXX"
-                            className="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-lg"
+                            className="w-full px-3 py-2 text-sm font-mono bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                           />
                         </div>
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
                         <div className="space-y-1">
-                          <label htmlFor="gads-pageview-label" className="block text-[11px] font-medium text-slate-600">
+                          <label htmlFor="gads-pageview-label" className="block text-[11px] font-medium text-slate-400">
                             Page View Conversion Label
                           </label>
                           <input
@@ -2799,11 +2803,11 @@ export function AdminPage() {
                             value={adsDraft.pageViewLabel || ''}
                             onChange={(e) => updateAdsField('pageViewLabel', e.target.value)}
                             placeholder="Optional verified label"
-                            className="w-full px-2.5 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg"
+                            className="w-full px-2.5 py-2 text-xs font-mono bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                           />
                         </div>
                         <div className="space-y-1">
-                          <label htmlFor="gads-contact-label" className="block text-[11px] font-medium text-slate-600">
+                          <label htmlFor="gads-contact-label" className="block text-[11px] font-medium text-slate-400">
                             Contact Submit Label
                           </label>
                           <input
@@ -2812,11 +2816,11 @@ export function AdminPage() {
                             value={adsDraft.contactLabel || ''}
                             onChange={(e) => updateAdsField('contactLabel', e.target.value)}
                             placeholder="bIEPCLegt8QdEPPh7aJF"
-                            className="w-full px-2.5 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg"
+                            className="w-full px-2.5 py-2 text-xs font-mono bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                           />
                         </div>
                         <div className="space-y-1">
-                          <label htmlFor="gads-donation-label" className="block text-[11px] font-medium text-slate-600">
+                          <label htmlFor="gads-donation-label" className="block text-[11px] font-medium text-slate-400">
                             Donation Label
                           </label>
                           <input
@@ -2825,11 +2829,11 @@ export function AdminPage() {
                             value={adsDraft.donationLabel || ''}
                             onChange={(e) => updateAdsField('donationLabel', e.target.value)}
                             placeholder="Optional label"
-                            className="w-full px-2.5 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg"
+                            className="w-full px-2.5 py-2 text-xs font-mono bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                           />
                         </div>
                         <div className="space-y-1">
-                          <label htmlFor="gads-partner-label" className="block text-[11px] font-medium text-slate-600">
+                          <label htmlFor="gads-partner-label" className="block text-[11px] font-medium text-slate-400">
                             Partnership Label
                           </label>
                           <input
@@ -2838,11 +2842,11 @@ export function AdminPage() {
                             value={adsDraft.partnerLabel || ''}
                             onChange={(e) => updateAdsField('partnerLabel', e.target.value)}
                             placeholder="Optional label"
-                            className="w-full px-2.5 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg"
+                            className="w-full px-2.5 py-2 text-xs font-mono bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                           />
                         </div>
                         <div className="space-y-1">
-                          <label htmlFor="gads-newsletter-label" className="block text-[11px] font-medium text-slate-600">
+                          <label htmlFor="gads-newsletter-label" className="block text-[11px] font-medium text-slate-400">
                             Newsletter Label
                           </label>
                           <input
@@ -2851,11 +2855,11 @@ export function AdminPage() {
                             value={adsDraft.newsletterLabel || ''}
                             onChange={(e) => updateAdsField('newsletterLabel', e.target.value)}
                             placeholder="Optional label"
-                            className="w-full px-2.5 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg"
+                            className="w-full px-2.5 py-2 text-xs font-mono bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                           />
                         </div>
                         <div className="space-y-1">
-                          <label htmlFor="gads-talent-label" className="block text-[11px] font-medium text-slate-600">
+                          <label htmlFor="gads-talent-label" className="block text-[11px] font-medium text-slate-400">
                             Talent Unbound Label
                           </label>
                           <input
@@ -2864,7 +2868,7 @@ export function AdminPage() {
                             value={adsDraft.talentLabel || ''}
                             onChange={(e) => updateAdsField('talentLabel', e.target.value)}
                             placeholder="Optional label"
-                            className="w-full px-2.5 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg"
+                            className="w-full px-2.5 py-2 text-xs font-mono bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                           />
                         </div>
                       </div>
@@ -2873,13 +2877,13 @@ export function AdminPage() {
                 })()}
               </div>
 
-              <div className="bg-gradient-to-r from-[#062044] via-[#0A3161] to-[#114686] text-white rounded-2xl p-6 sm:p-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+              <div className="grsei-card-3d text-white rounded-2xl p-6 sm:p-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
                 <div className="space-y-2 max-w-xl">
-                  <h2 className="font-serif text-2xl font-semibold">
+                  <h2 className="font-serif text-2xl font-semibold text-white">
                     Download Website Build &amp; Deployment Packages
                   </h2>
                   <p className="text-sm text-slate-300 leading-relaxed">
-                    Use <strong>Cloudflare Static ZIP</strong> for Cloudflare Pages Direct Upload (already compiled, no TypeScript files), or <strong>Full Source ZIP</strong> for GitHub, Render, or Railway with Node.js SMTP email support.
+                    Use <strong className="text-white">Cloudflare Static ZIP</strong> for Cloudflare Pages Direct Upload (already compiled, no TypeScript files), or <strong className="text-white">Full Source ZIP</strong> for GitHub, Render, or Railway with Node.js SMTP email support.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -2899,7 +2903,7 @@ export function AdminPage() {
                   </a>
                   <Link
                     to="/deployment"
-                    className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium border border-white/25 rounded-lg hover:bg-white/10 transition-colors"
+                    className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium border border-white/20 bg-white/5 rounded-lg hover:bg-white/10 transition-colors"
                   >
                     <span>Deployment Guide</span>
                   </Link>
@@ -2911,20 +2915,20 @@ export function AdminPage() {
           {/* TAB 6: TALENT UNBOUND CREATOR VERIFICATION & POSTS */}
           {activeTab === 'talent' && (
             <div className="space-y-8">
-              <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
+              <div className="grsei-card-3d rounded-2xl p-6 sm:p-8 space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <h2 className="font-serif text-2xl font-semibold text-[#0A3161]">
+                    <h2 className="font-serif text-2xl font-semibold text-white">
                       Talent Unbound Creator Verification ({talentCreators.length})
                     </h2>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-400">
                       Review each creator&apos;s two social media links within 15 minutes – 4 hours and verify them so they can post photos and videos.
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
                     <Link
                       to="/talent-unbound"
-                      className="px-3.5 py-2 text-xs font-semibold text-[#0072CE] border border-[#0072CE]/30 rounded-lg hover:bg-[#F6F9FC]"
+                      className="px-3.5 py-2 text-xs font-semibold text-sky-300 border border-sky-400/35 rounded-lg bg-[#071122] hover:bg-sky-950/50 transition-colors"
                     >
                       Open Talent Unbound
                     </Link>
@@ -2934,7 +2938,7 @@ export function AdminPage() {
                         void loadTalentAdmin(session.access_token);
                         void fetchAuthProviderStatus().then(setAuthProviders);
                       }}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border border-slate-300 rounded-lg hover:bg-slate-50"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-200 bg-[#071122] border border-white/15 rounded-lg hover:bg-white/10 transition-colors"
                     >
                       <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Refresh</span>
@@ -2943,17 +2947,17 @@ export function AdminPage() {
                 </div>
 
                 {/* Live Supabase Auth Provider & Database Status */}
-                <div className="p-4 rounded-xl bg-[#F6F9FC] border border-slate-200 space-y-2 text-xs">
+                <div className="p-4 rounded-xl bg-[#071122] border border-white/10 space-y-2 text-xs">
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className="font-semibold text-[#0A3161]">Live Sign-In Providers:</span>
-                    <span className="px-2 py-0.5 rounded bg-emerald-50 text-[#15803D] border border-emerald-200 font-medium">
+                    <span className="font-semibold text-white">Live Sign-In Providers:</span>
+                    <span className="px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-300 border border-emerald-500/40 font-medium">
                       Email &amp; Password: Active
                     </span>
                     <span
                       className={`px-2 py-0.5 rounded border font-medium ${
                         authProviders.google
-                          ? 'bg-emerald-50 text-[#15803D] border-emerald-200'
-                          : 'bg-amber-50 text-amber-800 border-amber-200'
+                          ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/40'
+                          : 'bg-amber-950/60 text-amber-300 border-amber-500/40'
                       }`}
                     >
                       Google / Gmail: {authProviders.google ? 'Active' : 'Disabled in Supabase'}
@@ -2961,37 +2965,37 @@ export function AdminPage() {
                     <span
                       className={`px-2 py-0.5 rounded border font-medium ${
                         authProviders.facebook
-                          ? 'bg-emerald-50 text-[#15803D] border-emerald-200'
-                          : 'bg-amber-50 text-amber-800 border-amber-200'
+                          ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/40'
+                          : 'bg-amber-950/60 text-amber-300 border-amber-500/40'
                       }`}
                     >
                       Facebook: {authProviders.facebook ? 'Active' : 'Disabled in Supabase'}
                     </span>
                   </div>
                   {(!authProviders.google || !authProviders.facebook) && (
-                    <p className="text-slate-600 leading-relaxed">
+                    <p className="text-slate-300 leading-relaxed">
                       To activate Gmail &amp; Facebook sign-in: open{' '}
-                      <strong>Supabase Dashboard → Authentication → Sign In / Providers</strong>, turn ON{' '}
-                      <strong>Google</strong> and <strong>Facebook</strong> with your OAuth Client ID &amp; Secret, and add{' '}
-                      <code className="bg-white px-1 py-0.5 rounded border border-slate-200">
+                      <strong className="text-white">Supabase Dashboard → Authentication → Sign In / Providers</strong>, turn ON{' '}
+                      <strong className="text-white">Google</strong> and <strong className="text-white">Facebook</strong> with your OAuth Client ID &amp; Secret, and add{' '}
+                      <code className="bg-[#050B14] text-sky-300 px-1.5 py-0.5 rounded border border-white/15">
                         https://www.grseirefugeesports.org/talent-unbound
                       </code>{' '}
-                      under <strong>Authentication → URL Configuration → Redirect URLs</strong>.
+                      under <strong className="text-white">Authentication → URL Configuration → Redirect URLs</strong>.
                     </p>
                   )}
                   {!talentTablesReady && (
-                    <p className="text-amber-800 font-medium">
-                      Note: Supabase tables <code>talent_creators</code> and <code>talent_posts</code> are not created yet — creator accounts still sign up via Supabase Auth, and running the Talent Unbound SQL migration enables full public moderation on Cloudflare.
+                    <p className="text-amber-300 font-medium">
+                      Note: Supabase tables <code className="bg-[#050B14] px-1 py-0.5 rounded border border-white/15">talent_creators</code> and <code className="bg-[#050B14] px-1 py-0.5 rounded border border-white/15">talent_posts</code> are not created yet — creator accounts still sign up via Supabase Auth, and running the Talent Unbound SQL migration enables full public moderation on Cloudflare.
                     </p>
                   )}
                 </div>
 
                 {talentLoading ? (
-                  <p className="text-sm text-slate-500 py-6 text-center">
+                  <p className="text-sm text-slate-400 py-6 text-center">
                     Loading Talent Unbound applications...
                   </p>
                 ) : talentCreators.length === 0 ? (
-                  <div className="py-10 text-center border border-dashed border-slate-300 rounded-xl text-sm text-slate-600">
+                  <div className="py-10 text-center border border-dashed border-white/20 rounded-xl text-sm text-slate-400 bg-[#071122]/50">
                     No Talent Unbound creator registrations yet.
                   </div>
                 ) : (
@@ -2999,19 +3003,19 @@ export function AdminPage() {
                     {talentCreators.map((creator) => (
                       <div
                         key={creator.id}
-                        className="p-5 border border-slate-200 rounded-xl bg-[#F6F9FC] space-y-3"
+                        className="p-5 border border-white/10 rounded-xl bg-[#071122] space-y-3"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-4">
                           <div className="space-y-1">
-                            <p className="text-xs font-medium text-slate-500">
+                            <p className="text-xs font-medium text-slate-400">
                               {creator.category} · {creator.authProvider.toUpperCase()} · {creator.level} ({creator.referralCount} invited)
                             </p>
-                            <h3 className="font-serif text-lg font-semibold text-[#0A3161]">
+                            <h3 className="font-serif text-lg font-semibold text-white">
                               {creator.fullName}
                               {creator.stageName ? ` (${creator.stageName})` : ''}
                             </h3>
-                            <p className="text-xs text-slate-600">
-                              {creator.email} · Code: <span className="font-mono">{creator.referralCode}</span>
+                            <p className="text-xs text-slate-300">
+                              {creator.email} · Code: <span className="font-mono text-sky-300">{creator.referralCode}</span>
                             </p>
                           </div>
 
@@ -3019,10 +3023,10 @@ export function AdminPage() {
                             <span
                               className={`text-xs font-semibold px-2.5 py-1 rounded border ${
                                 creator.status === 'approved'
-                                  ? 'text-[#15803D] bg-emerald-50 border-emerald-200'
+                                  ? 'text-emerald-300 bg-emerald-950/60 border-emerald-500/40'
                                   : creator.status === 'rejected'
-                                  ? 'text-red-700 bg-red-50 border-red-200'
-                                  : 'text-[#B45309] bg-amber-50 border-amber-200'
+                                  ? 'text-red-300 bg-red-950/60 border-red-500/40'
+                                  : 'text-amber-300 bg-amber-950/60 border-amber-500/40'
                               }`}
                             >
                               {creator.status.toUpperCase()}
@@ -3069,7 +3073,7 @@ export function AdminPage() {
                                     void loadTalentAdmin(session.access_token);
                                   }
                                 }}
-                                className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg"
+                                className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors"
                               >
                                 Approve &amp; Verify
                               </button>
@@ -3099,7 +3103,7 @@ export function AdminPage() {
                                     void loadTalentAdmin(session.access_token);
                                   }
                                 }}
-                                className="px-3 py-1.5 text-xs font-medium text-red-700 border border-red-200 bg-white hover:bg-red-50 rounded-lg"
+                                className="px-3 py-1.5 text-xs font-medium text-red-300 border border-red-500/35 bg-red-950/30 hover:bg-red-950/60 rounded-lg transition-colors"
                               >
                                 Reject
                               </button>
@@ -3107,25 +3111,25 @@ export function AdminPage() {
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-white p-3 rounded-lg border border-slate-200">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-[#050B14] p-3 rounded-lg border border-white/10 text-slate-300">
                           <p className="truncate">
-                            <strong>Social 1:</strong>{' '}
+                            <strong className="text-slate-200">Social 1:</strong>{' '}
                             <a
                               href={creator.socialLink1}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-[#0072CE] hover:underline"
+                              className="text-sky-300 hover:underline"
                             >
                               {creator.socialLink1}
                             </a>
                           </p>
                           <p className="truncate">
-                            <strong>Social 2:</strong>{' '}
+                            <strong className="text-slate-200">Social 2:</strong>{' '}
                             <a
                               href={creator.socialLink2}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-[#0072CE] hover:underline"
+                              className="text-sky-300 hover:underline"
                             >
                               {creator.socialLink2}
                             </a>
@@ -3137,24 +3141,24 @@ export function AdminPage() {
                 )}
               </div>
 
-              <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-4">
-                <h3 className="font-serif text-xl font-semibold text-[#0A3161]">
+              <div className="grsei-card-3d rounded-2xl p-6 sm:p-8 space-y-4">
+                <h3 className="font-serif text-xl font-semibold text-white">
                   Creator Photos &amp; Videos ({talentPosts.length})
                 </h3>
                 {talentPosts.length === 0 ? (
-                  <p className="text-xs text-slate-500">No creator posts published yet.</p>
+                  <p className="text-xs text-slate-400">No creator posts published yet.</p>
                 ) : (
-                  <div className="divide-y divide-slate-200">
+                  <div className="divide-y divide-white/10">
                     {talentPosts.map((post) => (
                       <div
                         key={post.id}
                         className="py-3 flex flex-wrap items-center justify-between gap-4"
                       >
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-[#0A3161] truncate">
+                          <p className="text-sm font-semibold text-white truncate">
                             {post.title}
                           </p>
-                          <p className="text-xs text-slate-500">
+                          <p className="text-xs text-slate-400">
                             By {post.creatorName} · {post.mediaType} ·{' '}
                             {post.published ? 'Published' : 'Hidden'}
                           </p>
@@ -3182,7 +3186,7 @@ export function AdminPage() {
                               }
                               void loadTalentAdmin(session.access_token);
                             }}
-                            className="px-3 py-1.5 text-xs font-medium border border-slate-300 rounded-lg hover:bg-slate-50"
+                            className="px-3 py-1.5 text-xs font-medium text-slate-200 bg-[#071122] border border-white/15 rounded-lg hover:bg-white/10 transition-colors"
                           >
                             {post.published ? 'Hide' : 'Publish'}
                           </button>
@@ -3201,7 +3205,7 @@ export function AdminPage() {
                               }
                               void loadTalentAdmin(session.access_token);
                             }}
-                            className="p-2 text-red-600 border border-red-200 rounded-lg hover:bg-red-50"
+                            className="p-2 text-red-300 border border-red-500/35 bg-red-950/30 rounded-lg hover:bg-red-950/60 transition-colors"
                             aria-label={`Delete ${post.title}`}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -3220,19 +3224,19 @@ export function AdminPage() {
       {/* Edit Media Modal */}
       {editingMedia && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#062044]/80 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#040914]/90 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-lg bg-white rounded-2xl p-6 space-y-5 shadow-2xl">
+          <div className="w-full max-w-lg bg-[#0B172C] border border-white/15 rounded-2xl p-6 space-y-5 shadow-2xl text-slate-100">
             <div className="flex items-center justify-between">
-              <h3 className="font-serif text-xl font-semibold text-[#0A3161]">
+              <h3 className="font-serif text-xl font-semibold text-white">
                 Edit Media Entry
               </h3>
               <button
                 type="button"
                 onClick={() => setEditingMedia(null)}
-                className="p-2 text-slate-500 hover:text-[#0A3161]"
+                className="p-2 text-slate-400 hover:text-white transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -3240,22 +3244,22 @@ export function AdminPage() {
 
             <form onSubmit={handleSaveMediaEdit} className="space-y-4">
               <div className="space-y-1">
-                <label className="block text-sm font-medium text-slate-800">Title</label>
+                <label className="block text-sm font-medium text-slate-200">Title</label>
                 <input
                   type="text"
                   required
                   value={editingMedia.title}
                   onChange={(e) => setEditingMedia({ ...editingMedia, title: e.target.value })}
-                  className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
+                  className="w-full px-3.5 py-2 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="block text-sm font-medium text-slate-800">Category</label>
+                <label className="block text-sm font-medium text-slate-200">Category</label>
                 <select
                   value={editingMedia.category || PROGRAMME_CATEGORIES[0]}
                   onChange={(e) => setEditingMedia({ ...editingMedia, category: e.target.value })}
-                  className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                  className="w-full px-3.5 py-2 text-sm bg-[#071122] text-slate-100 border border-white/15 rounded-lg"
                 >
                   {PROGRAMME_CATEGORIES.map((c) => (
                     <option key={c} value={c}>{c}</option>
@@ -3265,31 +3269,31 @@ export function AdminPage() {
 
               {editingMedia.media_type === 'youtube' && (
                 <div className="space-y-1">
-                  <label className="block text-sm font-medium text-slate-800">YouTube URL</label>
+                  <label className="block text-sm font-medium text-slate-200">YouTube URL</label>
                   <input
                     type="url"
                     value={editingMedia.youtube_url || ''}
                     onChange={(e) =>
                       setEditingMedia({ ...editingMedia, youtube_url: e.target.value })
                     }
-                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
+                    className="w-full px-3.5 py-2 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                   />
                 </div>
               )}
 
               <div className="space-y-1">
-                <label className="block text-sm font-medium text-slate-800">Description</label>
+                <label className="block text-sm font-medium text-slate-200">Description</label>
                 <textarea
                   rows={3}
                   value={editingMedia.description || ''}
                   onChange={(e) =>
                     setEditingMedia({ ...editingMedia, description: e.target.value })
                   }
-                  className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
+                  className="w-full px-3.5 py-2 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                 />
               </div>
 
-              <label className="flex items-center gap-2 text-sm text-slate-700">
+              <label className="flex items-center gap-2 text-sm text-slate-200">
                 <input
                   type="checkbox"
                   checked={editingMedia.published}
@@ -3304,14 +3308,14 @@ export function AdminPage() {
                 <button
                   type="button"
                   onClick={() => setEditingMedia(null)}
-                  className="px-4 py-2 text-sm font-medium border border-slate-300 rounded-lg"
+                  className="px-4 py-2 text-sm font-medium text-slate-200 bg-[#071122] border border-white/15 rounded-lg hover:bg-white/10 transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingMediaEdit}
-                  className="px-5 py-2 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg"
+                  className="px-5 py-2 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors"
                 >
                   {savingMediaEdit ? 'Saving...' : 'Save Changes'}
                 </button>
