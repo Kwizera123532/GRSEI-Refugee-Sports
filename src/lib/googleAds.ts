@@ -4,12 +4,20 @@ declare global {
   interface Window {
     dataLayer?: unknown[];
     gtag?: (...args: unknown[]) => void;
+    google_tag_manager?: Record<string, unknown>;
+    google_tag_data?: {
+      tidr?: {
+        destination?: Record<string, unknown>;
+        container?: Record<string, unknown>;
+      };
+    };
     __grseiConfiguredTagIds?: Set<string>;
     __grseiFiredConversions?: Set<string>;
+    __grseiGtmFallbackScheduled?: boolean;
   }
 }
 
-export const ACTIVE_GTM_CONTAINER_ID = 'GTM-585GNXGW';
+export const ACTIVE_GTM_CONTAINER_ID = 'GTM-W7MP2G9M';
 export const DEFAULT_GOOGLE_ADS_ID = 'AW-18595148019';
 export const DEFAULT_PAGE_VIEW_CONVERSION_LABEL = '';
 export const DEFAULT_CONTACT_CONVERSION_LABEL = 'bIEPCLegt8QdEPPh7aJF';
@@ -131,9 +139,66 @@ function isGtmPresent(): boolean {
   return false;
 }
 
+function isTagLoadedInRuntime(tagId: string): boolean {
+  if (!tagId || typeof window === 'undefined' || typeof document === 'undefined') {
+    return false;
+  }
+  const normalized = tagId.toUpperCase();
+  if (window.google_tag_manager?.[normalized]) return true;
+  if (window.google_tag_data?.tidr?.destination?.[normalized]) return true;
+  if (window.google_tag_data?.tidr?.container?.[normalized]) return true;
+  if (
+    document.querySelector(
+      `script[src*="googletagmanager.com/gtag/js"][src*="${normalized}"]`
+    )
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function injectDirectGtagScript(primaryId: string, adsId: string, gaId: string) {
+  if (
+    typeof window === 'undefined' ||
+    typeof document === 'undefined' ||
+    !primaryId ||
+    !window.gtag
+  ) {
+    return;
+  }
+
+  if (
+    !document.querySelector(
+      'script[data-grsei-gtag="true"], script[src*="googletagmanager.com/gtag/js"]'
+    )
+  ) {
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(primaryId)}`;
+    script.setAttribute('data-grsei-gtag', 'true');
+    document.head.appendChild(script);
+    window.gtag('js', new Date());
+  }
+
+  if (!window.__grseiConfiguredTagIds) {
+    window.__grseiConfiguredTagIds = new Set<string>();
+  }
+
+  if (adsId && !window.__grseiConfiguredTagIds.has(adsId) && !isTagLoadedInRuntime(adsId)) {
+    window.gtag('config', adsId);
+    window.__grseiConfiguredTagIds.add(adsId);
+  }
+  if (gaId && !window.__grseiConfiguredTagIds.has(gaId) && !isTagLoadedInRuntime(gaId)) {
+    window.gtag('config', gaId, { send_page_view: false });
+    window.__grseiConfiguredTagIds.add(gaId);
+  }
+}
+
 /**
  * Ensures dataLayer/gtag command queue exists and avoids competing gtag.js injection
- * when Google Tag Manager (GTM-585GNXGW) is present for AW-18595148019.
+ * when Google Tag Manager (GTM-W7MP2G9M) already loads AW-18595148019.
+ * If GTM has not registered AW-18595148019 after loading,
+ * safely activates gtag.js?id=AW-18595148019 once without duplicating tags.
  * Never loads gtag.js using a GTM container ID.
  */
 export function ensureGoogleTagsInitialized(rawConfig?: GoogleAdsConfig): {
@@ -180,19 +245,46 @@ export function ensureGoogleTagsInitialized(rawConfig?: GoogleAdsConfig): {
   }
 
   const gtmActive = isGtmPresent();
+  const primaryId = adsId || gaId;
 
   if (gtmActive) {
-    // GTM-585GNXGW manages the Google Ad Grants base tag (AW-18595148019) and Conversion Linker.
-    // Record it as active so we never inject a competing duplicate gtag.js script.
-    window.__grseiConfiguredTagIds.add(DEFAULT_GOOGLE_ADS_ID);
+    // Check if GTM has already registered the primary Google Ads / GA tag.
+    if (adsId && isTagLoadedInRuntime(adsId)) {
+      window.__grseiConfiguredTagIds.add(adsId);
+    }
+    if (gaId && isTagLoadedInRuntime(gaId)) {
+      window.__grseiConfiguredTagIds.add(gaId);
+    }
 
-    // If an admin intentionally configured a separate regular Google Ads account (AW-...)
-    // or a valid GA4 Measurement ID (G-...), register its config via the shared dataLayer queue.
-    if (adsId && adsId !== DEFAULT_GOOGLE_ADS_ID && !window.__grseiConfiguredTagIds.has(adsId)) {
+    // If GTM-585GNXGW is unpublished or empty (has not loaded AW-18595148019 yet),
+    // verify once after GTM loads and fall back to direct gtag.js only if still missing.
+    if (
+      primaryId &&
+      !isTagLoadedInRuntime(primaryId) &&
+      !window.__grseiGtmFallbackScheduled &&
+      typeof window.setTimeout === 'function'
+    ) {
+      window.__grseiGtmFallbackScheduled = true;
+      window.setTimeout(() => {
+        if (!isTagLoadedInRuntime(primaryId)) {
+          injectDirectGtagScript(primaryId, adsId, gaId);
+        } else {
+          window.__grseiConfiguredTagIds?.add(primaryId);
+        }
+      }, 1200);
+    }
+
+    // If an admin intentionally configured a secondary Ads or GA4 ID not loaded by GTM, queue its config.
+    if (
+      adsId &&
+      adsId !== DEFAULT_GOOGLE_ADS_ID &&
+      !window.__grseiConfiguredTagIds.has(adsId) &&
+      !isTagLoadedInRuntime(adsId)
+    ) {
       window.gtag('config', adsId, { send_page_view: false });
       window.__grseiConfiguredTagIds.add(adsId);
     }
-    if (gaId && !window.__grseiConfiguredTagIds.has(gaId)) {
+    if (gaId && !window.__grseiConfiguredTagIds.has(gaId) && !isTagLoadedInRuntime(gaId)) {
       window.gtag('config', gaId, { send_page_view: false });
       window.__grseiConfiguredTagIds.add(gaId);
     }
@@ -200,30 +292,7 @@ export function ensureGoogleTagsInitialized(rawConfig?: GoogleAdsConfig): {
     return { adsId, gaId };
   }
 
-  const primaryId = adsId || gaId;
-  if (
-    primaryId &&
-    !document.querySelector(
-      'script[data-grsei-gtag="true"], script[src*="googletagmanager.com/gtag/js"]'
-    )
-  ) {
-    const script = document.createElement('script');
-    script.async = true;
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(primaryId)}`;
-    script.setAttribute('data-grsei-gtag', 'true');
-    document.head.appendChild(script);
-    window.gtag('js', new Date());
-  }
-
-  if (adsId && !window.__grseiConfiguredTagIds.has(adsId)) {
-    window.gtag('config', adsId, { send_page_view: false });
-    window.__grseiConfiguredTagIds.add(adsId);
-  }
-  if (gaId && !window.__grseiConfiguredTagIds.has(gaId)) {
-    window.gtag('config', gaId, { send_page_view: false });
-    window.__grseiConfiguredTagIds.add(gaId);
-  }
-
+  injectDirectGtagScript(primaryId, adsId, gaId);
   return { adsId, gaId };
 }
 

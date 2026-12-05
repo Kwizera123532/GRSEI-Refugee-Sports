@@ -2699,7 +2699,7 @@ export function AdminPage() {
                       Google Tag Manager &amp; Ad Grant Tags
                     </h2>
                     <p className="text-xs text-slate-500 max-w-2xl">
-                      Google Tag Manager (<code>GTM-585GNXGW</code>) is installed once in <code>index.html</code> with Consent Mode v2 defaults for Google Ad Grants account <code>AW-18595148019</code>. Public route visits record standard <code>page_view</code> events without artificial page-view conversions, Contact form submissions fire the Contact conversion (<code>bIEPCLegt8QdEPPh7aJF</code>) only after confirmed email delivery, and other labels remain optional until configured in Google Ads.
+                      Google Tag Manager (<code>GTM-W7MP2G9M</code>) is installed once in <code>index.html</code> with Consent Mode v2 defaults and loads Google Ad Grants account <code>AW-18595148019</code>. Public route visits record standard <code>page_view</code> events without artificial page-view conversions, Contact form submissions fire the Contact conversion (<code>bIEPCLegt8QdEPPh7aJF</code>) only after confirmed email delivery, and other labels remain optional until configured in Google Ads.
                     </p>
                   </div>
                   <button
@@ -2754,7 +2754,7 @@ export function AdminPage() {
                           </strong>
                         </span>
                         <span className="text-slate-500">
-                          Google Tag Manager GTM-585GNXGW is installed in index.html (publish GTM-585GNXGW with AW-18595148019 &amp; Conversion Linker to activate tags live).
+                          Google Tag Manager GTM-W7MP2G9M (with AW-18595148019) is installed in index.html.
                         </span>
                       </div>
 
