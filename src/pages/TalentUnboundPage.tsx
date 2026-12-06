@@ -42,10 +42,12 @@ import {
   type InvitedFriendSummary,
 } from '../lib/talentSupabase';
 import { useCms } from '../context/CmsContext';
+import { DEFAULT_CMS_STATE } from '../data/defaults';
 import { trackGoogleAdsConversion } from '../lib/googleAds';
 import type { TalentCreator, TalentLevel, TalentPost } from '../types';
 import { ResilientImage } from '../components/ResilientImage';
 import { SeoHead } from '../components/SeoHead';
+import { TalentUnboundHistory } from '../components/TalentUnboundHistory';
 
 const TALENT_CATEGORIES = [
   'Football & Athletics',
@@ -404,13 +406,26 @@ export function TalentUnboundPage() {
     };
   }, [loadPublicFeed, loadCreatorProfile, tryCompletePendingProfile, searchParams]);
 
-  const scrollToPortal = (tab?: 'register' | 'login' | 'reset') => {
-    if (tab) setAuthTab(tab);
-    const el = document.getElementById('creator-portal');
+  const scrollToSection = useCallback((sectionId: string) => {
+    const el = document.getElementById(sectionId);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+  }, []);
+
+  const scrollToPortal = (tab?: 'register' | 'login' | 'reset') => {
+    if (tab) setAuthTab(tab);
+    scrollToSection('creator-portal');
   };
+
+  useEffect(() => {
+    const hash = window.location.hash.replace(/^#/, '');
+    if (!hash) return;
+    const timer = window.setTimeout(() => {
+      scrollToSection(hash);
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [scrollToSection]);
 
   const handleOAuthLogin = async (provider: 'google' | 'facebook') => {
     setAuthError(null);
@@ -879,11 +894,45 @@ export function TalentUnboundPage() {
 
   const tierMeta = creatorProfile ? getLevelMeta(creatorProfile.level) : null;
 
+  const talentConfig = cms.talentUnbound || DEFAULT_CMS_STATE.talentUnbound!;
+
+  const talentStructuredData = useMemo(
+    () => ({
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: 'Talent Unbound Content Creators – Talent Has No Borders | GRSEI Talent Development Programme',
+      url: 'https://www.grseirefugeesports.org/talent-unbound',
+      description:
+        'Talent Has No Borders. Official GRSEI Talent Development Programme featuring Talent Unbound Content Creators including pioneering creators Milcash and Black Comedy, Talent Unbound Events, and Question of the Moments.',
+      about: [
+        {
+          '@type': 'Thing',
+          name: 'GRSEI Talent Development Programme',
+        },
+        {
+          '@type': 'Person',
+          name: 'Milcash',
+          description:
+            'Milcash – Talent Unbound Pioneer Creator who reached a reported milestone of approximately 300,000 followers within approximately three months.',
+        },
+        {
+          '@type': 'Person',
+          name: 'Black Comedy',
+          description:
+            'Black Comedy – Talent Unbound Pioneer Creator who grew from 100,000+ TikTok followers to a reported milestone of more than 150,000 followers.',
+        },
+      ],
+    }),
+    []
+  );
+
   return (
     <>
       <SeoHead
-        title="Talent Unbound – Official Creator Portal & Showcase | GRSEI"
-        description="Join GRSEI Talent Unbound to showcase refugee and youth sports, music, arts, and digital talent. Sign up with Google, Facebook, or email and share your work worldwide."
+        title="Talent Unbound Content Creators – Talent Has No Borders | GRSEI Talent Development Programme"
+        description="Discover GRSEI Talent Unbound Content Creators including pioneering creators Milcash and Black Comedy. Talent Has No Borders — building youth opportunities in Burundi."
+        keywords="Talent Unbound Content Creators, Milcash – Talent Unbound Pioneer Creator, Black Comedy – Talent Unbound Pioneer Creator, Talent Has No Borders, GRSEI Talent Development Programme"
+        structuredData={talentStructuredData}
       />
 
       {/* Hero Section */}
@@ -892,7 +941,7 @@ export function TalentUnboundPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-8 space-y-5">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
-                Official GRSEI Creator Platform · Giharo, Burundi
+                GRSEI Talent Development Programme · Giharo, Burundi · {talentConfig.slogan}
               </p>
               <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-tight text-white">
                 Talent Unbound
@@ -908,6 +957,13 @@ export function TalentUnboundPage() {
                 >
                   <UserPlus className="w-4 h-4" aria-hidden="true" />
                   <span>Join Now Talent Unbound</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollToSection('content-creators')}
+                  className="inline-flex items-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white border border-[#F59E0B]/40 bg-[#F59E0B]/10 hover:bg-[#F59E0B]/20 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <span>Our Creator Journey</span>
                 </button>
                 <button
                   type="button"
@@ -948,8 +1004,15 @@ export function TalentUnboundPage() {
         </div>
       </section>
 
+      {/* Permanent Content Creators History, About Talent Unbound, Slogan & Connected Activities */}
+      <TalentUnboundHistory
+        config={talentConfig}
+        onJoinClick={() => scrollToPortal('register')}
+        onScrollToSection={scrollToSection}
+      />
+
       {/* Creator Registration, Login, Verification & Studio */}
-      <section id="creator-portal" className="py-16 sm:py-20 bg-[#050B14] border-b border-white/10">
+      <section id="creator-portal" className="scroll-mt-32 py-16 sm:py-20 bg-[#050B14] border-b border-white/10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           {/* Password Recovery Return Flow */}
           {isRecoveryMode && session ? (
@@ -2020,7 +2083,7 @@ export function TalentUnboundPage() {
       </section>
 
       {/* Public Talent Unbound Showcase */}
-      <section className="py-16 sm:py-24 bg-[#060E1C]">
+      <section id="creator-showcase" className="scroll-mt-32 py-16 sm:py-24 bg-[#060E1C]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div className="space-y-2 max-w-2xl">

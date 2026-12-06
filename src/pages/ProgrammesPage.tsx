@@ -238,6 +238,15 @@ export function ProgrammesPage() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-4 pt-2">
+                    {prog.slug === 'talent-development-creative-arts' && (
+                      <Link
+                        to="/talent-unbound#content-creators"
+                        className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] rounded-lg transition-colors"
+                      >
+                        <span>Explore Talent Unbound &amp; Creators</span>
+                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                      </Link>
+                    )}
                     <Link
                       to={`/gallery?category=${encodeURIComponent(prog.title)}`}
                       className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white border border-white/25 bg-white/5 hover:border-[#38BDF8] hover:bg-white/10 rounded-lg transition-colors"

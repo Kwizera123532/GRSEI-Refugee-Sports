@@ -70,6 +70,90 @@ function mergeCmsWithDefaults(loaded: CmsState): CmsState {
     return story;
   });
 
+  const defaultTu = DEFAULT_CMS_STATE.talentUnbound!;
+  const loadedTu = loaded.talentUnbound;
+  const rawStories = Array.isArray(loadedTu?.creatorStories)
+    ? loadedTu.creatorStories
+    : [];
+
+  // Build deduplicated map preserving pioneering creators permanently with immutable historical records
+  const pioneerById = new Map(
+    defaultTu.creatorStories.map((p) => [p.id, p])
+  );
+  const pioneerByName = new Map(
+    defaultTu.creatorStories.map((p) => [p.name.trim().toLowerCase(), p])
+  );
+
+  const mergedPioneerMap = new Map<string, typeof defaultTu.creatorStories[number]>();
+  defaultTu.creatorStories.forEach((pioneer) => {
+    mergedPioneerMap.set(pioneer.id, { ...pioneer });
+  });
+
+  const extraCreators: typeof defaultTu.creatorStories = [];
+  const seenNonPioneerKeys = new Set<string>();
+
+  for (const item of rawStories) {
+    if (!item || !item.name?.trim()) continue;
+    const normName = item.name.trim().toLowerCase();
+    const matchedPioneer = pioneerById.get(item.id) || pioneerByName.get(normName);
+
+    if (matchedPioneer) {
+      mergedPioneerMap.set(matchedPioneer.id, {
+        ...matchedPioneer,
+        achievementSummary: item.achievementSummary?.trim() || matchedPioneer.achievementSummary,
+        currentFollowersNote: item.currentFollowersNote || '',
+        photoUrl: item.photoUrl || '',
+        photoCaption: item.photoCaption || '',
+        verifiedSocialLinks: Array.isArray(item.verifiedSocialLinks)
+          ? item.verifiedSocialLinks
+          : [],
+        // Permanent visibility & pioneer status cannot be turned off or overwritten
+        isPioneer: true,
+        featured: true,
+        historicalMilestoneRecord: matchedPioneer.historicalMilestoneRecord,
+        reportedMilestoneLabel: matchedPioneer.reportedMilestoneLabel,
+        reportedMilestoneValue: matchedPioneer.reportedMilestoneValue,
+        secondaryMilestoneLabel: matchedPioneer.secondaryMilestoneLabel,
+        secondaryMilestoneValue: matchedPioneer.secondaryMilestoneValue,
+        highlights: matchedPioneer.highlights,
+      });
+    } else {
+      const dedupeKey = `${item.id}::${normName}`;
+      if (seenNonPioneerKeys.has(normName) || seenNonPioneerKeys.has(dedupeKey)) {
+        continue;
+      }
+      seenNonPioneerKeys.add(normName);
+      seenNonPioneerKeys.add(dedupeKey);
+      extraCreators.push({
+        ...item,
+        isPioneer: false,
+        featured: item.featured !== false,
+        highlights: Array.isArray(item.highlights) ? item.highlights : [],
+        verifiedSocialLinks: Array.isArray(item.verifiedSocialLinks)
+          ? item.verifiedSocialLinks
+          : [],
+      });
+    }
+  }
+
+  const mergedTalentUnbound = {
+    slogan: loadedTu?.slogan || defaultTu.slogan,
+    sloganSupportingText:
+      loadedTu?.sloganSupportingText || defaultTu.sloganSupportingText,
+    journeyHeading: loadedTu?.journeyHeading || defaultTu.journeyHeading,
+    journeySubtitle: loadedTu?.journeySubtitle || defaultTu.journeySubtitle,
+    aboutHeading: loadedTu?.aboutHeading || defaultTu.aboutHeading,
+    aboutStoryParagraphs:
+      Array.isArray(loadedTu?.aboutStoryParagraphs) &&
+      loadedTu.aboutStoryParagraphs.length > 0
+        ? loadedTu.aboutStoryParagraphs
+        : defaultTu.aboutStoryParagraphs,
+    creatorStories: [
+      ...Array.from(mergedPioneerMap.values()),
+      ...extraCreators,
+    ],
+  };
+
   return {
     ...loaded,
     homepage: mergedHomepage,
@@ -82,6 +166,7 @@ function mergeCmsWithDefaults(loaded: CmsState): CmsState {
       ...DEFAULT_CMS_STATE.siteSettings!,
       ...(loaded.siteSettings || {}),
     },
+    talentUnbound: mergedTalentUnbound,
     programmes: mergedProgrammes,
     paymentProviders: DEFAULT_CMS_STATE.paymentProviders,
     googleAds: {

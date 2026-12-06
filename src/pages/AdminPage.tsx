@@ -28,6 +28,8 @@ import {
   ExternalLink,
   ShieldCheck,
   AlertCircle,
+  Camera,
+  Lock,
 } from 'lucide-react';
 import {
   AUTHORIZED_ADMIN_EMAIL,
@@ -53,7 +55,7 @@ import {
   deleteTalentPostInSupabase,
   type AuthProviderStatus,
 } from '../lib/talentSupabase';
-import { ORGANIZATION_INFO, PROGRAMME_CATEGORIES } from '../data/defaults';
+import { DEFAULT_CMS_STATE, ORGANIZATION_INFO, PROGRAMME_CATEGORIES } from '../data/defaults';
 import { useCms } from '../context/CmsContext';
 import type {
   CmsState,
@@ -62,6 +64,7 @@ import type {
   PartnerReference,
   StoryItem,
   TalentCreator,
+  TalentCreatorStory,
   TalentPost,
   TeamMember,
 } from '../types';
@@ -194,6 +197,23 @@ export function AdminPage() {
     message: 'Not tested in this browser session yet.',
     testedAt: '',
   });
+
+  // Talent Unbound Creator Story CMS Manager state
+  const [newCreatorName, setNewCreatorName] = useState('');
+  const [newCreatorStoryLabel, setNewCreatorStoryLabel] = useState('');
+  const [newCreatorProgramme, setNewCreatorProgramme] = useState('Talent Unbound – GRSEI');
+  const [newCreatorBio, setNewCreatorBio] = useState('');
+  const [newCreatorMilestoneLabel, setNewCreatorMilestoneLabel] = useState('Reported Milestone Audience');
+  const [newCreatorMilestoneValue, setNewCreatorMilestoneValue] = useState('');
+  const [newCreatorCurrentFollowers, setNewCreatorCurrentFollowers] = useState('');
+  const [newCreatorHighlightsText, setNewCreatorHighlightsText] = useState('');
+  const [newCreatorSocialPlatform, setNewCreatorSocialPlatform] = useState('');
+  const [newCreatorSocialUrl, setNewCreatorSocialUrl] = useState('');
+  const [newCreatorPhotoFile, setNewCreatorPhotoFile] = useState<File | null>(null);
+  const [newCreatorFeatured, setNewCreatorFeatured] = useState(true);
+  const [savingCreatorStory, setSavingCreatorStory] = useState(false);
+  const [uploadingCreatorStoryId, setUploadingCreatorStoryId] = useState<string | null>(null);
+  const newCreatorPhotoInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     setCmsDraft(cms);
@@ -843,6 +863,248 @@ export function AdminPage() {
     } finally {
       setUploadingStoryId(null);
     }
+  };
+
+  const activeTalentUnbound = cmsDraft.talentUnbound || DEFAULT_CMS_STATE.talentUnbound!;
+
+  const updateCreatorStoryInDraft = (
+    creatorId: string,
+    updater: (story: TalentCreatorStory) => TalentCreatorStory
+  ) => {
+    const currentTu = cmsDraft.talentUnbound || DEFAULT_CMS_STATE.talentUnbound!;
+    const nextStories = currentTu.creatorStories.map((story) => {
+      if (story.id !== creatorId) return story;
+      const updated = updater(story);
+      if (story.isPioneer) {
+        return {
+          ...updated,
+          isPioneer: true,
+          featured: true,
+          historicalMilestoneRecord: story.historicalMilestoneRecord,
+          reportedMilestoneLabel: story.reportedMilestoneLabel,
+          reportedMilestoneValue: story.reportedMilestoneValue,
+          secondaryMilestoneLabel: story.secondaryMilestoneLabel,
+          secondaryMilestoneValue: story.secondaryMilestoneValue,
+          highlights: story.highlights,
+        };
+      }
+      return updated;
+    });
+
+    setCmsDraft({
+      ...cmsDraft,
+      talentUnbound: {
+        ...currentTu,
+        creatorStories: nextStories,
+      },
+    });
+  };
+
+  const handleAddCreatorStory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!session) return;
+
+    const cleanName = newCreatorName.trim();
+    const cleanBio = newCreatorBio.trim();
+    if (!cleanName || !cleanBio) {
+      showNotice('err', 'Please enter both the creator name and biography / achievement summary.');
+      return;
+    }
+
+    const currentTu = cmsDraft.talentUnbound || DEFAULT_CMS_STATE.talentUnbound!;
+    const isDuplicate = currentTu.creatorStories.some(
+      (c) => c.name.trim().toLowerCase() === cleanName.toLowerCase()
+    );
+    if (isDuplicate) {
+      showNotice(
+        'err',
+        `A creator story for "${cleanName}" already exists. Edit the existing story below instead of creating a duplicate.`
+      );
+      return;
+    }
+
+    const cleanSocialUrl = newCreatorSocialUrl.trim();
+    const cleanSocialPlatform = newCreatorSocialPlatform.trim();
+    if (cleanSocialUrl && !isSafeHttpUrl(cleanSocialUrl)) {
+      showNotice('err', 'Verified social link must start with https:// or http://.');
+      return;
+    }
+
+    setSavingCreatorStory(true);
+    try {
+      let photoUrl = '';
+      if (newCreatorPhotoFile) {
+        if (!newCreatorPhotoFile.type.startsWith('image/')) {
+          showNotice('err', 'Please select a valid image file (PNG, JPG, WebP) for the creator portrait.');
+          setSavingCreatorStory(false);
+          return;
+        }
+        const { filePath, error } = await uploadFileToStorage(newCreatorPhotoFile, 'talent-creators');
+        if (error || !filePath) {
+          showNotice('err', `Creator portrait upload failed: ${error || 'Storage error'}`);
+          setSavingCreatorStory(false);
+          return;
+        }
+        photoUrl = getMediaPublicUrl(filePath) || '';
+      }
+
+      const nextIndex = currentTu.creatorStories.length + 1;
+      const highlights = newCreatorHighlightsText
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean);
+
+      const newStory: TalentCreatorStory = {
+        id: `creator-${Date.now()}`,
+        storyLabel:
+          newCreatorStoryLabel.trim() || `Creator Story ${String(nextIndex).padStart(2, '0')}`,
+        name: cleanName,
+        programme: newCreatorProgramme.trim() || 'Talent Unbound – GRSEI',
+        isPioneer: false,
+        featured: newCreatorFeatured,
+        achievementSummary: cleanBio,
+        reportedMilestoneLabel:
+          newCreatorMilestoneLabel.trim() || 'Reported Milestone',
+        reportedMilestoneValue:
+          newCreatorMilestoneValue.trim() || 'Featured Creator',
+        highlights,
+        historicalMilestoneRecord: cleanBio,
+        currentFollowersNote: newCreatorCurrentFollowers.trim(),
+        photoUrl,
+        photoCaption: '',
+        verifiedSocialLinks: cleanSocialUrl
+          ? [{ platform: cleanSocialPlatform || 'Official Channel', url: cleanSocialUrl }]
+          : [],
+      };
+
+      const nextCms: CmsState = {
+        ...cmsDraft,
+        talentUnbound: {
+          ...currentTu,
+          creatorStories: [...currentTu.creatorStories, newStory],
+        },
+      };
+
+      setCmsDraft(nextCms);
+      await saveCmsToServer(nextCms);
+      setNewCreatorName('');
+      setNewCreatorStoryLabel('');
+      setNewCreatorProgramme('Talent Unbound – GRSEI');
+      setNewCreatorBio('');
+      setNewCreatorMilestoneLabel('Reported Milestone Audience');
+      setNewCreatorMilestoneValue('');
+      setNewCreatorCurrentFollowers('');
+      setNewCreatorHighlightsText('');
+      setNewCreatorSocialPlatform('');
+      setNewCreatorSocialUrl('');
+      setNewCreatorPhotoFile(null);
+      setNewCreatorFeatured(true);
+      if (newCreatorPhotoInputRef.current) {
+        newCreatorPhotoInputRef.current.value = '';
+      }
+    } finally {
+      setSavingCreatorStory(false);
+    }
+  };
+
+  const handleCreatorStoryPhotoUpload = async (creatorId: string, file: File) => {
+    if (!file.type.startsWith('image/')) {
+      showNotice('err', 'Please select a valid image file for the creator portrait.');
+      return;
+    }
+
+    setUploadingCreatorStoryId(creatorId);
+    try {
+      const { filePath, error } = await uploadFileToStorage(file, 'talent-creators');
+      if (error || !filePath) {
+        showNotice('err', `Creator portrait upload failed: ${error || 'Storage error'}`);
+        return;
+      }
+      const publicUrl = getMediaPublicUrl(filePath);
+      if (!publicUrl) {
+        showNotice('err', 'Could not resolve public URL for uploaded portrait.');
+        return;
+      }
+
+      const currentTu = cmsDraft.talentUnbound || DEFAULT_CMS_STATE.talentUnbound!;
+      const nextCms: CmsState = {
+        ...cmsDraft,
+        talentUnbound: {
+          ...currentTu,
+          creatorStories: currentTu.creatorStories.map((story) =>
+            story.id === creatorId ? { ...story, photoUrl: publicUrl } : story
+          ),
+        },
+      };
+      setCmsDraft(nextCms);
+      await saveCmsToServer(nextCms);
+    } finally {
+      setUploadingCreatorStoryId(null);
+    }
+  };
+
+  const handleRemoveCreatorStoryPhoto = async (creatorId: string) => {
+    const currentTu = cmsDraft.talentUnbound || DEFAULT_CMS_STATE.talentUnbound!;
+    const nextCms: CmsState = {
+      ...cmsDraft,
+      talentUnbound: {
+        ...currentTu,
+        creatorStories: currentTu.creatorStories.map((story) =>
+          story.id === creatorId ? { ...story, photoUrl: '' } : story
+        ),
+      },
+    };
+    setCmsDraft(nextCms);
+    await saveCmsToServer(nextCms);
+  };
+
+  const handleDeleteCreatorStory = async (story: TalentCreatorStory) => {
+    if (story.isPioneer) {
+      showNotice('err', `${story.name} is a permanent pioneering creator story and cannot be removed.`);
+      return;
+    }
+    const currentTu = cmsDraft.talentUnbound || DEFAULT_CMS_STATE.talentUnbound!;
+    const nextCms: CmsState = {
+      ...cmsDraft,
+      talentUnbound: {
+        ...currentTu,
+        creatorStories: currentTu.creatorStories.filter((c) => c.id !== story.id),
+      },
+    };
+    setCmsDraft(nextCms);
+    await saveCmsToServer(nextCms);
+  };
+
+  const handleSaveTalentUnboundStories = async () => {
+    const currentTu = cmsDraft.talentUnbound || DEFAULT_CMS_STATE.talentUnbound!;
+    for (const story of currentTu.creatorStories) {
+      for (const link of story.verifiedSocialLinks || []) {
+        if (link.url.trim() && !isSafeHttpUrl(link.url.trim())) {
+          showNotice(
+            'err',
+            `Invalid social URL for ${story.name}: URLs must start with https:// or http://.`
+          );
+          return;
+        }
+      }
+    }
+
+    const sanitizedStories = currentTu.creatorStories.map((story) => ({
+      ...story,
+      verifiedSocialLinks: (story.verifiedSocialLinks || []).filter(
+        (l) => l.url.trim() && isSafeHttpUrl(l.url.trim())
+      ),
+    }));
+
+    const nextCms: CmsState = {
+      ...cmsDraft,
+      talentUnbound: {
+        ...currentTu,
+        creatorStories: sanitizedStories,
+      },
+    };
+    setCmsDraft(nextCms);
+    await saveCmsToServer(nextCms);
   };
 
   const handleTestGlobalGivingIntegration = async () => {
@@ -3139,6 +3401,441 @@ export function AdminPage() {
                     ))}
                   </div>
                 )}
+              </div>
+
+              {/* Permanent Pioneers & Featured Content Creators CMS Manager */}
+              <div className="grsei-card-3d rounded-2xl p-6 sm:p-8 space-y-6">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="space-y-1 max-w-2xl">
+                    <h3 className="font-serif text-2xl font-semibold text-white">
+                      Talent Unbound Content Creators &amp; History ({activeTalentUnbound.creatorStories.length})
+                    </h3>
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      Manage creator portraits, biographies, verified social links, and featured creators. Pioneering creators <strong className="text-[#F59E0B]">Milcash</strong> and <strong className="text-[#F59E0B]">Black Comedy</strong> remain permanently published with preserved historical milestones; current follower notes can be updated separately without altering historical records.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={savingCms}
+                    onClick={() => void handleSaveTalentUnboundStories()}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 rounded-lg transition-colors"
+                  >
+                    <Save className="w-4 h-4" aria-hidden="true" />
+                    <span>{savingCms ? 'Saving...' : 'Save Creator Stories'}</span>
+                  </button>
+                </div>
+
+                {/* Existing Creator Story Cards (Pioneers Locked + Additional Featured) */}
+                <div className="space-y-5">
+                  {activeTalentUnbound.creatorStories.map((story) => {
+                    const socialLinks = story.verifiedSocialLinks || [];
+                    return (
+                      <div
+                        key={story.id}
+                        className="p-5 rounded-xl bg-[#071122] border border-white/12 space-y-4"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-4">
+                          <div className="flex items-start gap-4">
+                            <div className="w-20 h-20 rounded-xl overflow-hidden bg-[#050B14] border border-white/15 shrink-0 flex items-center justify-center">
+                              {story.photoUrl ? (
+                                <ResilientImage
+                                  src={story.photoUrl}
+                                  alt={story.name}
+                                  className="w-full h-full object-cover"
+                                  fallbackTitle={story.name}
+                                />
+                              ) : (
+                                <Camera className="w-6 h-6 text-slate-500" aria-hidden="true" />
+                              )}
+                            </div>
+
+                            <div className="space-y-1">
+                              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider">
+                                <span className={story.isPioneer ? 'text-[#F59E0B]' : 'text-emerald-400'}>
+                                  {story.isPioneer ? 'Pioneering Creator (Permanent)' : 'Featured Creator'}
+                                </span>
+                                <span className="text-slate-500">·</span>
+                                <span className="text-[#38BDF8]">{story.storyLabel}</span>
+                              </div>
+                              <h4 className="font-serif text-lg font-semibold text-white">
+                                {story.name}
+                              </h4>
+                              <p className="text-xs text-slate-400">{story.programme}</p>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-sky-300 border border-sky-400/35 bg-[#050B14] hover:bg-sky-950/50 rounded-lg cursor-pointer transition-colors">
+                              <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>
+                                {uploadingCreatorStoryId === story.id
+                                  ? 'Uploading...'
+                                  : story.photoUrl
+                                  ? 'Replace Photo'
+                                  : 'Upload Photo'}
+                              </span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="sr-only"
+                                disabled={uploadingCreatorStoryId === story.id}
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  if (f) void handleCreatorStoryPhotoUpload(story.id, f);
+                                  e.target.value = '';
+                                }}
+                              />
+                            </label>
+
+                            {story.photoUrl && (
+                              <button
+                                type="button"
+                                onClick={() => void handleRemoveCreatorStoryPhoto(story.id)}
+                                className="px-3 py-1.5 text-xs font-medium text-slate-300 border border-white/15 bg-[#050B14] hover:bg-white/10 rounded-lg transition-colors"
+                              >
+                                Remove Photo
+                              </button>
+                            )}
+
+                            {!story.isPioneer && (
+                              <button
+                                type="button"
+                                onClick={() => void handleDeleteCreatorStory(story)}
+                                className="p-2 text-red-300 border border-red-500/35 bg-red-950/30 hover:bg-red-950/60 rounded-lg transition-colors"
+                                aria-label={`Delete ${story.name}`}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Preserved Historical Record */}
+                        <div className="p-3.5 rounded-lg bg-[#050B14] border border-white/10 space-y-1">
+                          <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#F59E0B]">
+                            <Lock className="w-3 h-3" aria-hidden="true" />
+                            <span>Preserved Historical Milestone ({story.reportedMilestoneValue})</span>
+                          </p>
+                          <p className="text-xs text-slate-300 leading-relaxed">
+                            {story.historicalMilestoneRecord}
+                          </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                          <div className="space-y-1.5">
+                            <label className="block text-xs font-medium text-slate-200">
+                              Creator Biography &amp; Story Summary
+                            </label>
+                            <textarea
+                              rows={3}
+                              value={story.achievementSummary}
+                              onChange={(e) =>
+                                updateCreatorStoryInDraft(story.id, (prev) => ({
+                                  ...prev,
+                                  achievementSummary: e.target.value,
+                                }))
+                              }
+                              className="w-full px-3 py-2 text-xs bg-[#050B14] text-slate-100 border border-white/15 rounded-lg focus:border-[#38BDF8]"
+                            />
+                          </div>
+
+                          <div className="space-y-3">
+                            <div className="space-y-1.5">
+                              <label className="block text-xs font-medium text-slate-200">
+                                Current Reported Audience Note (Kept Separate From Historical Milestone)
+                              </label>
+                              <input
+                                type="text"
+                                placeholder="e.g. Verified ongoing audience update (optional)"
+                                value={story.currentFollowersNote || ''}
+                                onChange={(e) =>
+                                  updateCreatorStoryInDraft(story.id, (prev) => ({
+                                    ...prev,
+                                    currentFollowersNote: e.target.value,
+                                  }))
+                                }
+                                className="w-full px-3 py-2 text-xs bg-[#050B14] text-slate-100 placeholder:text-slate-500 border border-white/15 rounded-lg focus:border-[#38BDF8]"
+                              />
+                            </div>
+
+                            {!story.isPioneer && (
+                              <label className="flex items-center gap-2 text-xs text-slate-200">
+                                <input
+                                  type="checkbox"
+                                  checked={story.featured !== false}
+                                  onChange={(e) =>
+                                    updateCreatorStoryInDraft(story.id, (prev) => ({
+                                      ...prev,
+                                      featured: e.target.checked,
+                                    }))
+                                  }
+                                />
+                                <span>Display on Talent Unbound Content Creators alongside pioneers</span>
+                              </label>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Verified Social Links */}
+                        <div className="space-y-2 pt-2 border-t border-white/10">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-xs font-medium text-slate-200">
+                              Verified Social Media Links (Displayed Only When Provided)
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateCreatorStoryInDraft(story.id, (prev) => ({
+                                  ...prev,
+                                  verifiedSocialLinks: [
+                                    ...(prev.verifiedSocialLinks || []),
+                                    { platform: '', url: '' },
+                                  ],
+                                }))
+                              }
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-sky-300 border border-sky-400/30 bg-[#050B14] hover:bg-sky-950/40 rounded-md"
+                            >
+                              <Plus className="w-3 h-3" aria-hidden="true" />
+                              <span>Add Social Link</span>
+                            </button>
+                          </div>
+
+                          {socialLinks.length === 0 ? (
+                            <p className="text-[11px] text-slate-400">
+                              No verified links attached yet. Add only real, verified social channels.
+                            </p>
+                          ) : (
+                            <div className="space-y-2">
+                              {socialLinks.map((link, idx) => (
+                                <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                                  <input
+                                    type="text"
+                                    placeholder="Platform (e.g. TikTok, YouTube)"
+                                    value={link.platform}
+                                    onChange={(e) =>
+                                      updateCreatorStoryInDraft(story.id, (prev) => {
+                                        const nextLinks = [...(prev.verifiedSocialLinks || [])];
+                                        nextLinks[idx] = { ...nextLinks[idx], platform: e.target.value };
+                                        return { ...prev, verifiedSocialLinks: nextLinks };
+                                      })
+                                    }
+                                    className="sm:col-span-4 px-3 py-1.5 text-xs bg-[#050B14] text-slate-100 placeholder:text-slate-500 border border-white/15 rounded-lg"
+                                  />
+                                  <input
+                                    type="url"
+                                    placeholder="https://..."
+                                    value={link.url}
+                                    onChange={(e) =>
+                                      updateCreatorStoryInDraft(story.id, (prev) => {
+                                        const nextLinks = [...(prev.verifiedSocialLinks || [])];
+                                        nextLinks[idx] = { ...nextLinks[idx], url: e.target.value };
+                                        return { ...prev, verifiedSocialLinks: nextLinks };
+                                      })
+                                    }
+                                    className="sm:col-span-7 px-3 py-1.5 text-xs bg-[#050B14] text-slate-100 placeholder:text-slate-500 border border-white/15 rounded-lg"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      updateCreatorStoryInDraft(story.id, (prev) => ({
+                                        ...prev,
+                                        verifiedSocialLinks: (prev.verifiedSocialLinks || []).filter(
+                                          (_, i) => i !== idx
+                                        ),
+                                      }))
+                                    }
+                                    className="sm:col-span-1 p-1.5 text-red-300 hover:bg-red-950/50 rounded-lg justify-self-end"
+                                    aria-label="Remove social link"
+                                  >
+                                    <X className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Add New Featured Content Creator Form */}
+                <form
+                  onSubmit={handleAddCreatorStory}
+                  className="p-5 sm:p-6 rounded-xl bg-[#071122] border border-emerald-500/25 space-y-4"
+                >
+                  <div className="space-y-1">
+                    <h4 className="font-serif text-lg font-semibold text-white">
+                      Add New Content Creator Story (Featured Alongside Pioneers)
+                    </h4>
+                    <p className="text-xs text-slate-400">
+                      New creators appear alongside Milcash and Black Comedy without replacing or hiding them. Duplicate creator names are automatically prevented.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="space-y-1">
+                      <label className="block text-xs font-medium text-slate-200">
+                        Creator Name *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Creator stage or full name"
+                        value={newCreatorName}
+                        onChange={(e) => setNewCreatorName(e.target.value)}
+                        className="w-full px-3 py-2 text-xs bg-[#050B14] text-slate-100 placeholder:text-slate-500 border border-white/15 rounded-lg"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="block text-xs font-medium text-slate-200">
+                        Story Number / Label
+                      </label>
+                      <input
+                        type="text"
+                        placeholder={`e.g. Creator Story ${String(activeTalentUnbound.creatorStories.length + 1).padStart(2, '0')}`}
+                        value={newCreatorStoryLabel}
+                        onChange={(e) => setNewCreatorStoryLabel(e.target.value)}
+                        className="w-full px-3 py-2 text-xs bg-[#050B14] text-slate-100 placeholder:text-slate-500 border border-white/15 rounded-lg"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="block text-xs font-medium text-slate-200">
+                        Programme
+                      </label>
+                      <input
+                        type="text"
+                        value={newCreatorProgramme}
+                        onChange={(e) => setNewCreatorProgramme(e.target.value)}
+                        className="w-full px-3 py-2 text-xs bg-[#050B14] text-slate-100 border border-white/15 rounded-lg"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="space-y-1">
+                      <label className="block text-xs font-medium text-slate-200">
+                        Reported Milestone Label
+                      </label>
+                      <input
+                        type="text"
+                        value={newCreatorMilestoneLabel}
+                        onChange={(e) => setNewCreatorMilestoneLabel(e.target.value)}
+                        className="w-full px-3 py-2 text-xs bg-[#050B14] text-slate-100 border border-white/15 rounded-lg"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="block text-xs font-medium text-slate-200">
+                        Reported Milestone Figure
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g. 25,000+ or Finalist"
+                        value={newCreatorMilestoneValue}
+                        onChange={(e) => setNewCreatorMilestoneValue(e.target.value)}
+                        className="w-full px-3 py-2 text-xs bg-[#050B14] text-slate-100 placeholder:text-slate-500 border border-white/15 rounded-lg"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="block text-xs font-medium text-slate-200">
+                        Current Audience Update (Optional)
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Optional separate note"
+                        value={newCreatorCurrentFollowers}
+                        onChange={(e) => setNewCreatorCurrentFollowers(e.target.value)}
+                        className="w-full px-3 py-2 text-xs bg-[#050B14] text-slate-100 placeholder:text-slate-500 border border-white/15 rounded-lg"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="block text-xs font-medium text-slate-200">
+                        Biography &amp; Achievement Summary *
+                      </label>
+                      <textarea
+                        rows={3}
+                        required
+                        placeholder="Describe this creator's verified background and achievements in Talent Unbound..."
+                        value={newCreatorBio}
+                        onChange={(e) => setNewCreatorBio(e.target.value)}
+                        className="w-full px-3 py-2 text-xs bg-[#050B14] text-slate-100 placeholder:text-slate-500 border border-white/15 rounded-lg"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="block text-xs font-medium text-slate-200">
+                        Achievement Highlights (One Per Line, Optional)
+                      </label>
+                      <textarea
+                        rows={3}
+                        placeholder="Highlight 1&#10;Highlight 2"
+                        value={newCreatorHighlightsText}
+                        onChange={(e) => setNewCreatorHighlightsText(e.target.value)}
+                        className="w-full px-3 py-2 text-xs bg-[#050B14] text-slate-100 placeholder:text-slate-500 border border-white/15 rounded-lg"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="space-y-1">
+                      <label className="block text-xs font-medium text-slate-200">
+                        Verified Social Platform (Optional)
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g. TikTok, YouTube"
+                        value={newCreatorSocialPlatform}
+                        onChange={(e) => setNewCreatorSocialPlatform(e.target.value)}
+                        className="w-full px-3 py-2 text-xs bg-[#050B14] text-slate-100 placeholder:text-slate-500 border border-white/15 rounded-lg"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="block text-xs font-medium text-slate-200">
+                        Verified Social URL (Optional)
+                      </label>
+                      <input
+                        type="url"
+                        placeholder="https://..."
+                        value={newCreatorSocialUrl}
+                        onChange={(e) => setNewCreatorSocialUrl(e.target.value)}
+                        className="w-full px-3 py-2 text-xs bg-[#050B14] text-slate-100 placeholder:text-slate-500 border border-white/15 rounded-lg"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="block text-xs font-medium text-slate-200">
+                        Creator Portrait (Optional)
+                      </label>
+                      <input
+                        ref={newCreatorPhotoInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => setNewCreatorPhotoFile(e.target.files?.[0] || null)}
+                        className="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[#132646] file:text-sky-200 file:text-xs file:font-medium"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
+                    <label className="flex items-center gap-2 text-xs text-slate-200">
+                      <input
+                        type="checkbox"
+                        checked={newCreatorFeatured}
+                        onChange={(e) => setNewCreatorFeatured(e.target.checked)}
+                      />
+                      <span>Feature in Content Creators section immediately</span>
+                    </label>
+                    <button
+                      type="submit"
+                      disabled={savingCreatorStory}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 rounded-lg transition-colors"
+                    >
+                      <Plus className="w-4 h-4" aria-hidden="true" />
+                      <span>{savingCreatorStory ? 'Adding Creator...' : 'Add Featured Creator'}</span>
+                    </button>
+                  </div>
+                </form>
               </div>
 
               <div className="grsei-card-3d rounded-2xl p-6 sm:p-8 space-y-4">

@@ -565,28 +565,31 @@ export function HomePage() {
           <div className="rounded-2xl border border-[#38BDF8]/25 bg-gradient-to-br from-[#0D1E3A] via-[#09162B] to-[#071122] p-8 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center shadow-[0_24px_60px_-15px_rgba(2,6,16,0.85)]">
             <div className="lg:col-span-7 space-y-4">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#38BDF8]">
-                {hp.talentEyebrow || 'Official Creator Platform · Giharo & Beyond'}
+                {hp.talentEyebrow || 'Official Creator Platform · Talent Has No Borders.'}
               </p>
               <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-white">
                 {hp.talentHeading || 'GRSEI Talent Unbound'}
               </h2>
+              <p className="text-xs sm:text-sm font-semibold uppercase tracking-widest text-[#F59E0B]">
+                {cms.talentUnbound?.slogan || 'TALENT HAS NO BORDERS.'}
+              </p>
               <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
                 {hp.talentDescription ||
                   'Are you a young athlete, musician, dancer, painter, or digital creator? Register with Gmail, Facebook, or email, submit two social media links for official verification (15 minutes – 4 hours), publish photos and videos, and invite friends to reach Level 1 Bronze, Level 2 Silver, and Level 3 Gold.'}
               </p>
               <div className="pt-2 flex flex-wrap items-center gap-4">
                 <Link
-                  to="/talent-unbound"
+                  to="/talent-unbound#creator-portal"
                   className="inline-flex items-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors whitespace-nowrap shrink-0"
                 >
                   <UserPlus className="w-4 h-4" aria-hidden="true" />
                   <span>Join Now Talent Unbound</span>
                 </Link>
                 <Link
-                  to="/talent-unbound"
+                  to="/talent-unbound#content-creators"
                   className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white border border-white/25 bg-white/5 hover:bg-[#0072CE] hover:border-[#0072CE] rounded-lg transition-colors whitespace-nowrap shrink-0"
                 >
-                  <span>Creator Login &amp; Showcase</span>
+                  <span>Creator Journey: Milcash &amp; Black Comedy</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
               </div>

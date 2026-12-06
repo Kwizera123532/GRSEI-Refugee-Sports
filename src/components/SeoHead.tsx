@@ -4,9 +4,11 @@ import { useLocation } from 'react-router-dom';
 interface SeoHeadProps {
   title: string;
   description: string;
+  keywords?: string;
+  structuredData?: Record<string, unknown>;
 }
 
-export function SeoHead({ title, description }: SeoHeadProps) {
+export function SeoHead({ title, description, keywords, structuredData }: SeoHeadProps) {
   const { pathname } = useLocation();
 
   useEffect(() => {
@@ -24,6 +26,9 @@ export function SeoHead({ title, description }: SeoHeadProps) {
     };
 
     setMeta('meta[name="description"]', 'name', 'description', description);
+    if (keywords) {
+      setMeta('meta[name="keywords"]', 'name', 'keywords', keywords);
+    }
     setMeta('meta[property="og:title"]', 'property', 'og:title', fullTitle);
     setMeta('meta[property="og:description"]', 'property', 'og:description', description);
     setMeta('meta[name="twitter:title"]', 'name', 'twitter:title', fullTitle);
@@ -45,7 +50,31 @@ export function SeoHead({ title, description }: SeoHeadProps) {
       document.head.appendChild(canonical);
     }
     canonical.href = canonicalUrl;
-  }, [title, description, pathname]);
+
+    const scriptId = 'grsei-page-structured-data';
+    const existingScript = document.getElementById(scriptId);
+    if (structuredData) {
+      const ldScript =
+        existingScript instanceof HTMLScriptElement
+          ? existingScript
+          : document.createElement('script');
+      ldScript.id = scriptId;
+      ldScript.type = 'application/ld+json';
+      ldScript.textContent = JSON.stringify(structuredData);
+      if (!existingScript) {
+        document.head.appendChild(ldScript);
+      }
+    } else if (existingScript) {
+      existingScript.remove();
+    }
+
+    return () => {
+      const s = document.getElementById(scriptId);
+      if (s && structuredData) {
+        s.remove();
+      }
+    };
+  }, [title, description, keywords, structuredData, pathname]);
 
   return null;
 }

@@ -402,4 +402,75 @@ export const DEFAULT_CMS_STATE: CmsState = {
     newsletterLabel: (import.meta.env.VITE_GADS_NEWSLETTER_LABEL || '').trim(),
     talentLabel: (import.meta.env.VITE_GADS_TALENT_LABEL || '').trim(),
   },
+  talentUnbound: {
+    slogan: 'TALENT HAS NO BORDERS.',
+    sloganSupportingText:
+      'We believe talent has no nationality, background, or geographical limitation. Every young person deserves an opportunity to discover their potential, develop their abilities, and share their talent with the world.',
+    journeyHeading: 'OUR CREATOR JOURNEY – REAL TALENT, REAL GROWTH',
+    journeySubtitle:
+      'Discovering, promoting, and empowering young talents to reach audiences beyond borders.',
+    aboutHeading: 'HOW OUR JOURNEY BEGAN',
+    aboutStoryParagraphs: [
+      'Talent Unbound was established by Giharo Refugee Sports & Entertainment Initiative (GRSEI) to discover, promote, develop, and provide visibility to talented young people.',
+      'From its early stages, the programme began welcoming content creators who wanted to showcase their creativity and reach wider audiences through digital platforms.',
+      'Among its pioneering creators were Milcash and Black Comedy.',
+      'Within approximately three months, Milcash reached around 300,000 followers. Black Comedy, who had already built an audience of more than 100,000 followers on TikTok, gained approximately 50,000 additional followers after joining Talent Unbound.',
+      'These early milestones encouraged the programme to continue welcoming new creators and developing more opportunities for young people to showcase their abilities.',
+      'Today, Talent Unbound continues to build a growing creative community through content creation, talent competitions, digital engagement, and community events.',
+      'The programme also organizes Talent Unbound Events, including its second edition of talent competitions, providing opportunities for young people to demonstrate their talents, creativity, and potential.',
+      'Our vision is to connect talented young people across communities and countries, creating opportunities for collaboration, recognition, friendship, and growth.',
+    ],
+    creatorStories: [
+      {
+        id: 'pioneer-milcash',
+        storyLabel: 'Creator Story 01',
+        name: 'Milcash',
+        programme: 'Talent Unbound – GRSEI',
+        isPioneer: true,
+        featured: true,
+        achievementSummary:
+          'Milcash is one of the pioneering content creators featured in the Talent Unbound programme. Within approximately three months, Milcash reached around 300,000 followers, demonstrating the potential of creativity, consistency, and digital talent when young people receive opportunities and visibility.',
+        reportedMilestoneLabel: 'Reported Milestone Followers',
+        reportedMilestoneValue: '~300,000',
+        secondaryMilestoneLabel: 'Reported Milestone Window',
+        secondaryMilestoneValue: '~3 Months',
+        highlights: [
+          'Approximately 300,000 followers.',
+          'Reached within approximately three months.',
+          'One of the pioneering creators in Talent Unbound.',
+        ],
+        historicalMilestoneRecord:
+          'Reported milestone of approximately 300,000 followers reached within approximately three months as a pioneering creator in Talent Unbound.',
+        currentFollowersNote: '',
+        photoUrl: '',
+        photoCaption: '',
+        verifiedSocialLinks: [],
+      },
+      {
+        id: 'pioneer-black-comedy',
+        storyLabel: 'Creator Story 02',
+        name: 'Black Comedy',
+        programme: 'Talent Unbound – GRSEI',
+        isPioneer: true,
+        featured: true,
+        achievementSummary:
+          'Black Comedy joined Talent Unbound with an existing TikTok audience of more than 100,000 followers. Since joining the programme, the creator has gained approximately 50,000 additional followers, bringing the audience to an important growth milestone of more than 150,000 followers.',
+        reportedMilestoneLabel: 'Reported Milestone Audience',
+        reportedMilestoneValue: '150,000+',
+        secondaryMilestoneLabel: 'Reported Post-Joining Growth',
+        secondaryMilestoneValue: '+50,000 (from 100,000+)',
+        highlights: [
+          'More than 100,000 followers before joining Talent Unbound.',
+          'Approximately 50,000 additional followers after joining.',
+          'More than 150,000 followers as a reported milestone.',
+        ],
+        historicalMilestoneRecord:
+          'Joined with 100,000+ TikTok followers and gained approximately 50,000 additional followers, reaching a reported milestone of more than 150,000 followers.',
+        currentFollowersNote: '',
+        photoUrl: '',
+        photoCaption: '',
+        verifiedSocialLinks: [],
+      },
+    ],
+  },
 };

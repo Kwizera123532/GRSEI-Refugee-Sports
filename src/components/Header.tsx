@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X, Search, ArrowRight, BookOpen, Image as ImageIcon, FileText, ExternalLink } from 'lucide-react';
+import { Menu, X, Search, ArrowRight, BookOpen, Image as ImageIcon, FileText, ExternalLink, Sparkles } from 'lucide-react';
 import { useCms } from '../context/CmsContext';
 import { ORGANIZATION_INFO } from '../data/defaults';
 import { extractYouTubeId, normalizeMediaType } from '../lib/supabase';
@@ -71,7 +71,7 @@ export function Header() {
   const searchResults = useMemo(() => {
     const q = globalSearchQuery.trim().toLowerCase();
     if (!q) {
-      return { programmes: [], gallery: [], impact: [], total: 0 };
+      return { programmes: [], gallery: [], impact: [], talent: [], total: 0 };
     }
 
     const programmes = cms.programmes.filter((p) => {
@@ -119,17 +119,57 @@ export function Header() {
 
     const impact = [...storyMatches, ...reportMatches];
 
+    const tu = cms.talentUnbound;
+    const creatorMatches = (tu?.creatorStories || [])
+      .filter((c) => c.isPioneer || c.featured !== false)
+      .filter((c) =>
+        `${c.name} ${c.storyLabel} ${c.programme} ${c.achievementSummary} ${c.reportedMilestoneValue} ${c.highlights.join(' ')}`
+          .toLowerCase()
+          .includes(q)
+      )
+      .map((c) => ({
+        id: c.id,
+        title: `${c.name} – ${c.storyLabel}`,
+        meta: `${c.isPioneer ? 'Pioneering Creator' : 'Featured Creator'} · ${c.reportedMilestoneValue}`,
+        hash: 'content-creators',
+      }));
+
+    const talentTopics = [
+      {
+        id: 'tu-about',
+        title: 'About Talent Unbound – How Our Journey Began',
+        meta: tu?.slogan || 'TALENT HAS NO BORDERS.',
+        keywords: `${tu?.slogan || ''} ${tu?.aboutHeading || ''} ${(tu?.aboutStoryParagraphs || []).join(' ')} talent unbound grsei burundi`,
+        hash: 'about-talent-unbound',
+      },
+      {
+        id: 'tu-activities',
+        title: 'Talent Competitions, Events & Question of the Moments',
+        meta: 'Talent Unbound Programme Activities',
+        keywords: 'content creators talent competitions talent unbound events question of the moments football mental health confidence',
+        hash: 'talent-activities',
+      },
+    ]
+      .filter((t) => `${t.title} ${t.meta} ${t.keywords}`.toLowerCase().includes(q))
+      .map(({ id, title, meta, hash }) => ({ id, title, meta, hash }));
+
+    const talent = [...creatorMatches, ...talentTopics];
+
     return {
       programmes,
       gallery,
       impact,
-      total: programmes.length + gallery.length + impact.length,
+      talent,
+      total: programmes.length + gallery.length + impact.length + talent.length,
     };
   }, [globalSearchQuery, cms, media]);
 
-  const handleNavigateFiltered = (targetPath: '/programmes' | '/gallery' | '/impact' | '/news', hash?: string) => {
+  const handleNavigateFiltered = (
+    targetPath: '/programmes' | '/gallery' | '/impact' | '/news' | '/talent-unbound',
+    hash?: string
+  ) => {
     const q = globalSearchQuery.trim();
-    const querySuffix = q ? `?q=${encodeURIComponent(q)}` : '';
+    const querySuffix = q && targetPath !== '/talent-unbound' ? `?q=${encodeURIComponent(q)}` : '';
     const hashSuffix = hash ? `#${hash}` : '';
     setDropdownOpen(false);
     setMobileOpen(false);
@@ -152,10 +192,14 @@ export function Header() {
       return;
     }
 
-    if (searchResults.programmes.length > 0) {
+    if (searchResults.talent.length > 0 && searchResults.programmes.length === 0) {
+      handleNavigateFiltered('/talent-unbound', searchResults.talent[0].hash);
+    } else if (searchResults.programmes.length > 0) {
       handleNavigateFiltered('/programmes');
     } else if (searchResults.gallery.length > 0) {
       handleNavigateFiltered('/gallery');
+    } else if (searchResults.talent.length > 0) {
+      handleNavigateFiltered('/talent-unbound', searchResults.talent[0].hash);
     } else {
       handleNavigateFiltered('/news');
     }
@@ -258,7 +302,7 @@ export function Header() {
               >
                 <div className="flex items-center justify-between text-xs text-slate-400 pb-2 border-b border-white/10">
                   <span>
-                    {searchResults.total} {searchResults.total === 1 ? 'result' : 'results'} across Programmes, Gallery &amp; Impact
+                    {searchResults.total} {searchResults.total === 1 ? 'result' : 'results'} across Programmes, Talent Unbound, Gallery &amp; Impact
                   </span>
                   {(pathname === '/programmes' || pathname === '/gallery' || pathname === '/impact') && (
                     <span className="font-medium text-emerald-400">Filtering page live</span>
@@ -390,6 +434,44 @@ export function Header() {
                         </div>
                       </div>
                     )}
+                    {/* Talent Unbound Creators & Programme Group */}
+                    {searchResults.talent.length > 0 && (
+                      <div className="space-y-1.5 pt-2 border-t border-white/10 first:border-t-0 first:pt-0">
+                        <div className="flex items-center justify-between">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-200">
+                            <Sparkles className="w-3.5 h-3.5 text-[#38BDF8]" aria-hidden="true" />
+                            <span>Talent Unbound ({searchResults.talent.length})</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleNavigateFiltered('/talent-unbound', 'content-creators')}
+                            className="text-xs font-medium text-emerald-400 hover:underline"
+                          >
+                            View Creators
+                          </button>
+                        </div>
+                        <div className="divide-y divide-white/10">
+                          {searchResults.talent.slice(0, 4).map((entry) => (
+                            <button
+                              key={entry.id}
+                              type="button"
+                              onClick={() => handleNavigateFiltered('/talent-unbound', entry.hash)}
+                              className="w-full text-left py-2 px-2 rounded-lg hover:bg-white/5 transition-colors flex items-start justify-between gap-2"
+                            >
+                              <div className="min-w-0">
+                                <p className="text-sm font-semibold text-white truncate">
+                                  {entry.title}
+                                </p>
+                                <p className="text-xs text-slate-400 truncate">
+                                  {entry.meta}
+                                </p>
+                              </div>
+                              <ArrowRight className="w-3.5 h-3.5 text-slate-400 mt-1 shrink-0" aria-hidden="true" />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -482,6 +564,13 @@ export function Header() {
                     className="px-2.5 py-1.5 bg-[#122444] border border-white/15 rounded-md font-medium text-slate-100"
                   >
                     News &amp; Impact ({searchResults.impact.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleNavigateFiltered('/talent-unbound', 'content-creators')}
+                    className="px-2.5 py-1.5 bg-[#122444] border border-white/15 rounded-md font-medium text-slate-100"
+                  >
+                    Talent Unbound ({searchResults.talent.length})
                   </button>
                 </div>
               </div>

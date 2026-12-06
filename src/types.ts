@@ -156,6 +156,41 @@ export interface GoogleAdsConfig {
   talentLabel?: string;
 }
 
+export interface TalentSocialLink {
+  platform: string;
+  url: string;
+}
+
+export interface TalentCreatorStory {
+  id: string;
+  storyLabel: string;
+  name: string;
+  programme: string;
+  isPioneer: boolean;
+  featured: boolean;
+  achievementSummary: string;
+  reportedMilestoneLabel: string;
+  reportedMilestoneValue: string;
+  secondaryMilestoneLabel?: string;
+  secondaryMilestoneValue?: string;
+  highlights: string[];
+  historicalMilestoneRecord: string;
+  currentFollowersNote?: string;
+  photoUrl?: string;
+  photoCaption?: string;
+  verifiedSocialLinks?: TalentSocialLink[];
+}
+
+export interface TalentUnboundConfig {
+  slogan: string;
+  sloganSupportingText: string;
+  journeyHeading: string;
+  journeySubtitle: string;
+  aboutHeading: string;
+  aboutStoryParagraphs: string[];
+  creatorStories: TalentCreatorStory[];
+}
+
 export interface CmsState {
   homepage: HomepageConfig;
   programmes: ProgrammeItem[];
@@ -167,6 +202,7 @@ export interface CmsState {
   googleAds?: GoogleAdsConfig;
   about?: AboutConfig;
   siteSettings?: SiteSettingsConfig;
+  talentUnbound?: TalentUnboundConfig;
 }
 
 export interface FormSubmission {
