@@ -248,47 +248,14 @@ export function ensureGoogleTagsInitialized(rawConfig?: GoogleAdsConfig): {
   const primaryId = adsId || gaId;
 
   if (gtmActive) {
-    // Check if GTM has already registered the primary Google Ads / GA tag.
+    // Google Tag Manager (GTM-W7MP2G9M) is active in index.html and manages Google tags.
+    // Record already-loaded runtime tags without injecting a competing gtag.js script.
     if (adsId && isTagLoadedInRuntime(adsId)) {
       window.__grseiConfiguredTagIds.add(adsId);
     }
     if (gaId && isTagLoadedInRuntime(gaId)) {
       window.__grseiConfiguredTagIds.add(gaId);
     }
-
-    // If GTM-585GNXGW is unpublished or empty (has not loaded AW-18595148019 yet),
-    // verify once after GTM loads and fall back to direct gtag.js only if still missing.
-    if (
-      primaryId &&
-      !isTagLoadedInRuntime(primaryId) &&
-      !window.__grseiGtmFallbackScheduled &&
-      typeof window.setTimeout === 'function'
-    ) {
-      window.__grseiGtmFallbackScheduled = true;
-      window.setTimeout(() => {
-        if (!isTagLoadedInRuntime(primaryId)) {
-          injectDirectGtagScript(primaryId, adsId, gaId);
-        } else {
-          window.__grseiConfiguredTagIds?.add(primaryId);
-        }
-      }, 1200);
-    }
-
-    // If an admin intentionally configured a secondary Ads or GA4 ID not loaded by GTM, queue its config.
-    if (
-      adsId &&
-      adsId !== DEFAULT_GOOGLE_ADS_ID &&
-      !window.__grseiConfiguredTagIds.has(adsId) &&
-      !isTagLoadedInRuntime(adsId)
-    ) {
-      window.gtag('config', adsId, { send_page_view: false });
-      window.__grseiConfiguredTagIds.add(adsId);
-    }
-    if (gaId && !window.__grseiConfiguredTagIds.has(gaId) && !isTagLoadedInRuntime(gaId)) {
-      window.gtag('config', gaId, { send_page_view: false });
-      window.__grseiConfiguredTagIds.add(gaId);
-    }
-
     return { adsId, gaId };
   }
 
@@ -355,18 +322,82 @@ export function trackGoogleAdsPageViewConversion(
 }
 
 /**
- * Fires the Google Ads Contact conversion event (AW-18595148019/bIEPCLegt8QdEPPh7aJF)
- * strictly after a confirmed contact form submission, deduplicated against repeat submits.
+ * Records a genuine Contact form conversion (AW-18595148019/bIEPCLegt8QdEPPh7aJF)
+ * strictly after confirmed backend delivery, deduplicated against repeat clicks or
+ * identical resubmissions. When Google Tag Manager (GTM-W7MP2G9M) is present, pushes
+ * the clean `grsei_contact_form_success` custom event to `window.dataLayer` instead of
+ * firing a duplicate hardcoded `gtag('event', 'conversion', ...)`.
  */
 export function trackContactConversion(
   rawConfig: GoogleAdsConfig | undefined,
-  options?: { value?: number; currency?: string; dedupeKey?: string }
-) {
-  trackGoogleAdsConversion(rawConfig, 'contact', {
-    value: options?.value ?? 1.0,
-    currency: options?.currency || 'USD',
-    dedupeKey: options?.dedupeKey || 'contact-form-submitted',
+  options?: {
+    value?: number;
+    currency?: string;
+    dedupeKey?: string;
+    submissionId?: string;
+  }
+): boolean {
+  if (typeof window === 'undefined') return false;
+
+  const cfg = resolveGoogleAdsConfig(rawConfig);
+  const adsId = isValidGoogleAdsId(cfg.googleAdsId)
+    ? cfg.googleAdsId.toUpperCase()
+    : DEFAULT_GOOGLE_ADS_ID;
+  const label =
+    sanitizeLabel(cfg.contactLabel) || DEFAULT_CONTACT_CONVERSION_LABEL;
+
+  const rawValue = options?.value;
+  const value =
+    typeof rawValue === 'number' && Number.isFinite(rawValue) && rawValue > 0
+      ? rawValue
+      : 1.0;
+  const currency = (options?.currency || 'USD').toUpperCase();
+  const sendTo = `${adsId}/${label}`;
+
+  const fired = getFiredConversionSet();
+  const dedupeKeys = [
+    options?.dedupeKey ? `contact:payload:${options.dedupeKey}` : '',
+    options?.submissionId ? `contact:id:${options.submissionId}` : '',
+  ].filter(Boolean);
+
+  if (dedupeKeys.length === 0) {
+    dedupeKeys.push('contact:session');
+  }
+
+  if (dedupeKeys.some((key) => fired?.has(key))) {
+    return false;
+  }
+  dedupeKeys.forEach((key) => fired?.add(key));
+
+  const transactionId =
+    options?.submissionId?.trim() || `grsei-contact-${Date.now()}`;
+
+  if (isGtmPresent()) {
+    if (!window.dataLayer) {
+      window.dataLayer = [];
+    }
+    window.dataLayer.push({
+      event: 'grsei_contact_form_success',
+      send_to: sendTo,
+      conversion_id: adsId,
+      conversion_label: label,
+      value,
+      currency,
+      transaction_id: transactionId,
+    });
+    return true;
+  }
+
+  ensureGoogleTagsInitialized(cfg);
+  if (!window.gtag) return false;
+
+  window.gtag('event', 'conversion', {
+    send_to: sendTo,
+    value,
+    currency,
+    transaction_id: transactionId,
   });
+  return true;
 }
 
 /**

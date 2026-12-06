@@ -103,10 +103,12 @@ export function ContactPage() {
         );
       } else {
         submissionSeqRef.current += 1;
+        const payloadFingerprint = `${cleanEmail.toLowerCase()}|${cleanSubject.toLowerCase()}|${cleanMessage.slice(0, 120).toLowerCase()}`;
         trackContactConversion(cms.googleAds, {
           value: 1.0,
           currency: 'USD',
-          dedupeKey: 'contact-form-submitted',
+          dedupeKey: payloadFingerprint,
+          submissionId: typeof data?.id === 'string' ? data.id : undefined,
         });
         setSubmissionResult({
           emailDelivered: true,
