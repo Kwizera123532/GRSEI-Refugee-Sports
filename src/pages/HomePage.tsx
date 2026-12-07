@@ -29,7 +29,7 @@ import { SeoHead } from '../components/SeoHead';
 import { GlobalGivingDonationForm } from '../components/GlobalGivingDonationForm';
 import { GlobalGivingBadgesShowcase } from '../components/GlobalGivingBadgesShowcase';
 import { PartnerLogoCarousel } from '../components/PartnerLogoCarousel';
-import { HeroFootball3D } from '../components/HeroFootball3D';
+import { HeroPhotoSlideshow } from '../components/HeroPhotoSlideshow';
 
 export function HomePage() {
   const { cms, media, mediaLoading } = useCms();
@@ -91,7 +91,7 @@ export function HomePage() {
         description="GRSEI empowers refugee and vulnerable children, youth, women, and families in Giharo, Burundi through sports, creative arts, digital skills, education, and peacebuilding."
       />
 
-      {/* 1. Hero Section with 3D Interactive Football & Floodlit Pitch */}
+      {/* 1. Hero Section with Official GRSEI Activity Photo Slideshow */}
       <section className="relative bg-[#040914] text-white overflow-hidden border-b border-white/10">
         <div className="absolute inset-0">
           {heroVideo ? (
@@ -187,7 +187,7 @@ export function HomePage() {
             </div>
 
             <div className="lg:col-span-5">
-              <HeroFootball3D />
+              <HeroPhotoSlideshow />
             </div>
           </div>
         </div>
