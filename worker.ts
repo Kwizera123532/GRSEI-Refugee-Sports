@@ -2538,6 +2538,7 @@ export default {
                 full_name: fullName,
                 stage_name: stageName || null,
                 talent_profile: creator,
+                talent_profile_draft: null,
               },
             }),
           }
@@ -2582,6 +2583,152 @@ export default {
             emailDelivered,
           },
           isNew ? 201 : 200
+        );
+      }
+
+      // Upload photo or short video file for verified Talent Unbound creators (bypasses Storage bucket RLS safely via service role)
+      if (url.pathname === '/api/talent/upload' && request.method === 'POST') {
+        if (!env.SUPABASE_SECRET_KEY?.trim()) {
+          return jsonResponse(
+            { error: 'Service configuration missing.', code: 'NODE_BACKEND_REQUIRED' },
+            503
+          );
+        }
+        const authUser = await verifySupabaseJwt(
+          request.headers.get('Authorization')
+        );
+        if (!authUser) {
+          return jsonResponse({ error: 'Authentication required.' }, 401);
+        }
+
+        const creatorRes = await supabaseServiceRequest(
+          env,
+          `/rest/v1/talent_creators?id=eq.${encodeURIComponent(
+            authUser.id
+          )}&select=id,status&limit=1`
+        );
+        const creatorRows = creatorRes.ok
+          ? ((await creatorRes.json()) as Array<{ id?: string; status?: string }>)
+          : [];
+        const creatorRow = creatorRows[0];
+        if (!creatorRow || creatorRow.status !== 'approved') {
+          return jsonResponse(
+            {
+              error:
+                'Only verified Talent Unbound creators can upload photos or videos (review takes 15 minutes – 4 hours).',
+            },
+            403
+          );
+        }
+
+        const maxUploadBytes = 50 * 1024 * 1024;
+        const contentLength = Number(request.headers.get('Content-Length') || 0);
+        if (contentLength > maxUploadBytes) {
+          return jsonResponse(
+            { error: 'File is too large. Maximum allowed size is 50MB.' },
+            413
+          );
+        }
+
+        const rawContentType = String(request.headers.get('Content-Type') || '')
+          .split(';')[0]
+          .trim()
+          .toLowerCase();
+        const rawFileName = decodeURIComponent(
+          request.headers.get('X-File-Name') || ''
+        ).toLowerCase();
+
+        const mimeMap: Record<
+          string,
+          { ext: string; mime: string; mediaType: 'photo' | 'video' }
+        > = {
+          'image/jpeg': { ext: 'jpg', mime: 'image/jpeg', mediaType: 'photo' },
+          'image/jpg': { ext: 'jpg', mime: 'image/jpeg', mediaType: 'photo' },
+          'image/png': { ext: 'png', mime: 'image/png', mediaType: 'photo' },
+          'image/webp': { ext: 'webp', mime: 'image/webp', mediaType: 'photo' },
+          'image/gif': { ext: 'gif', mime: 'image/gif', mediaType: 'photo' },
+          'video/mp4': { ext: 'mp4', mime: 'video/mp4', mediaType: 'video' },
+          'video/webm': { ext: 'webm', mime: 'video/webm', mediaType: 'video' },
+          'video/quicktime': {
+            ext: 'mov',
+            mime: 'video/quicktime',
+            mediaType: 'video',
+          },
+          'video/x-m4v': { ext: 'm4v', mime: 'video/mp4', mediaType: 'video' },
+        };
+
+        let spec = mimeMap[rawContentType];
+        if (!spec && rawFileName) {
+          if (rawFileName.endsWith('.jpg') || rawFileName.endsWith('.jpeg')) {
+            spec = mimeMap['image/jpeg'];
+          } else if (rawFileName.endsWith('.png')) {
+            spec = mimeMap['image/png'];
+          } else if (rawFileName.endsWith('.webp')) {
+            spec = mimeMap['image/webp'];
+          } else if (rawFileName.endsWith('.gif')) {
+            spec = mimeMap['image/gif'];
+          } else if (rawFileName.endsWith('.mp4') || rawFileName.endsWith('.m4v')) {
+            spec = mimeMap['video/mp4'];
+          } else if (rawFileName.endsWith('.webm')) {
+            spec = mimeMap['video/webm'];
+          } else if (rawFileName.endsWith('.mov')) {
+            spec = mimeMap['video/quicktime'];
+          }
+        }
+
+        if (!spec) {
+          return jsonResponse(
+            {
+              error:
+                'Unsupported file format. Please upload JPG, PNG, WEBP, MP4, WEBM, or MOV.',
+            },
+            400
+          );
+        }
+
+        const fileBytes = await request.arrayBuffer();
+        if (fileBytes.byteLength === 0 || fileBytes.byteLength > maxUploadBytes) {
+          return jsonResponse(
+            { error: 'Please select a valid file (up to 50MB).' },
+            400
+          );
+        }
+
+        const objectPath = `talent-unbound/${authUser.id}/${Date.now()}-${crypto.randomUUID()}.${spec.ext}`;
+        const secretKey = env.SUPABASE_SECRET_KEY.trim();
+        const storageRes = await fetch(
+          `${SUPABASE_URL}/storage/v1/object/grsei-media/${objectPath}`,
+          {
+            method: 'POST',
+            headers: {
+              apikey: secretKey,
+              Authorization: `Bearer ${secretKey}`,
+              'Content-Type': spec.mime,
+              'x-upsert': 'false',
+            },
+            body: fileBytes,
+          }
+        );
+
+        if (!storageRes.ok) {
+          const storageErr = await storageRes.text().catch(() => '');
+          return jsonResponse(
+            {
+              error: `Upload failed${
+                storageErr ? `: ${storageErr.slice(0, 120)}` : '.'
+              }`,
+            },
+            502
+          );
+        }
+
+        return jsonResponse(
+          {
+            ok: true,
+            url: `${SUPABASE_URL}/storage/v1/object/public/grsei-media/${objectPath}`,
+            mediaType: spec.mediaType,
+          },
+          201
         );
       }
 
@@ -2652,7 +2799,9 @@ export default {
           );
         }
 
-        const safeMediaUrl = normalizeWorkerSocialUrl(mediaUrl);
+        const safeMediaUrl = mediaUrl.startsWith('/talent-uploads/')
+          ? mediaUrl
+          : normalizeWorkerSocialUrl(mediaUrl);
         if (!safeMediaUrl) {
           return jsonResponse({ error: 'Please provide valid media.' }, 400);
         }

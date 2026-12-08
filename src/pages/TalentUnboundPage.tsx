@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Award,
@@ -63,6 +63,39 @@ const TALENT_CATEGORIES = [
 ] as const;
 
 const PENDING_PROFILE_KEY = 'grsei_talent_pending_profile';
+const PROFILE_TIMEOUT_MS = 8000;
+
+async function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  let timerId: number | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timerId = window.setTimeout(() => {
+          reject(new Error(`${label} timed out`));
+        }, ms);
+      }),
+    ]);
+  } finally {
+    if (timerId !== undefined) {
+      window.clearTimeout(timerId);
+    }
+  }
+}
+
+async function fetchWithTimeout(
+  input: RequestInfo | URL,
+  init: RequestInit = {},
+  ms: number = PROFILE_TIMEOUT_MS
+): Promise<Response> {
+  const controller = new AbortController();
+  const timerId = window.setTimeout(() => controller.abort(), ms);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } finally {
+    window.clearTimeout(timerId);
+  }
+}
 
 function getLevelMeta(level: TalentLevel) {
   switch (level) {
@@ -157,8 +190,22 @@ export function TalentUnboundPage() {
   const [postError, setPostError] = useState<string | null>(null);
   const [copiedInvite, setCopiedInvite] = useState(false);
 
-  // Edit Social Links when Pending
+  // Edit Profile & Social Links
   const [editingLinks, setEditingLinks] = useState(false);
+
+  const creatorProfileRef = useRef<TalentCreator | null>(null);
+  const sessionRef = useRef<Session | null>(null);
+  const autoSavedDraftUsersRef = useRef<Set<string>>(new Set());
+  const lastLoadedUserIdRef = useRef<string | null>(null);
+  const inFlightLoadRef = useRef<Promise<void> | null>(null);
+
+  useEffect(() => {
+    creatorProfileRef.current = creatorProfile;
+  }, [creatorProfile]);
+
+  useEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
 
   useEffect(() => {
     if (urlRefCode) {
@@ -207,6 +254,7 @@ export function TalentUnboundPage() {
       posts: TalentPost[],
       invited: InvitedFriendSummary[]
     ) => {
+      creatorProfileRef.current = creator;
       setCreatorProfile(creator);
       setMyPosts(posts);
       setInvitedFriends(invited);
@@ -222,37 +270,6 @@ export function TalentUnboundPage() {
     []
   );
 
-  const loadCreatorProfile = useCallback(
-    async (currentSession: Session) => {
-      setProfileLoading(true);
-      try {
-        const res = await fetch('/api/talent/me', {
-          headers: { Authorization: `Bearer ${currentSession.access_token}` },
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.creator) {
-            applyLoadedProfile(
-              data.creator,
-              Array.isArray(data.posts) ? data.posts : [],
-              Array.isArray(data.invitedFriends) ? data.invitedFriends : []
-            );
-            return;
-          }
-        }
-        // Fallback to Supabase tables or authenticated user_metadata (works on Cloudflare static hosting)
-        const supaData = await fetchMyTalentFromSupabase(currentSession.user);
-        applyLoadedProfile(supaData.creator, supaData.posts, supaData.invitedFriends);
-      } catch {
-        const supaData = await fetchMyTalentFromSupabase(currentSession.user);
-        applyLoadedProfile(supaData.creator, supaData.posts, supaData.invitedFriends);
-      } finally {
-        setProfileLoading(false);
-      }
-    },
-    [applyLoadedProfile]
-  );
-
   const saveCreatorApplication = useCallback(
     async (
       currentSession: Session,
@@ -266,42 +283,47 @@ export function TalentUnboundPage() {
         referredByCode: string;
       }
     ): Promise<{ ok: boolean; creator?: TalentCreator; error?: string }> => {
-      // Save directly to Supabase (table + user_metadata backup) so it always works on Cloudflare too
+      // 1. Prefer backend endpoint (uses service role on production/Node and avoids unnecessary client auth update events)
+      try {
+        const res = await fetchWithTimeout(
+          '/api/talent/register',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${currentSession.access_token}`,
+            },
+            body: JSON.stringify(payload),
+          },
+          10000
+        );
+        if (res.ok) {
+          const data = await res.json().catch(() => ({}));
+          if (data.creator) {
+            return { ok: true, creator: data.creator as TalentCreator };
+          }
+        } else if (!isBackendUnavailableStatus(res.status)) {
+          const errData = await res.json().catch(() => ({}));
+          return {
+            ok: false,
+            error: errData.error || 'Could not save your creator profile.',
+          };
+        }
+      } catch {
+        // Fall through to direct Supabase client path
+      }
+
+      // 2. Fallback path: save directly via authenticated Supabase client
       const supaResult = await saveTalentProfileToSupabase(
         currentSession.user,
         payload,
-        creatorProfile
+        creatorProfileRef.current
       );
-
-      // Try Node backend first if hosted on Node/Express
-      try {
-        const res = await fetch('/api/talent/register', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${currentSession.access_token}`,
-          },
-          body: JSON.stringify(payload),
-        });
-        if (res.ok) {
-          const data = await res.json().catch(() => ({}));
-          return { ok: true, creator: data.creator || supaResult.creator };
-        }
-        if (!isBackendUnavailableStatus(res.status)) {
-          const errData = await res.json().catch(() => ({}));
-          if (!supaResult.savedToTable && supaResult.error) {
-            return { ok: false, error: errData.error || supaResult.error };
-          }
-        }
-      } catch {
-        // Proceed with Supabase/Cloudflare path
-      }
 
       if (supaResult.error) {
         return { ok: false, error: supaResult.error };
       }
 
-      // Send notification email via Cloudflare Worker Resend relay on new application
       if (supaResult.isNew) {
         void fetch('/api/talent/notify', {
           method: 'POST',
@@ -321,51 +343,138 @@ export function TalentUnboundPage() {
 
       return { ok: true, creator: supaResult.creator };
     },
-    [creatorProfile]
+    []
   );
 
-  // Complete any pending profile saved before email confirmation (checks both sessionStorage & user_metadata draft)
-  const tryCompletePendingProfile = useCallback(
-    async (currentSession: Session) => {
-      type DraftProfile = {
-        fullName: string;
-        stageName: string;
-        category: string;
-        bio: string;
-        socialLink1: string;
-        socialLink2: string;
-        referredByCode: string;
-      };
-      let draft: DraftProfile | null = null;
-      const raw = sessionStorage.getItem(PENDING_PROFILE_KEY);
-      if (raw) {
+  const loadCreatorProfile = useCallback(
+    async (
+      currentSession: Session,
+      options?: { force?: boolean; background?: boolean }
+    ) => {
+      if (inFlightLoadRef.current && !options?.force) {
+        return inFlightLoadRef.current;
+      }
+
+      const run = async () => {
+        const shouldShowSpinner = !creatorProfileRef.current && !options?.background;
+        if (shouldShowSpinner) {
+          setProfileLoading(true);
+        }
+
         try {
-          draft = JSON.parse(raw) as DraftProfile;
-        } catch {
-          draft = null;
+          let loadedCreator: TalentCreator | null = null;
+          let loadedPosts: TalentPost[] = [];
+          let loadedInvited: InvitedFriendSummary[] = [];
+
+          // 1. Try backend /api/talent/me with strict timeout
+          try {
+            const res = await fetchWithTimeout('/api/talent/me', {
+              headers: { Authorization: `Bearer ${currentSession.access_token}` },
+            });
+            if (res.ok) {
+              const data = await res.json().catch(() => ({}));
+              if (data.creator) {
+                loadedCreator = data.creator as TalentCreator;
+                loadedPosts = Array.isArray(data.posts) ? data.posts : [];
+                loadedInvited = Array.isArray(data.invitedFriends)
+                  ? data.invitedFriends
+                  : [];
+              }
+            }
+          } catch {
+            // Fall through to Supabase client query
+          }
+
+          // 2. Fallback to direct Supabase query with strict timeout
+          if (!loadedCreator) {
+            try {
+              const supaData = await withTimeout(
+                fetchMyTalentFromSupabase(currentSession.user),
+                PROFILE_TIMEOUT_MS,
+                'Creator profile fetch'
+              );
+              loadedCreator = supaData.creator;
+              loadedPosts = supaData.posts;
+              loadedInvited = supaData.invitedFriends;
+            } catch {
+              // Keep existing profile if any
+            }
+          }
+
+          // 3. Complete a pending registration draft once per user if no profile exists yet
+          if (
+            !loadedCreator &&
+            !autoSavedDraftUsersRef.current.has(currentSession.user.id)
+          ) {
+            type DraftProfile = {
+              fullName: string;
+              stageName: string;
+              category: string;
+              bio: string;
+              socialLink1: string;
+              socialLink2: string;
+              referredByCode: string;
+            };
+            let draft: DraftProfile | null = null;
+            const raw = sessionStorage.getItem(PENDING_PROFILE_KEY);
+            if (raw) {
+              try {
+                draft = JSON.parse(raw) as DraftProfile;
+              } catch {
+                draft = null;
+              }
+            }
+            if (!draft && currentSession.user.user_metadata?.talent_profile_draft) {
+              draft = currentSession.user.user_metadata
+                .talent_profile_draft as DraftProfile;
+            }
+            if (
+              draft &&
+              draft.fullName &&
+              draft.socialLink1 &&
+              draft.socialLink2
+            ) {
+              autoSavedDraftUsersRef.current.add(currentSession.user.id);
+              try {
+                const saved = await saveCreatorApplication(currentSession, draft);
+                if (saved.ok && saved.creator) {
+                  sessionStorage.removeItem(PENDING_PROFILE_KEY);
+                  loadedCreator = saved.creator;
+                }
+              } catch {
+                // Leave cleanly so manual form appears if draft save fails
+              }
+            }
+          }
+
+          lastLoadedUserIdRef.current = currentSession.user.id;
+          if (loadedCreator || !creatorProfileRef.current) {
+            applyLoadedProfile(loadedCreator, loadedPosts, loadedInvited);
+          }
+        } finally {
+          setProfileLoading(false);
+          inFlightLoadRef.current = null;
         }
-      }
-      if (!draft && currentSession.user.user_metadata?.talent_profile_draft) {
-        draft = currentSession.user.user_metadata.talent_profile_draft as DraftProfile;
-      }
-      if (!draft || !draft.fullName || !draft.socialLink1 || !draft.socialLink2) return;
-      try {
-        const saved = await saveCreatorApplication(currentSession, draft);
-        if (saved.ok) {
-          sessionStorage.removeItem(PENDING_PROFILE_KEY);
-          await loadCreatorProfile(currentSession);
-        }
-      } catch {
-        // Leave cleanly if user completes manually
-      }
+      };
+
+      const promise = run();
+      inFlightLoadRef.current = promise;
+      return promise;
     },
-    [loadCreatorProfile, saveCreatorApplication]
+    [applyLoadedProfile, saveCreatorApplication]
   );
+
+  const loadCreatorProfileRef = useRef(loadCreatorProfile);
+  useEffect(() => {
+    loadCreatorProfileRef.current = loadCreatorProfile;
+  }, [loadCreatorProfile]);
 
   useEffect(() => {
     void loadPublicFeed();
     void fetchAuthProviderStatus().then(setProviderStatus);
+  }, [loadPublicFeed]);
 
+  useEffect(() => {
     // Surface OAuth redirect error descriptions clearly if Google/Facebook returns an error
     const queryErr = searchParams.get('error_description') || searchParams.get('error');
     const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
@@ -374,52 +483,96 @@ export function TalentUnboundPage() {
     if (oauthErr) {
       setAuthError(decodeURIComponent(oauthErr.replace(/\+/g, ' ')));
     }
+  }, [searchParams]);
 
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setAuthReady(true);
-      if (data.session) {
-        const metaName = String(
-          data.session.user.user_metadata?.full_name ||
-            data.session.user.user_metadata?.name ||
-            ''
-        );
-        if (metaName) {
-          setFullName((prev) => prev || metaName);
+  useEffect(() => {
+    let mounted = true;
+    const readyFailsafe = window.setTimeout(() => {
+      if (mounted) setAuthReady(true);
+    }, 5000);
+
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!mounted) return;
+        window.clearTimeout(readyFailsafe);
+        setSession(data.session);
+        setAuthReady(true);
+        if (data.session) {
+          const metaName = String(
+            data.session.user.user_metadata?.full_name ||
+              data.session.user.user_metadata?.name ||
+              ''
+          );
+          if (metaName) {
+            setFullName((prev) => prev || metaName);
+          }
+          void loadCreatorProfileRef.current(data.session);
         }
-        void loadCreatorProfile(data.session);
-        void tryCompletePendingProfile(data.session);
-      }
-    });
+      })
+      .catch(() => {
+        if (!mounted) return;
+        window.clearTimeout(readyFailsafe);
+        setAuthReady(true);
+      });
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (!mounted) return;
       setSession(nextSession);
       setAuthReady(true);
+
       if (event === 'PASSWORD_RECOVERY') {
         setIsRecoveryMode(true);
       }
-      if (nextSession) {
-        const metaName = String(
-          nextSession.user.user_metadata?.full_name ||
-            nextSession.user.user_metadata?.name ||
-            ''
-        );
-        if (metaName) {
-          setFullName((prev) => prev || metaName);
-        }
-        void loadCreatorProfile(nextSession);
-        void tryCompletePendingProfile(nextSession);
-      } else {
+
+      if (!nextSession) {
+        lastLoadedUserIdRef.current = null;
+        creatorProfileRef.current = null;
         setCreatorProfile(null);
         setMyPosts([]);
         setInvitedFriends([]);
+        setProfileLoading(false);
+        return;
       }
+
+      // Prevent redundant loading cycles when metadata updates or token refreshes occur for the already-loaded creator
+      if (
+        (event === 'USER_UPDATED' || event === 'TOKEN_REFRESHED') &&
+        creatorProfileRef.current?.id === nextSession.user.id
+      ) {
+        return;
+      }
+
+      if (
+        event === 'INITIAL_SESSION' &&
+        (lastLoadedUserIdRef.current === nextSession.user.id ||
+          inFlightLoadRef.current !== null)
+      ) {
+        return;
+      }
+
+      const metaName = String(
+        nextSession.user.user_metadata?.full_name ||
+          nextSession.user.user_metadata?.name ||
+          ''
+      );
+      if (metaName) {
+        setFullName((prev) => prev || metaName);
+      }
+
+      const isSameUser =
+        creatorProfileRef.current?.id === nextSession.user.id;
+      void loadCreatorProfileRef.current(nextSession, {
+        background: isSameUser,
+      });
     });
 
     return () => {
+      mounted = false;
+      window.clearTimeout(readyFailsafe);
       listener.subscription.unsubscribe();
     };
-  }, [loadPublicFeed, loadCreatorProfile, tryCompletePendingProfile, searchParams]);
+  }, []);
 
   const scrollToSection = useCallback((sectionId: string) => {
     const el = document.getElementById(sectionId);
@@ -711,6 +864,7 @@ export function TalentUnboundPage() {
         setAuthError(saved.error || 'Could not save your creator profile.');
         return;
       }
+      creatorProfileRef.current = saved.creator;
       setCreatorProfile(saved.creator);
       setEditingLinks(false);
       trackGoogleAdsConversion(cms.googleAds, 'talent_join');
@@ -719,7 +873,7 @@ export function TalentUnboundPage() {
           ? 'Profile updated successfully.'
           : 'Application submitted! Our team has been notified. Verification takes 15 minutes to 4 hours.'
       );
-      await loadCreatorProfile(session);
+      await loadCreatorProfile(session, { force: true, background: true });
     } catch {
       setAuthError('Network error while saving your profile.');
     } finally {
@@ -854,7 +1008,14 @@ export function TalentUnboundPage() {
       } else {
         if (!postFile) {
           setPostError(
-            `Please select a ${postMode === 'photo' ? 'photo' : 'video'} file to upload.`
+            `Please select a ${postMode === 'photo' ? 'photo' : 'short video'} file to upload.`
+          );
+          setPostSubmitting(false);
+          return;
+        }
+        if (postFile.size > 50 * 1024 * 1024) {
+          setPostError(
+            `File is too large (${(postFile.size / (1024 * 1024)).toFixed(1)}MB). Maximum allowed size is 50MB.`
           );
           setPostSubmitting(false);
           return;
@@ -863,6 +1024,7 @@ export function TalentUnboundPage() {
           method: 'POST',
           headers: {
             'Content-Type': postFile.type || 'application/octet-stream',
+            'X-File-Name': encodeURIComponent(postFile.name),
             Authorization: `Bearer ${session.access_token}`,
           },
           body: postFile,
@@ -881,7 +1043,7 @@ export function TalentUnboundPage() {
           usedSupabaseUpload = true;
         } else {
           const uploadData = await uploadRes.json().catch(() => ({}));
-          setPostError(uploadData.error || 'File upload failed. Check format and size (max 25MB).');
+          setPostError(uploadData.error || 'File upload failed. Check format and size (max 50MB).');
           setPostSubmitting(false);
           return;
         }
@@ -908,7 +1070,10 @@ export function TalentUnboundPage() {
           setPostYoutubeUrl('');
           setPostFile(null);
           setPostStatusMsg('Published! Your work is now live in Talent Unbound.');
-          await Promise.all([loadCreatorProfile(session), loadPublicFeed()]);
+          await Promise.all([
+            loadCreatorProfile(session, { force: true, background: true }),
+            loadPublicFeed(),
+          ]);
           return;
         }
         if (!isBackendUnavailableStatus(postRes.status)) {
@@ -935,7 +1100,10 @@ export function TalentUnboundPage() {
       setPostYoutubeUrl('');
       setPostFile(null);
       setPostStatusMsg('Published! Your work is now live in Talent Unbound.');
-      await Promise.all([loadCreatorProfile(session), loadPublicFeed()]);
+      await Promise.all([
+        loadCreatorProfile(session, { force: true, background: true }),
+        loadPublicFeed(),
+      ]);
     } catch {
       setPostError('Connection error while publishing your post.');
     } finally {
@@ -950,7 +1118,10 @@ export function TalentUnboundPage() {
       headers: { Authorization: `Bearer ${session.access_token}` },
     });
     if (res.ok || (isBackendUnavailableStatus(res.status) && (await deleteTalentPostInSupabase(postId)))) {
-      await Promise.all([loadCreatorProfile(session), loadPublicFeed()]);
+      await Promise.all([
+        loadCreatorProfile(session, { force: true, background: true }),
+        loadPublicFeed(),
+      ]);
     }
   };
 
@@ -1597,9 +1768,28 @@ export function TalentUnboundPage() {
                 </div>
               </div>
             </div>
-          ) : profileLoading ? (
-            <div className="py-12 text-center text-sm text-slate-300">
-              Loading your Talent Unbound creator profile...
+          ) : profileLoading && !creatorProfile ? (
+            <div className="max-w-lg mx-auto grsei-card-3d rounded-2xl p-8 text-center space-y-4">
+              <p className="text-sm font-medium text-slate-200">
+                Loading your Talent Unbound creator profile...
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => session && void loadCreatorProfile(session, { force: true })}
+                  className="px-4 py-2 text-xs font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] rounded-lg"
+                >
+                  Retry
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-slate-200 border border-white/15 bg-[#071122] rounded-lg hover:bg-white/10"
+                >
+                  <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Sign Out</span>
+                </button>
+              </div>
             </div>
           ) : !creatorProfile ? (
             /* Signed in via OAuth/Email, needs to complete 2 Social Media Links onboarding */
@@ -1768,7 +1958,14 @@ export function TalentUnboundPage() {
                 <div className="flex flex-wrap items-center gap-3 shrink-0">
                   <button
                     type="button"
-                    onClick={() => void loadCreatorProfile(session)}
+                    onClick={() => setEditingLinks((prev) => !prev)}
+                    className="px-3.5 py-2 text-xs font-semibold text-amber-300 border border-amber-500/35 bg-amber-950/30 rounded-lg hover:bg-amber-950/60"
+                  >
+                    {editingLinks ? 'Close Profile Editor' : 'Edit My Profile'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void loadCreatorProfile(session, { force: true })}
                     className="px-3.5 py-2 text-xs font-medium text-slate-200 border border-white/15 bg-[#071122] rounded-lg hover:bg-white/10"
                   >
                     Refresh Status
@@ -1790,6 +1987,159 @@ export function TalentUnboundPage() {
                 </div>
               )}
 
+              {/* My Creator Profile Summary & Editor */}
+              <div className="grsei-card-3d rounded-2xl p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#38BDF8]">
+                      My Creator Profile
+                    </p>
+                    <h3 className="font-serif text-lg font-semibold text-white">
+                      {creatorProfile.fullName}
+                      {creatorProfile.stageName ? ` (${creatorProfile.stageName})` : ''}
+                    </h3>
+                  </div>
+                  <span className="text-xs font-mono text-[#F59E0B] bg-[#071122] border border-white/10 px-2.5 py-1 rounded">
+                    Code: {creatorProfile.referralCode}
+                  </span>
+                </div>
+
+                {!editingLinks ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm text-slate-300">
+                    <div className="space-y-1.5">
+                      <p>
+                        <strong className="text-white">Category:</strong> {creatorProfile.category}
+                      </p>
+                      <p>
+                        <strong className="text-white">Bio:</strong>{' '}
+                        {creatorProfile.bio || 'No creator bio added yet — click Edit My Profile to add one.'}
+                      </p>
+                    </div>
+                    <div className="space-y-1.5">
+                      <p className="font-semibold text-white">Verified Social Channels:</p>
+                      <p className="truncate">
+                        1.{' '}
+                        <a
+                          href={creatorProfile.socialLink1}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[#38BDF8] hover:underline"
+                        >
+                          {creatorProfile.socialLink1}
+                        </a>
+                      </p>
+                      <p className="truncate">
+                        2.{' '}
+                        <a
+                          href={creatorProfile.socialLink2}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[#38BDF8] hover:underline"
+                        >
+                          {creatorProfile.socialLink2}
+                        </a>
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <form onSubmit={handleCompleteProfile} noValidate className="space-y-4 pt-1">
+                    {authError && (
+                      <div className="p-3 rounded-lg bg-red-950/60 border border-red-500/40 text-xs text-red-200">
+                        {authError}
+                      </div>
+                    )}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1">
+                        <label className="block text-xs font-medium text-slate-200">Full Name *</label>
+                        <input
+                          type="text"
+                          required
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          className="w-full px-3.5 py-2 text-sm bg-[#071122] text-slate-100 border border-white/15 rounded-lg focus:border-[#38BDF8]"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="block text-xs font-medium text-slate-200">Stage / Creator Name</label>
+                        <input
+                          type="text"
+                          value={stageName}
+                          onChange={(e) => setStageName(e.target.value)}
+                          placeholder="e.g. DJ Kivu, Amina Arts"
+                          className="w-full px-3.5 py-2 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
+                        />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1">
+                        <label className="block text-xs font-medium text-slate-200">Talent Category *</label>
+                        <select
+                          value={category}
+                          onChange={(e) => setCategory(e.target.value)}
+                          className="w-full px-3.5 py-2 text-sm bg-[#071122] text-slate-100 border border-white/15 rounded-lg focus:border-[#38BDF8]"
+                        >
+                          {TALENT_CATEGORIES.map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="space-y-1">
+                        <label className="block text-xs font-medium text-slate-200">Short Creator Bio</label>
+                        <input
+                          type="text"
+                          value={bio}
+                          onChange={(e) => setBio(e.target.value)}
+                          placeholder="Tell visitors what you create..."
+                          className="w-full px-3.5 py-2 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
+                        />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1">
+                        <label className="block text-xs font-medium text-slate-200">Social Media Link 1 *</label>
+                        <input
+                          type="text"
+                          required
+                          value={socialLink1}
+                          onChange={(e) => setSocialLink1(e.target.value)}
+                          placeholder="facebook.com/..."
+                          className="w-full px-3.5 py-2 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="block text-xs font-medium text-slate-200">Social Media Link 2 *</label>
+                        <input
+                          type="text"
+                          required
+                          value={socialLink2}
+                          onChange={(e) => setSocialLink2(e.target.value)}
+                          placeholder="tiktok.com/@..."
+                          className="w-full px-3.5 py-2 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <button
+                        type="submit"
+                        disabled={authLoading}
+                        className="px-4 py-2 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg"
+                      >
+                        {authLoading ? 'Saving Profile...' : 'Save Profile Changes'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingLinks(false)}
+                        className="px-4 py-2 text-xs font-medium text-slate-300 border border-white/15 rounded-lg hover:bg-white/10"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                 {/* Left 7 Cols: Either Verification Waiting Card OR Verified Creator Studio */}
                 <div className="lg:col-span-7 space-y-6">
@@ -1805,75 +2155,36 @@ export function TalentUnboundPage() {
                           </h3>
                           <p className="text-sm text-slate-300 leading-relaxed">
                             {creatorProfile.status === 'rejected'
-                              ? 'Your previous submission could not be verified. Update your two active social media links below or contact contact@grseirefugeesports.org.'
-                              : 'Thank you for registering! GRSEI has received an email notification and is reviewing your two social media links. Approval typically takes 15 minutes to 4 hours. Posting photos and videos unlocks immediately upon approval.'}
+                              ? 'Your previous submission could not be verified. Update your two active social media links using "Edit My Profile" above or contact contact@grseirefugeesports.org.'
+                              : 'Your dashboard and creator profile are active! GRSEI is reviewing your two social media links (typically 15 minutes to 4 hours). Once approved, your Short Video, Photo, and YouTube Shorts Upload Studio unlocks right here automatically.'}
                           </p>
                         </div>
                       </div>
 
                       <div className="p-4 rounded-xl bg-[#071122] border border-white/10 space-y-2 text-xs text-slate-300">
-                        <p className="font-semibold text-white">Submitted Social Media Links:</p>
-                        <p>
-                          1.{' '}
-                          <a
-                            href={creatorProfile.socialLink1}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-[#38BDF8] hover:underline break-all"
-                          >
-                            {creatorProfile.socialLink1}
-                          </a>
-                        </p>
-                        <p>
-                          2.{' '}
-                          <a
-                            href={creatorProfile.socialLink2}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-[#38BDF8] hover:underline break-all"
-                          >
-                            {creatorProfile.socialLink2}
-                          </a>
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => setEditingLinks(!editingLinks)}
-                          className="pt-1 font-semibold text-amber-300 hover:underline"
-                        >
-                          {editingLinks ? 'Cancel Edit' : 'Edit Social Media Links'}
-                        </button>
-                      </div>
-
-                      {editingLinks && (
-                        <form onSubmit={handleCompleteProfile} noValidate className="space-y-3 pt-2">
-                          {authError && (
-                            <p className="text-xs text-red-300">{authError}</p>
-                          )}
-                          <input
-                            type="text"
-                            required
-                            value={socialLink1}
-                            onChange={(e) => setSocialLink1(e.target.value)}
-                            placeholder="Social Media Link 1 (e.g. facebook.com/...)"
-                            className="w-full px-3.5 py-2 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
-                          />
-                          <input
-                            type="text"
-                            required
-                            value={socialLink2}
-                            onChange={(e) => setSocialLink2(e.target.value)}
-                            placeholder="Social Media Link 2 (e.g. tiktok.com/@...)"
-                            className="w-full px-3.5 py-2 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
-                          />
+                        <p className="font-semibold text-white">What unlocks once verified:</p>
+                        <ul className="list-disc list-inside space-y-1 text-slate-300">
+                          <li>Upload Short Videos (MP4, WEBM, MOV up to 50MB)</li>
+                          <li>Upload Photos (JPG, PNG, WEBP)</li>
+                          <li>Publish YouTube &amp; YouTube Shorts links</li>
+                        </ul>
+                        <div className="pt-2 flex flex-wrap gap-3">
                           <button
-                            type="submit"
-                            disabled={authLoading}
-                            className="px-4 py-2 text-xs font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] rounded-lg"
+                            type="button"
+                            onClick={() => void loadCreatorProfile(session, { force: true })}
+                            className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] rounded-lg"
                           >
-                            Update Links
+                            Check Verification Status
                           </button>
-                        </form>
-                      )}
+                          <button
+                            type="button"
+                            onClick={() => setEditingLinks(true)}
+                            className="px-3.5 py-1.5 text-xs font-semibold text-amber-300 border border-amber-500/35 rounded-lg hover:bg-amber-950/40"
+                          >
+                            Edit Profile &amp; Social Links
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   ) : (
                     /* Verified Creator Media Studio */
@@ -1884,14 +2195,18 @@ export function TalentUnboundPage() {
                             Verified Creator Studio
                           </p>
                           <h3 className="font-serif text-2xl font-semibold text-white">
-                            Post Photo or Video to Talent Unbound
+                            Post Short Video or Photo to Talent Unbound
                           </h3>
                         </div>
 
                         <div className="grid grid-cols-3 gap-2 p-1 bg-[#071122] border border-white/10 rounded-lg">
                           <button
                             type="button"
-                            onClick={() => setPostMode('photo')}
+                            onClick={() => {
+                              setPostMode('photo');
+                              setPostFile(null);
+                              setPostError(null);
+                            }}
                             className={`py-2 px-2 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 ${
                               postMode === 'photo'
                                 ? 'bg-[#0072CE] text-white shadow-sm'
@@ -1903,7 +2218,11 @@ export function TalentUnboundPage() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => setPostMode('video')}
+                            onClick={() => {
+                              setPostMode('video');
+                              setPostFile(null);
+                              setPostError(null);
+                            }}
                             className={`py-2 px-2 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 ${
                               postMode === 'video'
                                 ? 'bg-[#0072CE] text-white shadow-sm'
@@ -1911,11 +2230,15 @@ export function TalentUnboundPage() {
                             }`}
                           >
                             <Video className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>Video File</span>
+                            <span>Short Video</span>
                           </button>
                           <button
                             type="button"
-                            onClick={() => setPostMode('youtube')}
+                            onClick={() => {
+                              setPostMode('youtube');
+                              setPostFile(null);
+                              setPostError(null);
+                            }}
                             className={`py-2 px-2 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 ${
                               postMode === 'youtube'
                                 ? 'bg-[#0072CE] text-white shadow-sm'
@@ -1923,7 +2246,7 @@ export function TalentUnboundPage() {
                             }`}
                           >
                             <Youtube className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>YouTube</span>
+                            <span>YouTube / Shorts</span>
                           </button>
                         </div>
 
@@ -1956,28 +2279,42 @@ export function TalentUnboundPage() {
                           {postMode === 'youtube' ? (
                             <div className="space-y-1.5">
                               <label className="block text-sm font-medium text-slate-200">
-                                YouTube Video Link *
+                                YouTube or YouTube Shorts Link *
                               </label>
                               <input
                                 type="url"
                                 required
                                 value={postYoutubeUrl}
                                 onChange={(e) => setPostYoutubeUrl(e.target.value)}
-                                placeholder="https://youtu.be/..."
+                                placeholder="https://youtube.com/shorts/... or https://youtu.be/..."
                                 className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                               />
                             </div>
                           ) : (
                             <div className="space-y-1.5">
                               <label className="block text-sm font-medium text-slate-200">
-                                Select {postMode === 'photo' ? 'Photo (JPG/PNG/WEBP)' : 'Video (MP4/WEBM, max 25MB)'} *
+                                Select{' '}
+                                {postMode === 'photo'
+                                  ? 'Photo (JPG/PNG/WEBP, max 50MB)'
+                                  : 'Short Video (MP4/WEBM/MOV, max 50MB)'}{' '}
+                                *
                               </label>
                               <input
                                 type="file"
-                                accept={postMode === 'photo' ? 'image/*' : 'video/mp4,video/webm,video/quicktime'}
+                                accept={
+                                  postMode === 'photo'
+                                    ? 'image/*'
+                                    : 'video/mp4,video/webm,video/quicktime,video/x-m4v,video/*'
+                                }
                                 onChange={(e) => setPostFile(e.target.files?.[0] || null)}
                                 className="w-full text-sm text-slate-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#0072CE] file:text-white hover:file:bg-[#005CA8]"
                               />
+                              {postFile && (
+                                <p className="text-xs text-emerald-300">
+                                  Selected: {postFile.name} (
+                                  {(postFile.size / (1024 * 1024)).toFixed(2)} MB)
+                                </p>
+                              )}
                             </div>
                           )}
 
@@ -1999,7 +2336,7 @@ export function TalentUnboundPage() {
                             disabled={postSubmitting}
                             className="w-full py-3 px-5 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 rounded-lg transition-colors"
                           >
-                            {postSubmitting ? 'Publishing...' : 'Publish to Talent Unbound'}
+                            {postSubmitting ? 'Uploading & Publishing...' : 'Publish to Talent Unbound'}
                           </button>
                         </form>
                       </div>

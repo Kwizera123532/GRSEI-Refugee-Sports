@@ -443,11 +443,12 @@ export async function saveTalentProfileToSupabase(
     level: existingCreator?.level || 'Starter',
   };
 
-  // Always persist a backup copy in authenticated user_metadata so login works even before DB SQL migration
+  // Always persist a backup copy in authenticated user_metadata and clear any pending draft
   const { error: metaError } = await supabase.auth.updateUser({
     data: {
       full_name: payload.fullName,
       talent_profile: creatorObj,
+      talent_profile_draft: null,
     },
   });
 
@@ -498,6 +499,19 @@ export async function saveTalentProfileToSupabase(
   };
 }
 
+function inferTalentMimeType(file: File): string | undefined {
+  if (file.type) return file.type;
+  const lower = file.name.toLowerCase();
+  if (lower.endsWith('.mp4') || lower.endsWith('.m4v')) return 'video/mp4';
+  if (lower.endsWith('.webm')) return 'video/webm';
+  if (lower.endsWith('.mov')) return 'video/quicktime';
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+  if (lower.endsWith('.png')) return 'image/png';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  if (lower.endsWith('.gif')) return 'image/gif';
+  return undefined;
+}
+
 export async function uploadTalentMediaToSupabase(
   userId: string,
   file: File
@@ -508,7 +522,7 @@ export async function uploadTalentMediaToSupabase(
   const { error } = await supabase.storage.from(STORAGE_BUCKET).upload(objectPath, file, {
     cacheControl: '3600',
     upsert: false,
-    contentType: file.type || undefined,
+    contentType: inferTalentMimeType(file),
   });
 
   if (error) {

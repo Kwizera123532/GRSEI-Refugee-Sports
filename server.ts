@@ -2129,14 +2129,17 @@ async function startServer() {
     express.raw({
       type: [
         'image/jpeg',
+        'image/jpg',
         'image/png',
         'image/webp',
         'image/gif',
         'video/mp4',
         'video/webm',
         'video/quicktime',
+        'video/x-m4v',
+        'application/octet-stream',
       ],
-      limit: '25mb',
+      limit: '50mb',
     }),
     (req, res) => {
       const authUser = (req as AuthenticatedCreatorRequest).authUser!;
@@ -2153,17 +2156,38 @@ async function startServer() {
         .split(';')[0]
         .trim()
         .toLowerCase();
+      const rawFileName = String(req.headers['x-file-name'] || '').toLowerCase();
       const extMap: Record<string, { ext: string; mediaType: 'photo' | 'video' }> = {
         'image/jpeg': { ext: 'jpg', mediaType: 'photo' },
+        'image/jpg': { ext: 'jpg', mediaType: 'photo' },
         'image/png': { ext: 'png', mediaType: 'photo' },
         'image/webp': { ext: 'webp', mediaType: 'photo' },
         'image/gif': { ext: 'gif', mediaType: 'photo' },
         'video/mp4': { ext: 'mp4', mediaType: 'video' },
         'video/webm': { ext: 'webm', mediaType: 'video' },
         'video/quicktime': { ext: 'mov', mediaType: 'video' },
+        'video/x-m4v': { ext: 'm4v', mediaType: 'video' },
       };
 
-      const spec = extMap[contentType];
+      let spec = extMap[contentType];
+      if (!spec && rawFileName) {
+        if (rawFileName.endsWith('.jpg') || rawFileName.endsWith('.jpeg')) {
+          spec = extMap['image/jpeg'];
+        } else if (rawFileName.endsWith('.png')) {
+          spec = extMap['image/png'];
+        } else if (rawFileName.endsWith('.webp')) {
+          spec = extMap['image/webp'];
+        } else if (rawFileName.endsWith('.gif')) {
+          spec = extMap['image/gif'];
+        } else if (rawFileName.endsWith('.mp4') || rawFileName.endsWith('.m4v')) {
+          spec = extMap['video/mp4'];
+        } else if (rawFileName.endsWith('.webm')) {
+          spec = extMap['video/webm'];
+        } else if (rawFileName.endsWith('.mov')) {
+          spec = extMap['video/quicktime'];
+        }
+      }
+
       if (!spec || !Buffer.isBuffer(req.body) || req.body.length === 0) {
         res.status(400).json({
           error: 'Please upload a valid image (JPG, PNG, WEBP) or video (MP4, WEBM, MOV).',
