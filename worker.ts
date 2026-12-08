@@ -59,7 +59,7 @@ function isWorkerRateLimited(
 
 async function verifySupabaseJwt(
   authHeader: string | null
-): Promise<{ id: string; email: string } | null> {
+): Promise<{ id: string; email: string; provider: 'email' | 'google' | 'facebook' } | null> {
   if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
 
   const token = authHeader.slice(7).trim();
@@ -78,16 +78,226 @@ async function verifySupabaseJwt(
     const user = (await res.json()) as {
       id?: string;
       email?: string;
+      app_metadata?: { provider?: string };
     };
 
     if (!user?.id || !user?.email) return null;
 
+    const rawProvider = String(user.app_metadata?.provider || 'email').toLowerCase();
+    const provider: 'email' | 'google' | 'facebook' =
+      rawProvider === 'google' ? 'google' : rawProvider === 'facebook' ? 'facebook' : 'email';
+
     return {
       id: user.id,
       email: user.email.toLowerCase(),
+      provider,
     };
   } catch {
     return null;
+  }
+}
+
+async function supabaseServiceRequest(
+  env: WorkerEnv,
+  path: string,
+  options: RequestInit = {}
+): Promise<Response> {
+  const secretKey = env.SUPABASE_SECRET_KEY?.trim();
+
+  if (!secretKey) {
+    throw new Error('SUPABASE_SECRET_KEY is not configured.');
+  }
+
+  const headers = new Headers(options.headers);
+  headers.set('apikey', secretKey);
+  headers.set('Authorization', `Bearer ${secretKey}`);
+  if (!headers.has('Content-Type') && options.body) {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  return fetch(`${SUPABASE_URL}${path}`, {
+    ...options,
+    headers,
+  });
+}
+
+function normalizeWorkerSocialUrl(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 500) return '';
+  const withProtocol = /^https?:\/\//i.test(trimmed)
+    ? trimmed
+    : /^[a-z0-9.-]+\.[a-z]{2,}(\/.*|\?.*)?$/i.test(trimmed)
+    ? `https://${trimmed}`
+    : '';
+  if (!withProtocol) return '';
+  try {
+    const parsed = new URL(withProtocol);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.toString() : '';
+  } catch {
+    return '';
+  }
+}
+
+function computeWorkerTalentLevel(
+  referralCount: number
+): 'Starter' | 'Level 1: Bronze' | 'Level 2: Silver' | 'Level 3: Gold' {
+  if (referralCount >= 6) return 'Level 3: Gold';
+  if (referralCount >= 3) return 'Level 2: Silver';
+  if (referralCount >= 1) return 'Level 1: Bronze';
+  return 'Starter';
+}
+
+function generateWorkerReferralCode(fullName: string): string {
+  const prefix =
+    fullName
+      .replace(/[^a-zA-Z0-9]/g, '')
+      .toUpperCase()
+      .slice(0, 3) || 'TU';
+  const rand = crypto.randomUUID().replace(/-/g, '').slice(0, 5).toUpperCase();
+  return `TU-${prefix}${rand}`;
+}
+
+function mapWorkerCreatorRow(row: Record<string, unknown>) {
+  const rawProvider = String(row.auth_provider || 'email').toLowerCase();
+  const authProvider =
+    rawProvider === 'google' ? 'google' : rawProvider === 'facebook' ? 'facebook' : 'email';
+  const count = Number(row.referral_count) || 0;
+  return {
+    id: String(row.id || ''),
+    email: String(row.email || '').toLowerCase(),
+    fullName: String(row.full_name || ''),
+    stageName: row.stage_name ? String(row.stage_name) : undefined,
+    category: String(row.category || ''),
+    bio: row.bio ? String(row.bio) : undefined,
+    authProvider,
+    socialLink1: String(row.social_link_1 || ''),
+    socialLink2: String(row.social_link_2 || ''),
+    status: (row.status as 'pending' | 'approved' | 'rejected') || 'pending',
+    submittedAt: String(row.submitted_at || new Date().toISOString()),
+    reviewedAt: row.reviewed_at ? String(row.reviewed_at) : undefined,
+    referralCode: String(row.referral_code || ''),
+    referredByCode: row.referred_by_code ? String(row.referred_by_code) : undefined,
+    referralCount: count,
+    level: String(row.level || computeWorkerTalentLevel(count)),
+  };
+}
+
+function mapWorkerPostRow(row: Record<string, unknown>) {
+  return {
+    id: String(row.id || ''),
+    creatorId: String(row.creator_id || ''),
+    creatorName: String(row.creator_name || ''),
+    creatorCategory: String(row.creator_category || ''),
+    creatorLevel: String(row.creator_level || 'Starter'),
+    title: String(row.title || ''),
+    caption: row.caption ? String(row.caption) : '',
+    mediaType: (row.media_type as 'photo' | 'video' | 'youtube') || 'photo',
+    mediaUrl: String(row.media_url || ''),
+    youtubeUrl: row.youtube_url ? String(row.youtube_url) : undefined,
+    published: Boolean(row.published),
+    createdAt: String(row.created_at || new Date().toISOString()),
+  };
+}
+
+async function syncReferrerStats(
+  env: WorkerEnv,
+  referralCode: string | null | undefined
+): Promise<void> {
+  const code = (referralCode || '').trim().toUpperCase();
+  if (!code) return;
+  try {
+    const referrerRes = await supabaseServiceRequest(
+      env,
+      `/rest/v1/talent_creators?referral_code=ilike.${encodeURIComponent(code)}&select=id,referral_code&limit=1`
+    );
+    if (!referrerRes.ok) return;
+    const referrers = (await referrerRes.json()) as Array<{ id?: string; referral_code?: string }>;
+    if (!referrers.length || !referrers[0].id || !referrers[0].referral_code) return;
+    const referrer = referrers[0];
+
+    const invitedRes = await supabaseServiceRequest(
+      env,
+      `/rest/v1/talent_creators?referred_by_code=ilike.${encodeURIComponent(
+        referrer.referral_code!
+      )}&status=neq.rejected&select=id`
+    );
+    if (!invitedRes.ok) return;
+    const invited = (await invitedRes.json()) as Array<{ id?: string }>;
+    const count = invited.filter((r) => r.id !== referrer.id).length;
+    const level = computeWorkerTalentLevel(count);
+
+    await supabaseServiceRequest(
+      env,
+      `/rest/v1/talent_creators?id=eq.${encodeURIComponent(referrer.id!)}`,
+      {
+        method: 'PATCH',
+        headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify({
+          referral_count: count,
+          level,
+        }),
+      }
+    );
+  } catch {
+    // Best-effort referral sync
+  }
+}
+
+async function sendTalentCreatorWelcomeEmail(
+  env: WorkerEnv,
+  creatorEmail: string,
+  fullName: string,
+  referralCode: string
+): Promise<boolean> {
+  if (!env.RESEND_API_KEY?.trim() || !isValidEmail(creatorEmail)) return false;
+  const fromAddress = stripHeaderNewlines(
+    env.RESEND_FROM || env.SMTP_FROM || `GRSEI Website <${GENERAL_EMAIL}>`
+  );
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.RESEND_API_KEY.trim()}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: fromAddress,
+        to: [creatorEmail],
+        reply_to: GENERAL_EMAIL,
+        subject: 'Welcome to GRSEI Talent Unbound — Account Created!',
+        text: [
+          `Hello ${fullName},`,
+          '',
+          'Your GRSEI Talent Unbound creator account has been created and is now active!',
+          'Our team has received your two social media links and is completing official creator verification (15 minutes to 4 hours).',
+          '',
+          `Your personal friend invite code: ${referralCode}`,
+          `Sign in anytime at: ${GRSEI_WEBSITE_BASE}/talent-unbound`,
+          '',
+          'GRSEI – Giharo Refugee Sports & Entertainment Initiative',
+        ].join('\n'),
+        html: `
+          <div style="font-family: Arial, sans-serif; color: #0F172A; max-width: 600px; margin: 0 auto; border: 1px solid #E2E8F0; border-radius: 10px; overflow: hidden;">
+            <div style="background: #0A3161; color: #FFFFFF; padding: 20px 24px;">
+              <p style="margin: 0 0 4px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #F59E0B; font-weight: 700;">
+                GRSEI Talent Unbound
+              </p>
+              <h2 style="margin: 0; font-size: 20px; font-weight: 600;">Your Creator Account Is Active</h2>
+            </div>
+            <div style="padding: 24px; background: #FFFFFF; font-size: 14px; line-height: 1.65;">
+              <p>Hello <strong>${escapeHtml(fullName)}</strong>,</p>
+              <p>Thank you for joining <strong>GRSEI Talent Unbound</strong>! Your account is ready and our team is reviewing your two social media links (typically <strong>15 minutes to 4 hours</strong>).</p>
+              <p>Your personal friend invite code is: <strong style="color:#0A3161;">${escapeHtml(referralCode)}</strong></p>
+              <p><a href="${GRSEI_WEBSITE_BASE}/talent-unbound" style="display:inline-block;padding:10px 18px;background:#15803D;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:600;">Open Talent Unbound Portal</a></p>
+            </div>
+          </div>
+        `,
+      }),
+    });
+    return res.ok;
+  } catch {
+    return false;
   }
 }
 
@@ -1734,6 +1944,998 @@ export default {
             publishedWorks: 0,
           },
         });
+      }
+
+      // Talent Unbound instant creator signup (creates auto-confirmed Auth user + saves profile)
+      if (
+        url.pathname === '/api/talent/signup' &&
+        request.method === 'POST'
+      ) {
+        const ip =
+          request.headers.get('cf-connecting-ip') ||
+          request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+          'unknown';
+
+        if (isWorkerRateLimited(ip, 'inquiry')) {
+          return jsonResponse(
+            { error: 'Too many requests. Please wait a few minutes and try again.' },
+            429
+          );
+        }
+
+        if (!env.SUPABASE_SECRET_KEY?.trim()) {
+          return jsonResponse(
+            {
+              error: 'Server-assisted signup requires SUPABASE_SECRET_KEY.',
+              code: 'SIGNUP_ADMIN_NOT_CONFIGURED',
+            },
+            503
+          );
+        }
+
+        let body: Record<string, unknown> = {};
+        try {
+          body = (await request.json()) as Record<string, unknown>;
+        } catch {
+          return jsonResponse({ error: 'Invalid JSON request body.' }, 400);
+        }
+
+        const fullName =
+          typeof body.fullName === 'string' ? stripHeaderNewlines(body.fullName) : '';
+        const stageName =
+          typeof body.stageName === 'string' ? stripHeaderNewlines(body.stageName) : '';
+        const email =
+          typeof body.email === 'string'
+            ? stripHeaderNewlines(body.email).toLowerCase()
+            : '';
+        const password = typeof body.password === 'string' ? body.password : '';
+        const category =
+          typeof body.category === 'string' ? stripHeaderNewlines(body.category) : '';
+        const bio = typeof body.bio === 'string' ? body.bio.trim().slice(0, 600) : '';
+        const socialLink1 = normalizeWorkerSocialUrl(body.socialLink1);
+        const socialLink2 = normalizeWorkerSocialUrl(body.socialLink2);
+        const rawReferral =
+          typeof body.referredByCode === 'string'
+            ? stripHeaderNewlines(body.referredByCode).toUpperCase()
+            : '';
+
+        if (fullName.length < 2 || fullName.length > 120) {
+          return jsonResponse(
+            { error: 'Please enter your full name (2–120 characters).' },
+            400
+          );
+        }
+        if (!isValidEmail(email)) {
+          return jsonResponse({ error: 'Please enter a valid email address.' }, 400);
+        }
+        if (password.length < 8 || password.length > 128) {
+          return jsonResponse(
+            { error: 'Password must be between 8 and 128 characters.' },
+            400
+          );
+        }
+        if (!category || category.length > 80) {
+          return jsonResponse({ error: 'Please select your talent category.' }, 400);
+        }
+        if (!socialLink1 || !socialLink2) {
+          return jsonResponse(
+            {
+              error:
+                'Please enter two valid social media links (for example: facebook.com/yourname and tiktok.com/@yourname).',
+            },
+            400
+          );
+        }
+        if (socialLink1.toLowerCase() === socialLink2.toLowerCase()) {
+          return jsonResponse(
+            { error: 'Your two social media links must be different profiles.' },
+            400
+          );
+        }
+
+        let userId = '';
+        try {
+          const createUserRes = await supabaseServiceRequest(
+            env,
+            '/auth/v1/admin/users',
+            {
+              method: 'POST',
+              body: JSON.stringify({
+                email,
+                password,
+                email_confirm: true,
+                user_metadata: {
+                  full_name: fullName,
+                  stage_name: stageName || null,
+                },
+              }),
+            }
+          );
+
+          if (createUserRes.ok) {
+            const created = (await createUserRes.json()) as { id?: string };
+            userId = created.id || '';
+          } else {
+            const errJson = (await createUserRes.json().catch(() => ({}))) as {
+              msg?: string;
+              message?: string;
+              error_code?: string;
+            };
+            const errText = `${errJson.error_code || ''} ${errJson.msg || ''} ${
+              errJson.message || ''
+            }`.toLowerCase();
+
+            if (
+              createUserRes.status === 422 ||
+              errText.includes('already') ||
+              errText.includes('exists')
+            ) {
+              // Check if user was previously stuck with unconfirmed email & no creator profile
+              const searchRes = await supabaseServiceRequest(
+                env,
+                `/auth/v1/admin/users?filter=${encodeURIComponent(email)}&per_page=20`
+              );
+              if (searchRes.ok) {
+                const searchData = (await searchRes.json()) as {
+                  users?: Array<{
+                    id?: string;
+                    email?: string;
+                    email_confirmed_at?: string | null;
+                  }>;
+                };
+                const exactUser = (searchData.users || []).find(
+                  (u) => (u.email || '').toLowerCase() === email
+                );
+                if (exactUser?.id && !exactUser.email_confirmed_at) {
+                  const profRes = await supabaseServiceRequest(
+                    env,
+                    `/rest/v1/talent_creators?id=eq.${encodeURIComponent(
+                      exactUser.id
+                    )}&select=id&limit=1`
+                  );
+                  const profRows = profRes.ok
+                    ? ((await profRes.json()) as Array<{ id?: string }>)
+                    : [];
+                  if (profRows.length === 0) {
+                    const confirmRes = await supabaseServiceRequest(
+                      env,
+                      `/auth/v1/admin/users/${encodeURIComponent(exactUser.id)}`,
+                      {
+                        method: 'PUT',
+                        body: JSON.stringify({
+                          email_confirm: true,
+                          password,
+                          user_metadata: {
+                            full_name: fullName,
+                            stage_name: stageName || null,
+                          },
+                        }),
+                      }
+                    );
+                    if (confirmRes.ok) {
+                      userId = exactUser.id;
+                    }
+                  }
+                }
+              }
+
+              if (!userId) {
+                return jsonResponse(
+                  {
+                    error:
+                      'This email is already registered. Please switch to "Creator Login" to sign in, or use "Reset Password".',
+                    code: 'ALREADY_REGISTERED',
+                  },
+                  409
+                );
+              }
+            } else {
+              return jsonResponse(
+                {
+                  error:
+                    errJson.msg ||
+                    errJson.message ||
+                    'Unable to create your creator account.',
+                },
+                400
+              );
+            }
+          }
+        } catch {
+          return jsonResponse(
+            { error: 'Unable to reach authentication service. Please try again.' },
+            502
+          );
+        }
+
+        if (!userId) {
+          return jsonResponse(
+            { error: 'Account creation did not return a user ID.' },
+            500
+          );
+        }
+
+        // Validate optional referral code
+        let matchedReferredByCode: string | null = null;
+        if (rawReferral) {
+          try {
+            const refRes = await supabaseServiceRequest(
+              env,
+              `/rest/v1/talent_creators?referral_code=ilike.${encodeURIComponent(
+                rawReferral
+              )}&select=id,referral_code&limit=1`
+            );
+            if (refRes.ok) {
+              const refRows = (await refRes.json()) as Array<{
+                id?: string;
+                referral_code?: string;
+              }>;
+              if (
+                refRows.length > 0 &&
+                refRows[0].id !== userId &&
+                refRows[0].referral_code
+              ) {
+                matchedReferredByCode = refRows[0].referral_code;
+              }
+            }
+          } catch {
+            // Optional referral check
+          }
+        }
+
+        const referralCode = generateWorkerReferralCode(fullName);
+        const submittedAt = new Date().toISOString();
+        const dbRow = {
+          id: userId,
+          email,
+          full_name: fullName,
+          stage_name: stageName || null,
+          category,
+          bio: bio || null,
+          auth_provider: 'email',
+          social_link_1: socialLink1,
+          social_link_2: socialLink2,
+          status: 'pending' as const,
+          submitted_at: submittedAt,
+          referral_code: referralCode,
+          referred_by_code: matchedReferredByCode,
+          referral_count: 0,
+          level: 'Starter',
+        };
+
+        const insertRes = await supabaseServiceRequest(
+          env,
+          '/rest/v1/talent_creators?on_conflict=id',
+          {
+            method: 'POST',
+            headers: {
+              Prefer: 'resolution=merge-duplicates,return=representation',
+            },
+            body: JSON.stringify(dbRow),
+          }
+        );
+
+        if (!insertRes.ok) {
+          const insertErr = await insertRes.text().catch(() => '');
+          return jsonResponse(
+            {
+              error: `Your login was created, but saving creator profile failed${
+                insertErr ? `: ${insertErr.slice(0, 120)}` : '.'
+              }`,
+            },
+            500
+          );
+        }
+
+        const savedRows = (await insertRes.json().catch(() => [dbRow])) as Array<
+          Record<string, unknown>
+        >;
+        const creator = mapWorkerCreatorRow(savedRows[0] || dbRow);
+
+        // Save backup profile copy inside auth user_metadata
+        await supabaseServiceRequest(
+          env,
+          `/auth/v1/admin/users/${encodeURIComponent(userId)}`,
+          {
+            method: 'PUT',
+            body: JSON.stringify({
+              user_metadata: {
+                full_name: fullName,
+                stage_name: stageName || null,
+                talent_profile: creator,
+              },
+            }),
+          }
+        ).catch(() => undefined);
+
+        if (matchedReferredByCode) {
+          await syncReferrerStats(env, matchedReferredByCode);
+        }
+
+        // Notify GRSEI Admin + Creator via Resend
+        let adminEmailOk = false;
+        if (env.RESEND_API_KEY?.trim()) {
+          const adminSend = await sendViaResend(env, {
+            type: 'contact',
+            name: fullName,
+            email,
+            subject: `Talent Unbound Registration: ${fullName} (${category})`,
+            message: [
+              'New Talent Unbound Creator Registration on www.grseirefugeesports.org',
+              `Full Name: ${fullName}`,
+              ...(stageName ? [`Stage Name: ${stageName}`] : []),
+              `Email: ${email}`,
+              `Category: ${category}`,
+              `Social Link 1: ${socialLink1}`,
+              `Social Link 2: ${socialLink2}`,
+              `Referral Code: ${referralCode}`,
+              ...(matchedReferredByCode
+                ? [`Invited By Code: ${matchedReferredByCode}`]
+                : []),
+              'Review & approve inside /admin -> Talent Unbound.',
+            ].join('\n'),
+          });
+          adminEmailOk = adminSend.ok;
+          await sendTalentCreatorWelcomeEmail(env, email, fullName, referralCode);
+        }
+
+        return jsonResponse(
+          {
+            ok: true,
+            creator,
+            autoConfirmed: true,
+            emailDelivered: adminEmailOk,
+          },
+          201
+        );
+      }
+
+      // Signed-in creator profile, posts & invited friends
+      if (url.pathname === '/api/talent/me' && request.method === 'GET') {
+        if (!env.SUPABASE_SECRET_KEY?.trim()) {
+          return jsonResponse(
+            { error: 'Service configuration missing.', code: 'NODE_BACKEND_REQUIRED' },
+            503
+          );
+        }
+        const authUser = await verifySupabaseJwt(
+          request.headers.get('Authorization')
+        );
+        if (!authUser) {
+          return jsonResponse({ error: 'Authentication required.' }, 401);
+        }
+
+        try {
+          const creatorRes = await supabaseServiceRequest(
+            env,
+            `/rest/v1/talent_creators?id=eq.${encodeURIComponent(
+              authUser.id
+            )}&select=*&limit=1`
+          );
+          if (!creatorRes.ok) {
+            return jsonResponse({ creator: null, posts: [], invitedFriends: [] });
+          }
+          const creatorRows = (await creatorRes.json()) as Array<
+            Record<string, unknown>
+          >;
+          if (!creatorRows.length) {
+            return jsonResponse({ creator: null, posts: [], invitedFriends: [] });
+          }
+          const creator = mapWorkerCreatorRow(creatorRows[0]);
+
+          const [postsRes, friendsRes] = await Promise.all([
+            supabaseServiceRequest(
+              env,
+              `/rest/v1/talent_posts?creator_id=eq.${encodeURIComponent(
+                authUser.id
+              )}&select=*&order=created_at.desc`
+            ),
+            creator.referralCode
+              ? supabaseServiceRequest(
+                  env,
+                  `/rest/v1/talent_creators?referred_by_code=ilike.${encodeURIComponent(
+                    creator.referralCode
+                  )}&select=id,full_name,stage_name,category,status,submitted_at&order=submitted_at.desc`
+                )
+              : Promise.resolve(null),
+          ]);
+
+          const rawPosts =
+            postsRes.ok
+              ? ((await postsRes.json()) as Array<Record<string, unknown>>)
+              : [];
+          const posts = rawPosts.map(mapWorkerPostRow);
+
+          const rawFriends =
+            friendsRes && friendsRes.ok
+              ? ((await friendsRes.json()) as Array<Record<string, unknown>>)
+              : [];
+          const invitedFriends = rawFriends
+            .filter((f) => String(f.id || '') !== creator.id)
+            .map((f) => ({
+              id: String(f.id || ''),
+              name:
+                String(f.stage_name || '').trim() || String(f.full_name || ''),
+              category: String(f.category || ''),
+              status:
+                (f.status as 'pending' | 'approved' | 'rejected') || 'pending',
+              submittedAt: String(f.submitted_at || ''),
+            }));
+
+          const activeInvitedCount = invitedFriends.filter(
+            (f) => f.status !== 'rejected'
+          ).length;
+          const finalCount = Math.max(activeInvitedCount, creator.referralCount);
+          const finalCreator = {
+            ...creator,
+            referralCount: finalCount,
+            level: computeWorkerTalentLevel(finalCount),
+          };
+
+          return jsonResponse({
+            creator: finalCreator,
+            posts,
+            invitedFriends,
+          });
+        } catch {
+          return jsonResponse({ creator: null, posts: [], invitedFriends: [] });
+        }
+      }
+
+      // Register or update creator profile (for OAuth or updating social links)
+      if (
+        url.pathname === '/api/talent/register' &&
+        request.method === 'POST'
+      ) {
+        if (!env.SUPABASE_SECRET_KEY?.trim()) {
+          return jsonResponse(
+            { error: 'Service configuration missing.', code: 'NODE_BACKEND_REQUIRED' },
+            503
+          );
+        }
+        const authUser = await verifySupabaseJwt(
+          request.headers.get('Authorization')
+        );
+        if (!authUser) {
+          return jsonResponse({ error: 'Authentication required.' }, 401);
+        }
+
+        let body: Record<string, unknown> = {};
+        try {
+          body = (await request.json()) as Record<string, unknown>;
+        } catch {
+          return jsonResponse({ error: 'Invalid JSON body.' }, 400);
+        }
+
+        const fullName =
+          typeof body.fullName === 'string' ? stripHeaderNewlines(body.fullName) : '';
+        const stageName =
+          typeof body.stageName === 'string' ? stripHeaderNewlines(body.stageName) : '';
+        const category =
+          typeof body.category === 'string' ? stripHeaderNewlines(body.category) : '';
+        const bio = typeof body.bio === 'string' ? body.bio.trim().slice(0, 600) : '';
+        const socialLink1 = normalizeWorkerSocialUrl(body.socialLink1);
+        const socialLink2 = normalizeWorkerSocialUrl(body.socialLink2);
+        const rawReferral =
+          typeof body.referredByCode === 'string'
+            ? stripHeaderNewlines(body.referredByCode).toUpperCase()
+            : '';
+
+        if (!fullName || fullName.length > 120) {
+          return jsonResponse(
+            { error: 'Please provide your full name (max 120 characters).' },
+            400
+          );
+        }
+        if (!category || category.length > 80) {
+          return jsonResponse({ error: 'Please select your talent category.' }, 400);
+        }
+        if (!socialLink1 || !socialLink2) {
+          return jsonResponse(
+            {
+              error:
+                'Please enter two valid social media links (for example: facebook.com/yourname and tiktok.com/@yourname).',
+            },
+            400
+          );
+        }
+        if (socialLink1.toLowerCase() === socialLink2.toLowerCase()) {
+          return jsonResponse(
+            { error: 'Please provide two distinct social media profile links.' },
+            400
+          );
+        }
+
+        const existingRes = await supabaseServiceRequest(
+          env,
+          `/rest/v1/talent_creators?id=eq.${encodeURIComponent(
+            authUser.id
+          )}&select=*&limit=1`
+        );
+        const existingRows = existingRes.ok
+          ? ((await existingRes.json()) as Array<Record<string, unknown>>)
+          : [];
+        const existing = existingRows[0]
+          ? mapWorkerCreatorRow(existingRows[0])
+          : null;
+        const isNew = !existing;
+
+        let matchedReferredByCode: string | null =
+          existing?.referredByCode || null;
+        if (isNew && rawReferral) {
+          const refRes = await supabaseServiceRequest(
+            env,
+            `/rest/v1/talent_creators?referral_code=ilike.${encodeURIComponent(
+              rawReferral
+            )}&select=id,referral_code&limit=1`
+          );
+          if (refRes.ok) {
+            const refRows = (await refRes.json()) as Array<{
+              id?: string;
+              referral_code?: string;
+            }>;
+            if (
+              refRows.length > 0 &&
+              refRows[0].id !== authUser.id &&
+              refRows[0].referral_code
+            ) {
+              matchedReferredByCode = refRows[0].referral_code;
+            }
+          }
+        }
+
+        const referralCode =
+          existing?.referralCode || generateWorkerReferralCode(fullName);
+        const dbRow = {
+          id: authUser.id,
+          email: authUser.email,
+          full_name: fullName,
+          stage_name: stageName || null,
+          category,
+          bio: bio || null,
+          auth_provider: existing?.authProvider || authUser.provider,
+          social_link_1: socialLink1,
+          social_link_2: socialLink2,
+          status: existing?.status || 'pending',
+          submitted_at: existing?.submittedAt || new Date().toISOString(),
+          referral_code: referralCode,
+          referred_by_code: matchedReferredByCode,
+          referral_count: existing?.referralCount || 0,
+          level: existing?.level || 'Starter',
+        };
+
+        const upsertRes = await supabaseServiceRequest(
+          env,
+          '/rest/v1/talent_creators?on_conflict=id',
+          {
+            method: 'POST',
+            headers: {
+              Prefer: 'resolution=merge-duplicates,return=representation',
+            },
+            body: JSON.stringify(dbRow),
+          }
+        );
+
+        if (!upsertRes.ok) {
+          return jsonResponse(
+            { error: 'Unable to save creator profile.' },
+            500
+          );
+        }
+
+        const savedRows = (await upsertRes.json().catch(() => [dbRow])) as Array<
+          Record<string, unknown>
+        >;
+        const creator = mapWorkerCreatorRow(savedRows[0] || dbRow);
+
+        await supabaseServiceRequest(
+          env,
+          `/auth/v1/admin/users/${encodeURIComponent(authUser.id)}`,
+          {
+            method: 'PUT',
+            body: JSON.stringify({
+              user_metadata: {
+                full_name: fullName,
+                stage_name: stageName || null,
+                talent_profile: creator,
+              },
+            }),
+          }
+        ).catch(() => undefined);
+
+        if (isNew && matchedReferredByCode) {
+          await syncReferrerStats(env, matchedReferredByCode);
+        }
+
+        let emailDelivered = false;
+        if (isNew && env.RESEND_API_KEY?.trim()) {
+          const sendRes = await sendViaResend(env, {
+            type: 'contact',
+            name: fullName,
+            email: authUser.email,
+            subject: `Talent Unbound Registration: ${fullName} (${category})`,
+            message: [
+              'New Talent Unbound Creator Registration on www.grseirefugeesports.org',
+              `Full Name: ${fullName}`,
+              `Email: ${authUser.email}`,
+              `Sign-In Method: ${authUser.provider.toUpperCase()}`,
+              `Category: ${category}`,
+              `Social Link 1: ${socialLink1}`,
+              `Social Link 2: ${socialLink2}`,
+              `Referral Code: ${referralCode}`,
+              'Review & approve inside /admin -> Talent Unbound.',
+            ].join('\n'),
+          });
+          emailDelivered = sendRes.ok;
+          await sendTalentCreatorWelcomeEmail(
+            env,
+            authUser.email,
+            fullName,
+            referralCode
+          );
+        }
+
+        return jsonResponse(
+          {
+            ok: true,
+            creator,
+            emailDelivered,
+          },
+          isNew ? 201 : 200
+        );
+      }
+
+      // Create Talent Unbound post (verified creators only)
+      if (url.pathname === '/api/talent/posts' && request.method === 'POST') {
+        if (!env.SUPABASE_SECRET_KEY?.trim()) {
+          return jsonResponse(
+            { error: 'Service configuration missing.', code: 'NODE_BACKEND_REQUIRED' },
+            503
+          );
+        }
+        const authUser = await verifySupabaseJwt(
+          request.headers.get('Authorization')
+        );
+        if (!authUser) {
+          return jsonResponse({ error: 'Authentication required.' }, 401);
+        }
+
+        const creatorRes = await supabaseServiceRequest(
+          env,
+          `/rest/v1/talent_creators?id=eq.${encodeURIComponent(
+            authUser.id
+          )}&select=*&limit=1`
+        );
+        const creatorRows = creatorRes.ok
+          ? ((await creatorRes.json()) as Array<Record<string, unknown>>)
+          : [];
+        const creator = creatorRows[0]
+          ? mapWorkerCreatorRow(creatorRows[0])
+          : null;
+
+        if (!creator || creator.status !== 'approved') {
+          return jsonResponse(
+            {
+              error:
+                'Your profile is pending official verification (15 minutes to 4 hours). Posting unlocks immediately after GRSEI approval.',
+            },
+            403
+          );
+        }
+
+        let body: Record<string, unknown> = {};
+        try {
+          body = (await request.json()) as Record<string, unknown>;
+        } catch {
+          return jsonResponse({ error: 'Invalid JSON body.' }, 400);
+        }
+
+        const title =
+          typeof body.title === 'string' ? stripHeaderNewlines(body.title) : '';
+        const caption =
+          typeof body.caption === 'string' ? body.caption.trim().slice(0, 1200) : '';
+        const mediaType =
+          body.mediaType === 'photo' ||
+          body.mediaType === 'video' ||
+          body.mediaType === 'youtube'
+            ? body.mediaType
+            : 'photo';
+        const mediaUrl =
+          typeof body.mediaUrl === 'string' ? body.mediaUrl.trim() : '';
+        const youtubeUrl =
+          typeof body.youtubeUrl === 'string' ? body.youtubeUrl.trim() : '';
+
+        if (!title || title.length > 160) {
+          return jsonResponse(
+            { error: 'Please provide a post title (max 160 characters).' },
+            400
+          );
+        }
+
+        const safeMediaUrl = normalizeWorkerSocialUrl(mediaUrl);
+        if (!safeMediaUrl) {
+          return jsonResponse({ error: 'Please provide valid media.' }, 400);
+        }
+
+        const row = {
+          creator_id: creator.id,
+          creator_name: creator.stageName?.trim() || creator.fullName,
+          creator_category: creator.category,
+          creator_level: creator.level,
+          title,
+          caption: caption || null,
+          media_type: mediaType,
+          media_url: safeMediaUrl,
+          youtube_url: youtubeUrl ? normalizeWorkerSocialUrl(youtubeUrl) || null : null,
+          published: true,
+        };
+
+        const insertRes = await supabaseServiceRequest(env, '/rest/v1/talent_posts', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify(row),
+        });
+
+        if (!insertRes.ok) {
+          return jsonResponse({ error: 'Could not publish post.' }, 500);
+        }
+
+        const inserted = (await insertRes.json()) as Array<Record<string, unknown>>;
+        return jsonResponse(
+          { ok: true, post: mapWorkerPostRow(inserted[0] || row) },
+          201
+        );
+      }
+
+      // Delete own Talent Unbound post
+      if (
+        url.pathname.startsWith('/api/talent/posts/') &&
+        request.method === 'DELETE'
+      ) {
+        if (!env.SUPABASE_SECRET_KEY?.trim()) {
+          return jsonResponse(
+            { error: 'Service configuration missing.', code: 'NODE_BACKEND_REQUIRED' },
+            503
+          );
+        }
+        const authUser = await verifySupabaseJwt(
+          request.headers.get('Authorization')
+        );
+        if (!authUser) {
+          return jsonResponse({ error: 'Authentication required.' }, 401);
+        }
+        const postId = decodeURIComponent(
+          url.pathname.slice('/api/talent/posts/'.length)
+        );
+        if (!postId) {
+          return jsonResponse({ error: 'Invalid post ID.' }, 400);
+        }
+        const delRes = await supabaseServiceRequest(
+          env,
+          `/rest/v1/talent_posts?id=eq.${encodeURIComponent(
+            postId
+          )}&creator_id=eq.${encodeURIComponent(authUser.id)}`,
+          { method: 'DELETE' }
+        );
+        if (!delRes.ok) {
+          return jsonResponse({ error: 'Could not delete post.' }, 500);
+        }
+        return jsonResponse({ ok: true });
+      }
+
+      // Admin: List all Talent Unbound creators and posts
+      if (url.pathname === '/api/admin/talent' && request.method === 'GET') {
+        if (!env.SUPABASE_SECRET_KEY?.trim()) {
+          return jsonResponse(
+            { error: 'Service configuration missing.', code: 'NODE_BACKEND_REQUIRED' },
+            503
+          );
+        }
+        const authUser = await verifySupabaseJwt(
+          request.headers.get('Authorization')
+        );
+        if (!authUser || authUser.email !== FOUNDER_EMAIL) {
+          return jsonResponse({ error: 'Forbidden.' }, 403);
+        }
+        const [creatorsRes, postsRes] = await Promise.all([
+          supabaseServiceRequest(
+            env,
+            '/rest/v1/talent_creators?select=*&order=submitted_at.desc'
+          ),
+          supabaseServiceRequest(
+            env,
+            '/rest/v1/talent_posts?select=*&order=created_at.desc'
+          ),
+        ]);
+        const creators = creatorsRes.ok
+          ? ((await creatorsRes.json()) as Array<Record<string, unknown>>).map(
+              mapWorkerCreatorRow
+            )
+          : [];
+        const posts = postsRes.ok
+          ? ((await postsRes.json()) as Array<Record<string, unknown>>).map(
+              mapWorkerPostRow
+            )
+          : [];
+        return jsonResponse({ creators, posts });
+      }
+
+      // Admin: Approve or Reject a creator
+      if (
+        url.pathname.startsWith('/api/admin/talent/creators/') &&
+        request.method === 'PATCH'
+      ) {
+        if (!env.SUPABASE_SECRET_KEY?.trim()) {
+          return jsonResponse(
+            { error: 'Service configuration missing.', code: 'NODE_BACKEND_REQUIRED' },
+            503
+          );
+        }
+        const authUser = await verifySupabaseJwt(
+          request.headers.get('Authorization')
+        );
+        if (!authUser || authUser.email !== FOUNDER_EMAIL) {
+          return jsonResponse({ error: 'Forbidden.' }, 403);
+        }
+
+        const creatorId = decodeURIComponent(
+          url.pathname.slice('/api/admin/talent/creators/'.length)
+        );
+        let body: Record<string, unknown> = {};
+        try {
+          body = (await request.json()) as Record<string, unknown>;
+        } catch {
+          return jsonResponse({ error: 'Invalid JSON body.' }, 400);
+        }
+        const nextStatus = body.status;
+        if (
+          nextStatus !== 'approved' &&
+          nextStatus !== 'rejected' &&
+          nextStatus !== 'pending'
+        ) {
+          return jsonResponse({ error: 'Invalid status value.' }, 400);
+        }
+
+        const existingRes = await supabaseServiceRequest(
+          env,
+          `/rest/v1/talent_creators?id=eq.${encodeURIComponent(
+            creatorId
+          )}&select=*&limit=1`
+        );
+        const existingRows = existingRes.ok
+          ? ((await existingRes.json()) as Array<Record<string, unknown>>)
+          : [];
+        if (!existingRows.length) {
+          return jsonResponse({ error: 'Creator not found.' }, 404);
+        }
+        const prevCreator = mapWorkerCreatorRow(existingRows[0]);
+
+        const patchRes = await supabaseServiceRequest(
+          env,
+          `/rest/v1/talent_creators?id=eq.${encodeURIComponent(creatorId)}`,
+          {
+            method: 'PATCH',
+            headers: { Prefer: 'return=representation' },
+            body: JSON.stringify({
+              status: nextStatus,
+              reviewed_at: new Date().toISOString(),
+            }),
+          }
+        );
+
+        if (!patchRes.ok) {
+          return jsonResponse({ error: 'Failed to update creator status.' }, 500);
+        }
+        const updatedRows = (await patchRes.json()) as Array<
+          Record<string, unknown>
+        >;
+        const updatedCreator = mapWorkerCreatorRow(updatedRows[0] || existingRows[0]);
+
+        // Keep auth user_metadata in sync too
+        await supabaseServiceRequest(
+          env,
+          `/auth/v1/admin/users/${encodeURIComponent(creatorId)}`,
+          {
+            method: 'PUT',
+            body: JSON.stringify({
+              user_metadata: {
+                full_name: updatedCreator.fullName,
+                stage_name: updatedCreator.stageName || null,
+                talent_profile: updatedCreator,
+              },
+            }),
+          }
+        ).catch(() => undefined);
+
+        if (
+          nextStatus === 'approved' &&
+          prevCreator.status !== 'approved' &&
+          env.RESEND_API_KEY?.trim() &&
+          isValidEmail(updatedCreator.email)
+        ) {
+          const fromAddress = stripHeaderNewlines(
+            env.RESEND_FROM || env.SMTP_FROM || `GRSEI Website <${GENERAL_EMAIL}>`
+          );
+          await fetch('https://api.resend.com/emails', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${env.RESEND_API_KEY.trim()}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              from: fromAddress,
+              to: [updatedCreator.email],
+              reply_to: GENERAL_EMAIL,
+              subject:
+                'Congratulations! Your GRSEI Talent Unbound Account Is Verified',
+              text: [
+                `Hello ${updatedCreator.fullName},`,
+                '',
+                'Great news! Your GRSEI Talent Unbound creator profile has been verified and approved.',
+                'Sign in at https://www.grseirefugeesports.org/talent-unbound to upload photos and videos.',
+                ...(updatedCreator.referralCode
+                  ? [`Your friend invite code: ${updatedCreator.referralCode}`]
+                  : []),
+                '',
+                'GRSEI – Giharo Refugee Sports & Entertainment Initiative',
+              ].join('\n'),
+            }),
+          }).catch(() => undefined);
+        }
+
+        return jsonResponse({ ok: true, creator: updatedCreator });
+      }
+
+      // Admin: Toggle or delete any Talent Unbound post
+      if (url.pathname.startsWith('/api/admin/talent/posts/')) {
+        if (!env.SUPABASE_SECRET_KEY?.trim()) {
+          return jsonResponse(
+            { error: 'Service configuration missing.', code: 'NODE_BACKEND_REQUIRED' },
+            503
+          );
+        }
+        const authUser = await verifySupabaseJwt(
+          request.headers.get('Authorization')
+        );
+        if (!authUser || authUser.email !== FOUNDER_EMAIL) {
+          return jsonResponse({ error: 'Forbidden.' }, 403);
+        }
+        const postId = decodeURIComponent(
+          url.pathname.slice('/api/admin/talent/posts/'.length)
+        );
+        if (request.method === 'PATCH') {
+          let body: Record<string, unknown> = {};
+          try {
+            body = (await request.json()) as Record<string, unknown>;
+          } catch {
+            return jsonResponse({ error: 'Invalid JSON body.' }, 400);
+          }
+          const published = Boolean(body.published);
+          const patchRes = await supabaseServiceRequest(
+            env,
+            `/rest/v1/talent_posts?id=eq.${encodeURIComponent(postId)}`,
+            {
+              method: 'PATCH',
+              headers: { Prefer: 'return=minimal' },
+              body: JSON.stringify({ published }),
+            }
+          );
+          if (!patchRes.ok) {
+            return jsonResponse({ error: 'Failed to update post.' }, 500);
+          }
+          return jsonResponse({ ok: true });
+        }
+        if (request.method === 'DELETE') {
+          const delRes = await supabaseServiceRequest(
+            env,
+            `/rest/v1/talent_posts?id=eq.${encodeURIComponent(postId)}`,
+            { method: 'DELETE' }
+          );
+          if (!delRes.ok) {
+            return jsonResponse({ error: 'Failed to delete post.' }, 500);
+          }
+          return jsonResponse({ ok: true });
+        }
       }
 
       // Talent registration notification

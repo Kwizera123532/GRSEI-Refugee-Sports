@@ -536,6 +536,18 @@ function isValidHttpUrl(value: unknown): value is string {
   }
 }
 
+function normalizeSocialHttpUrl(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > 500) return '';
+  const withProtocol = /^https?:\/\//i.test(trimmed)
+    ? trimmed
+    : /^[a-z0-9.-]+\.[a-z]{2,}(\/.*|\?.*)?$/i.test(trimmed)
+    ? `https://${trimmed}`
+    : '';
+  return isValidHttpUrl(withProtocol) ? withProtocol : '';
+}
+
 function computeTalentLevel(referralCount: number): TalentLevel {
   if (referralCount >= 6) return 'Level 3: Gold';
   if (referralCount >= 3) return 'Level 2: Silver';
@@ -1742,6 +1754,224 @@ async function startServer() {
     res.json({ creator, posts, invitedFriends });
   });
 
+  // Instant creator signup (uses SUPABASE_SECRET_KEY when configured to auto-confirm without email rate-limit blockers)
+  app.post('/api/talent/signup', async (req, res) => {
+    const secretKey = process.env.SUPABASE_SECRET_KEY?.trim();
+    if (!secretKey) {
+      res.status(503).json({
+        error: 'Server-assisted signup requires SUPABASE_SECRET_KEY.',
+        code: 'SIGNUP_ADMIN_NOT_CONFIGURED',
+      });
+      return;
+    }
+
+    const body = (req.body || {}) as Record<string, unknown>;
+    const fullName =
+      typeof body.fullName === 'string' ? stripHeaderNewlines(body.fullName) : '';
+    const stageName =
+      typeof body.stageName === 'string' ? stripHeaderNewlines(body.stageName) : '';
+    const email =
+      typeof body.email === 'string'
+        ? stripHeaderNewlines(body.email).toLowerCase()
+        : '';
+    const password = typeof body.password === 'string' ? body.password : '';
+    const category =
+      typeof body.category === 'string' ? stripHeaderNewlines(body.category) : '';
+    const bio = typeof body.bio === 'string' ? body.bio.trim().slice(0, 600) : '';
+    const socialLink1 = normalizeSocialHttpUrl(body.socialLink1);
+    const socialLink2 = normalizeSocialHttpUrl(body.socialLink2);
+    const rawReferral =
+      typeof body.referredByCode === 'string'
+        ? stripHeaderNewlines(body.referredByCode).toUpperCase()
+        : '';
+
+    if (fullName.length < 2 || fullName.length > 120) {
+      res.status(400).json({ error: 'Please enter your full name (2–120 characters).' });
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 160) {
+      res.status(400).json({ error: 'Please enter a valid email address.' });
+      return;
+    }
+    if (password.length < 8 || password.length > 128) {
+      res.status(400).json({ error: 'Password must be between 8 and 128 characters.' });
+      return;
+    }
+    if (!category || category.length > 80) {
+      res.status(400).json({ error: 'Please select your talent category.' });
+      return;
+    }
+    if (!socialLink1 || !socialLink2) {
+      res.status(400).json({
+        error:
+          'Please enter two valid social media links (for example: facebook.com/yourname and tiktok.com/@yourname).',
+      });
+      return;
+    }
+    if (socialLink1.toLowerCase() === socialLink2.toLowerCase()) {
+      res.status(400).json({
+        error: 'Your two social media links must be different profiles.',
+      });
+      return;
+    }
+
+    const adminHeaders = {
+      apikey: secretKey,
+      Authorization: `Bearer ${secretKey}`,
+      'Content-Type': 'application/json',
+    };
+
+    let userId = '';
+    try {
+      const createRes = await fetch(`${SUPABASE_URL}/auth/v1/admin/users`, {
+        method: 'POST',
+        headers: adminHeaders,
+        body: JSON.stringify({
+          email,
+          password,
+          email_confirm: true,
+          user_metadata: {
+            full_name: fullName,
+            stage_name: stageName || null,
+          },
+        }),
+      });
+
+      if (createRes.ok) {
+        const created = (await createRes.json()) as { id?: string };
+        userId = created.id || '';
+      } else {
+        const errJson = (await createRes.json().catch(() => ({}))) as {
+          msg?: string;
+          message?: string;
+          error_code?: string;
+        };
+        const errText = `${errJson.error_code || ''} ${errJson.msg || ''} ${
+          errJson.message || ''
+        }`.toLowerCase();
+        if (
+          createRes.status === 422 ||
+          errText.includes('already') ||
+          errText.includes('exists')
+        ) {
+          res.status(409).json({
+            error:
+              'This email is already registered. Please switch to "Creator Login" to sign in, or use "Reset Password".',
+            code: 'ALREADY_REGISTERED',
+          });
+          return;
+        }
+        res.status(400).json({
+          error: errJson.msg || errJson.message || 'Unable to create creator account.',
+        });
+        return;
+      }
+    } catch {
+      res.status(502).json({ error: 'Unable to connect to authentication service.' });
+      return;
+    }
+
+    if (!userId) {
+      res.status(500).json({ error: 'Account creation did not return a user ID.' });
+      return;
+    }
+
+    const rawCreators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
+    const existingCodes = new Set(rawCreators.map((c) => c.referralCode.toUpperCase()));
+    const validReferrer = rawCreators.find(
+      (c) =>
+        c.id !== userId &&
+        rawReferral &&
+        c.referralCode.toUpperCase() === rawReferral
+    );
+    const referralCode = generateReferralCode(fullName, existingCodes);
+
+    const savedCreator: TalentCreatorRecord = {
+      id: userId,
+      email,
+      fullName,
+      stageName: stageName || undefined,
+      category,
+      bio: bio || undefined,
+      authProvider: 'email',
+      socialLink1,
+      socialLink2,
+      status: 'pending',
+      submittedAt: new Date().toISOString(),
+      referralCode,
+      referredByCode: validReferrer ? validReferrer.referralCode : undefined,
+      referralCount: 0,
+      level: 'Starter',
+    };
+
+    rawCreators.unshift(savedCreator);
+    const enriched = enrichCreatorsWithLevels(rawCreators);
+    writeJsonSafe(TALENT_CREATORS_FILE, enriched);
+
+    await fetch(`${SUPABASE_URL}/rest/v1/talent_creators?on_conflict=id`, {
+      method: 'POST',
+      headers: {
+        ...adminHeaders,
+        Prefer: 'resolution=merge-duplicates,return=minimal',
+      },
+      body: JSON.stringify({
+        id: savedCreator.id,
+        email: savedCreator.email,
+        full_name: savedCreator.fullName,
+        stage_name: savedCreator.stageName || null,
+        category: savedCreator.category,
+        bio: savedCreator.bio || null,
+        auth_provider: 'email',
+        social_link_1: savedCreator.socialLink1,
+        social_link_2: savedCreator.socialLink2,
+        status: 'pending',
+        submitted_at: savedCreator.submittedAt,
+        referral_code: savedCreator.referralCode,
+        referred_by_code: savedCreator.referredByCode || null,
+        referral_count: 0,
+        level: 'Starter',
+      }),
+    }).catch(() => undefined);
+
+    await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${encodeURIComponent(userId)}`, {
+      method: 'PUT',
+      headers: adminHeaders,
+      body: JSON.stringify({
+        user_metadata: {
+          full_name: fullName,
+          stage_name: stageName || null,
+          talent_profile: savedCreator,
+        },
+      }),
+    }).catch(() => undefined);
+
+    const recipients = getNotifyRecipients();
+    const emailRes = await sendDirectEmail({
+      to: recipients,
+      replyTo: email,
+      subject: `[GRSEI Talent Unbound] New Creator Registration: ${fullName} (${category})`,
+      text: [
+        `New Talent Unbound Creator Registration on www.grseirefugeesports.org`,
+        `Full Name: ${fullName}`,
+        `Email: ${email}`,
+        `Category: ${category}`,
+        `Social Link 1: ${socialLink1}`,
+        `Social Link 2: ${socialLink2}`,
+        `Creator Invite Code: ${referralCode}`,
+        `Open GRSEI Admin Dashboard -> Talent Unbound to verify.`,
+      ].join('\n'),
+      html: `<p>New Talent Unbound registration from <strong>${escapeHtml(fullName)}</strong> (${escapeHtml(email)}). Review in /admin.</p>`,
+    });
+
+    const updatedCreator = enriched.find((c) => c.id === userId) || savedCreator;
+    res.status(201).json({
+      ok: true,
+      creator: updatedCreator,
+      autoConfirmed: true,
+      emailDelivered: emailRes.emailDelivered,
+    });
+  });
+
   // Register or update creator profile (requires 2 valid social media links; triggers admin email)
   app.post('/api/talent/register', requireCreatorUser, async (req, res) => {
     const authUser = (req as AuthenticatedCreatorRequest).authUser!;
@@ -1751,8 +1981,8 @@ async function startServer() {
     const stageName = typeof body.stageName === 'string' ? body.stageName.trim() : '';
     const category = typeof body.category === 'string' ? body.category.trim() : '';
     const bio = typeof body.bio === 'string' ? body.bio.trim() : '';
-    const socialLink1 = typeof body.socialLink1 === 'string' ? body.socialLink1.trim() : '';
-    const socialLink2 = typeof body.socialLink2 === 'string' ? body.socialLink2.trim() : '';
+    const socialLink1 = normalizeSocialHttpUrl(body.socialLink1);
+    const socialLink2 = normalizeSocialHttpUrl(body.socialLink2);
     const rawReferral =
       typeof body.referredByCode === 'string' ? body.referredByCode.trim().toUpperCase() : '';
 
@@ -1764,9 +1994,10 @@ async function startServer() {
       res.status(400).json({ error: 'Please select your talent category.' });
       return;
     }
-    if (!isValidHttpUrl(socialLink1) || !isValidHttpUrl(socialLink2)) {
+    if (!socialLink1 || !socialLink2) {
       res.status(400).json({
-        error: 'Please enter two valid social media URLs starting with https:// or http://.',
+        error:
+          'Please enter two valid social media links (for example: facebook.com/yourname and tiktok.com/@yourname).',
       });
       return;
     }

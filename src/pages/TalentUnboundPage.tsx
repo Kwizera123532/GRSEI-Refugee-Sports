@@ -6,6 +6,8 @@ import {
   Clock,
   Copy,
   ExternalLink,
+  Eye,
+  EyeOff,
   Image as ImageIcon,
   KeyRound,
   LogOut,
@@ -24,13 +26,14 @@ import {
 import type { Session } from '@supabase/supabase-js';
 import {
   supabase,
-  isSafeHttpUrl,
   getYouTubeEmbedUrl,
   getYouTubeThumbnailUrl,
 } from '../lib/supabase';
 import {
   fetchAuthProviderStatus,
   isBackendUnavailableStatus,
+  normalizeSocialUrl,
+  signupTalentViaBackend,
   fetchTalentFeedFromSupabase,
   fetchMyTalentFromSupabase,
   saveTalentProfileToSupabase,
@@ -125,6 +128,7 @@ export function TalentUnboundPage() {
   const [bio, setBio] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [socialLink1, setSocialLink1] = useState('');
   const [socialLink2, setSocialLink2] = useState('');
@@ -320,22 +324,33 @@ export function TalentUnboundPage() {
     [creatorProfile]
   );
 
-  // Complete any pending profile saved before email confirmation
+  // Complete any pending profile saved before email confirmation (checks both sessionStorage & user_metadata draft)
   const tryCompletePendingProfile = useCallback(
     async (currentSession: Session) => {
+      type DraftProfile = {
+        fullName: string;
+        stageName: string;
+        category: string;
+        bio: string;
+        socialLink1: string;
+        socialLink2: string;
+        referredByCode: string;
+      };
+      let draft: DraftProfile | null = null;
       const raw = sessionStorage.getItem(PENDING_PROFILE_KEY);
-      if (!raw) return;
+      if (raw) {
+        try {
+          draft = JSON.parse(raw) as DraftProfile;
+        } catch {
+          draft = null;
+        }
+      }
+      if (!draft && currentSession.user.user_metadata?.talent_profile_draft) {
+        draft = currentSession.user.user_metadata.talent_profile_draft as DraftProfile;
+      }
+      if (!draft || !draft.fullName || !draft.socialLink1 || !draft.socialLink2) return;
       try {
-        const parsed = JSON.parse(raw) as {
-          fullName: string;
-          stageName: string;
-          category: string;
-          bio: string;
-          socialLink1: string;
-          socialLink2: string;
-          referredByCode: string;
-        };
-        const saved = await saveCreatorApplication(currentSession, parsed);
+        const saved = await saveCreatorApplication(currentSession, draft);
         if (saved.ok) {
           sessionStorage.removeItem(PENDING_PROFILE_KEY);
           await loadCreatorProfile(currentSession);
@@ -496,59 +511,119 @@ export function TalentUnboundPage() {
     setAuthMessage(null);
     setNeedsEmailConfirm(false);
 
-    if (!fullName.trim()) {
+    const cleanFullName = fullName.trim();
+    const cleanEmail = email.trim().toLowerCase();
+    const normalizedLink1 = normalizeSocialUrl(socialLink1);
+    const normalizedLink2 = normalizeSocialUrl(socialLink2);
+
+    if (cleanFullName.length < 2) {
       setAuthError('Please enter your full name.');
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setAuthError('Please enter a valid email address.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setAuthError('Please enter a valid email address (e.g. yourname@gmail.com).');
       return;
     }
     if (password.length < 8) {
       setAuthError('Password must be at least 8 characters long.');
       return;
     }
-    if (!isSafeHttpUrl(socialLink1.trim()) || !isSafeHttpUrl(socialLink2.trim())) {
+    if (!normalizedLink1 || !normalizedLink2) {
       setAuthError(
-        'Please provide two valid social media links starting with https:// or http:// (or switch to "Creator Login" above if you already registered).'
+        'Please provide two valid social media links (e.g. facebook.com/yourname and tiktok.com/@yourname).'
       );
       return;
     }
-    if (socialLink1.trim().toLowerCase() === socialLink2.trim().toLowerCase()) {
+    if (normalizedLink1.toLowerCase() === normalizedLink2.toLowerCase()) {
       setAuthError('Your two social media links must be different profiles.');
       return;
     }
 
+    setSocialLink1(normalizedLink1);
+    setSocialLink2(normalizedLink2);
+
     const profilePayload = {
-      fullName: fullName.trim(),
+      fullName: cleanFullName,
       stageName: stageName.trim(),
       category,
       bio: bio.trim(),
-      socialLink1: socialLink1.trim(),
-      socialLink2: socialLink2.trim(),
+      socialLink1: normalizedLink1,
+      socialLink2: normalizedLink2,
       referredByCode: referralCodeInput.trim().toUpperCase(),
     };
 
     setAuthLoading(true);
     try {
+      // 1. Preferred path: instant server-assisted signup (auto-confirms account + saves creator profile)
+      const apiSignup = await signupTalentViaBackend({
+        ...profilePayload,
+        email: cleanEmail,
+        password,
+      });
+
+      if (apiSignup.ok) {
+        if (apiSignup.creator) {
+          setCreatorProfile(apiSignup.creator);
+        }
+        const { data: loginData, error: loginErr } = await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password,
+        });
+        trackGoogleAdsConversion(cms.googleAds, 'talent_join');
+        if (loginErr || !loginData.session) {
+          setAuthTab('login');
+          setEmail(cleanEmail);
+          setAuthMessage(
+            'Your Talent Unbound account was created! Sign in below with your email and password.'
+          );
+          return;
+        }
+        setAuthMessage(
+          'Welcome to Talent Unbound! Your account is active and GRSEI has received your verification request (15 minutes to 4 hours).'
+        );
+        return;
+      }
+
+      if (apiSignup.alreadyRegistered) {
+        setEmail(cleanEmail);
+        setAuthTab('login');
+        setAuthError(
+          apiSignup.error ||
+            'This email is already registered. Switch to "Creator Login" below to sign in, or use "Reset Password".'
+        );
+        return;
+      }
+
+      if (!apiSignup.fallbackRequired) {
+        setAuthError(apiSignup.error || 'Could not create your creator account.');
+        return;
+      }
+
+      // 2. Fallback path (local Node preview without SUPABASE_SECRET_KEY)
       const { data, error } = await supabase.auth.signUp({
-        email: email.trim(),
+        email: cleanEmail,
         password,
         options: {
           emailRedirectTo: `${window.location.origin}/talent-unbound`,
           data: {
-            full_name: fullName.trim(),
+            full_name: cleanFullName,
             talent_profile_draft: profilePayload,
           },
         },
       });
 
       if (error) {
-        if (error.message.toLowerCase().includes('already registered')) {
+        const lowerErr = error.message.toLowerCase();
+        if (lowerErr.includes('already registered')) {
+          setEmail(cleanEmail);
           setAuthError(
             'This email is already registered. Switch to "Creator Login" above to sign in with your password, or use "Reset Password".'
           );
           setAuthTab('login');
+        } else if (lowerErr.includes('rate limit') || lowerErr.includes('sending confirmation')) {
+          setAuthError(
+            'Email verification service is temporarily rate-limited in preview mode. On the live website (grseirefugeesports.org) instant signup works without waiting for confirmation emails.'
+          );
         } else {
           setAuthError(error.message);
         }
@@ -560,6 +635,7 @@ export function TalentUnboundPage() {
         Array.isArray(data.user.identities) &&
         data.user.identities.length === 0
       ) {
+        setEmail(cleanEmail);
         setAuthError(
           'An account with this email already exists. Please switch to "Creator Login" to sign in, or "Reset Password" if needed.'
         );
@@ -582,11 +658,11 @@ export function TalentUnboundPage() {
         sessionStorage.setItem(PENDING_PROFILE_KEY, JSON.stringify(profilePayload));
         setNeedsEmailConfirm(true);
         setAuthMessage(
-          `Confirmation link sent to ${email.trim()}. Please open your email inbox (or spam folder), click the confirmation link, and then sign in via Creator Login.`
+          `Confirmation link sent to ${cleanEmail}. Please open your email inbox (or spam folder), click the confirmation link, and then sign in via Creator Login.`
         );
       }
     } catch {
-      setAuthError('Connection error while creating your account.');
+      setAuthError('Connection error while creating your account. Please try again.');
     } finally {
       setAuthLoading(false);
     }
@@ -598,30 +674,37 @@ export function TalentUnboundPage() {
     setAuthError(null);
     setAuthMessage(null);
 
-    if (!fullName.trim()) {
+    const cleanFullName = fullName.trim();
+    const normalizedLink1 = normalizeSocialUrl(socialLink1);
+    const normalizedLink2 = normalizeSocialUrl(socialLink2);
+
+    if (cleanFullName.length < 2) {
       setAuthError('Please enter your full name.');
       return;
     }
-    if (!isSafeHttpUrl(socialLink1.trim()) || !isSafeHttpUrl(socialLink2.trim())) {
+    if (!normalizedLink1 || !normalizedLink2) {
       setAuthError(
-        'Please enter two valid social media links starting with https:// or http://.'
+        'Please enter two valid social media links (e.g. facebook.com/yourname and tiktok.com/@yourname).'
       );
       return;
     }
-    if (socialLink1.trim().toLowerCase() === socialLink2.trim().toLowerCase()) {
+    if (normalizedLink1.toLowerCase() === normalizedLink2.toLowerCase()) {
       setAuthError('Please provide two distinct social media links.');
       return;
     }
 
+    setSocialLink1(normalizedLink1);
+    setSocialLink2(normalizedLink2);
+
     setAuthLoading(true);
     try {
       const saved = await saveCreatorApplication(session, {
-        fullName: fullName.trim(),
+        fullName: cleanFullName,
         stageName: stageName.trim(),
         category,
         bio: bio.trim(),
-        socialLink1: socialLink1.trim(),
-        socialLink2: socialLink2.trim(),
+        socialLink1: normalizedLink1,
+        socialLink2: normalizedLink2,
         referredByCode: referralCodeInput.trim().toUpperCase(),
       });
       if (!saved.ok || !saved.creator) {
@@ -1117,55 +1200,53 @@ export function TalentUnboundPage() {
                   </div>
                 </div>
 
-                {/* Social Sign-In Options (Google/Gmail & Facebook) */}
-                {authTab !== 'reset' && (
+                {/* Social Sign-In Options (shown only for active OAuth providers; email signup always works immediately) */}
+                {authTab !== 'reset' && (providerStatus.google || providerStatus.facebook) && (
                   <div className="space-y-3">
                     <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                       Quick Sign-In With Your Account
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <button
-                        type="button"
-                        disabled={authLoading}
-                        onClick={() => void handleOAuthLogin('google')}
-                        className="flex flex-col items-center justify-center gap-0.5 py-2.5 px-4 border border-white/15 rounded-lg bg-[#0D1B33] hover:bg-[#132544] text-sm font-semibold text-white transition-colors cursor-pointer"
-                      >
-                        <span className="inline-flex items-center gap-2">
+                      {providerStatus.google && (
+                        <button
+                          type="button"
+                          disabled={authLoading}
+                          onClick={() => void handleOAuthLogin('google')}
+                          className="flex items-center justify-center gap-2 py-2.5 px-4 border border-white/15 rounded-lg bg-[#0D1B33] hover:bg-[#132544] text-sm font-semibold text-white transition-colors cursor-pointer"
+                        >
                           <span className="font-serif font-bold text-[#38BDF8]">G</span>
                           <span>Continue with Gmail / Google</span>
-                        </span>
-                        {providerStatus.loaded && !providerStatus.google && (
-                          <span className="text-[11px] font-normal text-amber-300">
-                            Requires Google OAuth toggle in Supabase
-                          </span>
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={authLoading}
-                        onClick={() => void handleOAuthLogin('facebook')}
-                        className="flex flex-col items-center justify-center gap-0.5 py-2.5 px-4 border border-[#1877F2] rounded-lg bg-[#1877F2] hover:bg-[#1465D1] text-sm font-semibold text-white transition-colors cursor-pointer"
-                      >
-                        <span className="inline-flex items-center gap-2">
+                        </button>
+                      )}
+                      {providerStatus.facebook && (
+                        <button
+                          type="button"
+                          disabled={authLoading}
+                          onClick={() => void handleOAuthLogin('facebook')}
+                          className="flex items-center justify-center gap-2 py-2.5 px-4 border border-[#1877F2] rounded-lg bg-[#1877F2] hover:bg-[#1465D1] text-sm font-semibold text-white transition-colors cursor-pointer"
+                        >
                           <span className="font-serif font-bold">f</span>
                           <span>Continue with Facebook</span>
-                        </span>
-                        {providerStatus.loaded && !providerStatus.facebook && (
-                          <span className="text-[11px] font-normal text-blue-100">
-                            Requires Facebook OAuth toggle in Supabase
-                          </span>
-                        )}
-                      </button>
+                        </button>
+                      )}
                     </div>
                     <div className="relative py-2 flex items-center">
                       <div className="flex-grow border-t border-white/10" />
                       <span className="px-3 text-xs text-slate-400">
-                        Or continue with Email &amp; Password (Active)
+                        Or continue with Email &amp; Password
                       </span>
                       <div className="flex-grow border-t border-white/10" />
                     </div>
                   </div>
                 )}
+                {authTab === 'register' &&
+                  providerStatus.loaded &&
+                  !providerStatus.google &&
+                  !providerStatus.facebook && (
+                    <p className="text-xs sm:text-sm text-slate-300">
+                      Create your Talent Unbound creator account below using any Gmail, Yahoo, Outlook, or other email address.
+                    </p>
+                  )}
 
                 {authError && (
                   <div className="p-3.5 rounded-lg bg-red-950/60 border border-red-500/40 text-xs sm:text-sm text-red-200 space-y-2" role="alert">
@@ -1255,16 +1336,30 @@ export function TalentUnboundPage() {
                         <label htmlFor="tu-password" className="block text-sm font-medium text-slate-200">
                           Password *
                         </label>
-                        <input
-                          id="tu-password"
-                          type="password"
-                          required
-                          minLength={8}
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          placeholder="At least 8 characters"
-                          className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
-                        />
+                        <div className="relative">
+                          <input
+                            id="tu-password"
+                            type={showPassword ? 'text' : 'password'}
+                            required
+                            minLength={8}
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            placeholder="At least 8 characters"
+                            className="w-full pl-3.5 pr-10 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowPassword((prev) => !prev)}
+                            aria-label={showPassword ? 'Hide password' : 'Show password'}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-white"
+                          >
+                            {showPassword ? (
+                              <EyeOff className="w-4 h-4" aria-hidden="true" />
+                            ) : (
+                              <Eye className="w-4 h-4" aria-hidden="true" />
+                            )}
+                          </button>
+                        </div>
                       </div>
                     </div>
 
@@ -1301,35 +1396,40 @@ export function TalentUnboundPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="space-y-1.5">
-                        <label htmlFor="tu-social1" className="block text-sm font-medium text-slate-200">
-                          Social Media Link 1 *
-                        </label>
-                        <input
-                          id="tu-social1"
-                          type="url"
-                          required
-                          value={socialLink1}
-                          onChange={(e) => setSocialLink1(e.target.value)}
-                          placeholder="https://facebook.com/yourprofile"
-                          className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
-                        />
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                          <label htmlFor="tu-social1" className="block text-sm font-medium text-slate-200">
+                            Social Media Link 1 *
+                          </label>
+                          <input
+                            id="tu-social1"
+                            type="text"
+                            required
+                            value={socialLink1}
+                            onChange={(e) => setSocialLink1(e.target.value)}
+                            placeholder="facebook.com/yourprofile"
+                            className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <label htmlFor="tu-social2" className="block text-sm font-medium text-slate-200">
+                            Social Media Link 2 *
+                          </label>
+                          <input
+                            id="tu-social2"
+                            type="text"
+                            required
+                            value={socialLink2}
+                            onChange={(e) => setSocialLink2(e.target.value)}
+                            placeholder="tiktok.com/@yourname"
+                            className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
+                          />
+                        </div>
                       </div>
-                      <div className="space-y-1.5">
-                        <label htmlFor="tu-social2" className="block text-sm font-medium text-slate-200">
-                          Social Media Link 2 *
-                        </label>
-                        <input
-                          id="tu-social2"
-                          type="url"
-                          required
-                          value={socialLink2}
-                          onChange={(e) => setSocialLink2(e.target.value)}
-                          placeholder="https://instagram.com/yourhandle"
-                          className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
-                        />
-                      </div>
+                      <p className="text-xs text-slate-400">
+                        You can paste a full link or type e.g. <span className="text-slate-300">tiktok.com/@yourname</span>, <span className="text-slate-300">facebook.com/yourname</span>, or <span className="text-slate-300">instagram.com/yourname</span>.
+                      </p>
                     </div>
 
                     <div className="space-y-1.5">
@@ -1389,15 +1489,29 @@ export function TalentUnboundPage() {
                           Forgot password?
                         </button>
                       </div>
-                      <input
-                        id="tu-login-password"
-                        type="password"
-                        required
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="••••••••"
-                        className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
-                      />
+                      <div className="relative">
+                        <input
+                          id="tu-login-password"
+                          type={showPassword ? 'text' : 'password'}
+                          required
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder="••••••••"
+                          className="w-full pl-3.5 pr-10 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((prev) => !prev)}
+                          aria-label={showPassword ? 'Hide password' : 'Show password'}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-white"
+                        >
+                          {showPassword ? (
+                            <EyeOff className="w-4 h-4" aria-hidden="true" />
+                          ) : (
+                            <Eye className="w-4 h-4" aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
                     </div>
                     <button
                       type="submit"
@@ -1518,7 +1632,7 @@ export function TalentUnboundPage() {
                 </div>
               )}
 
-              <form onSubmit={handleCompleteProfile} className="space-y-4">
+              <form onSubmit={handleCompleteProfile} noValidate className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <label className="block text-sm font-medium text-slate-200">Full Name *</label>
@@ -1580,11 +1694,11 @@ export function TalentUnboundPage() {
                       Social Media Link 1 *
                     </label>
                     <input
-                      type="url"
+                      type="text"
                       required
                       value={socialLink1}
                       onChange={(e) => setSocialLink1(e.target.value)}
-                      placeholder="https://facebook.com/..."
+                      placeholder="facebook.com/..."
                       className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                     />
                   </div>
@@ -1593,11 +1707,11 @@ export function TalentUnboundPage() {
                       Social Media Link 2 *
                     </label>
                     <input
-                      type="url"
+                      type="text"
                       required
                       value={socialLink2}
                       onChange={(e) => setSocialLink2(e.target.value)}
-                      placeholder="https://instagram.com/..."
+                      placeholder="tiktok.com/@..."
                       className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                     />
                   </div>
@@ -1731,24 +1845,24 @@ export function TalentUnboundPage() {
                       </div>
 
                       {editingLinks && (
-                        <form onSubmit={handleCompleteProfile} className="space-y-3 pt-2">
+                        <form onSubmit={handleCompleteProfile} noValidate className="space-y-3 pt-2">
                           {authError && (
                             <p className="text-xs text-red-300">{authError}</p>
                           )}
                           <input
-                            type="url"
+                            type="text"
                             required
                             value={socialLink1}
                             onChange={(e) => setSocialLink1(e.target.value)}
-                            placeholder="Social Media Link 1"
+                            placeholder="Social Media Link 1 (e.g. facebook.com/...)"
                             className="w-full px-3.5 py-2 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                           />
                           <input
-                            type="url"
+                            type="text"
                             required
                             value={socialLink2}
                             onChange={(e) => setSocialLink2(e.target.value)}
-                            placeholder="Social Media Link 2"
+                            placeholder="Social Media Link 2 (e.g. tiktok.com/@...)"
                             className="w-full px-3.5 py-2 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
                           />
                           <button

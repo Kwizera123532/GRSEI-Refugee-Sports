@@ -5,6 +5,7 @@ import {
   STORAGE_BUCKET,
   supabase,
   getMediaPublicUrl,
+  isSafeHttpUrl,
 } from './supabase';
 import type { TalentCreator, TalentLevel, TalentPost } from '../types';
 
@@ -39,6 +40,93 @@ export interface InvitedFriendSummary {
 
 export function isBackendUnavailableStatus(status: number): boolean {
   return status === 404 || status === 405 || status === 502 || status === 503;
+}
+
+export function normalizeSocialUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  const withProtocol = /^https?:\/\//i.test(trimmed)
+    ? trimmed
+    : /^[a-z0-9.-]+\.[a-z]{2,}(\/.*|\?.*)?$/i.test(trimmed)
+    ? `https://${trimmed}`
+    : '';
+  if (!withProtocol || !isSafeHttpUrl(withProtocol)) {
+    return '';
+  }
+  return withProtocol;
+}
+
+export interface TalentSignupPayload {
+  fullName: string;
+  stageName: string;
+  email: string;
+  password: string;
+  category: string;
+  bio: string;
+  socialLink1: string;
+  socialLink2: string;
+  referredByCode: string;
+}
+
+export interface TalentSignupApiResult {
+  ok: boolean;
+  fallbackRequired?: boolean;
+  alreadyRegistered?: boolean;
+  autoConfirmed?: boolean;
+  creator?: TalentCreator;
+  error?: string;
+}
+
+export async function signupTalentViaBackend(
+  payload: TalentSignupPayload
+): Promise<TalentSignupApiResult> {
+  try {
+    const res = await fetch('/api/talent/signup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      autoConfirmed?: boolean;
+      creator?: TalentCreator;
+      error?: string;
+      code?: string;
+    };
+
+    if (res.ok && data.ok) {
+      return {
+        ok: true,
+        autoConfirmed: Boolean(data.autoConfirmed),
+        creator: data.creator,
+      };
+    }
+
+    if (
+      isBackendUnavailableStatus(res.status) ||
+      data.code === 'SIGNUP_ADMIN_NOT_CONFIGURED' ||
+      data.code === 'NODE_BACKEND_REQUIRED'
+    ) {
+      return { ok: false, fallbackRequired: true };
+    }
+
+    if (res.status === 409 || data.code === 'ALREADY_REGISTERED') {
+      return {
+        ok: false,
+        alreadyRegistered: true,
+        error:
+          data.error ||
+          'This email is already registered. Please switch to "Creator Login" to sign in.',
+      };
+    }
+
+    return {
+      ok: false,
+      error: data.error || 'Unable to create your creator account right now.',
+    };
+  } catch {
+    return { ok: false, fallbackRequired: true };
+  }
 }
 
 export function computeTalentLevel(referralCount: number): TalentLevel {
