@@ -7,12 +7,24 @@ import dotenv from 'dotenv';
 import JSZip from 'jszip';
 import nodemailer from 'nodemailer';
 import { createClient } from '@supabase/supabase-js';
+import {
+  GRSEI_WEBSITE_BASE,
+  getProgramDef,
+  renderGrseiNewsletterEmail,
+  sanitizeApprovedDonationChoice,
+  sanitizeDonationDestination,
+  sanitizeEmailUrl,
+  stripEmailHeaderNewlines,
+} from './src/lib/newsletterTemplate';
+import type { NewsletterCampaign, NewsletterProgramSection } from './src/types';
 
 dotenv.config();
 
 const ROOT_DIR = path.resolve(process.cwd());
 const DATA_DIR = path.resolve(ROOT_DIR, '.data');
 const CMS_FILE = path.resolve(DATA_DIR, 'cms.json');
+const NEWSLETTERS_FILE = path.resolve(DATA_DIR, 'newsletters.json');
+const UNSUB_SECRET_FILE = path.resolve(DATA_DIR, 'unsub-secret.key');
 const SUBMISSIONS_FILE = path.resolve(DATA_DIR, 'submissions.json');
 const TALENT_CREATORS_FILE = path.resolve(DATA_DIR, 'talent-creators.json');
 const TALENT_POSTS_FILE = path.resolve(DATA_DIR, 'talent-posts.json');
@@ -44,7 +56,9 @@ interface SubmissionRecord {
   createdAt: string;
   reviewed: boolean;
   emailDelivered?: boolean;
-  emailChannel?: 'smtp' | 'resend' | 'none' | 'error';
+  emailChannel?: 'smtp' | 'resend' | 'none' | 'error' | 'admin-import' | 'unsubscribed';
+  subscriptionStatus?: 'active' | 'unsubscribed';
+  unsubscribedAt?: string;
 }
 
 const DEFAULT_NOTIFY_RECIPIENTS = [
@@ -92,6 +106,198 @@ function escapeHtml(value: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+function getNodeUnsubscribeSecret(): string {
+  const envSecret =
+    process.env.UNSUBSCRIBE_SECRET?.trim() || process.env.RESEND_API_KEY?.trim();
+  if (envSecret) return envSecret;
+  try {
+    ensureDataDir();
+    if (fs.existsSync(UNSUB_SECRET_FILE)) {
+      const stored = fs.readFileSync(UNSUB_SECRET_FILE, 'utf-8').trim();
+      if (stored) return stored;
+    }
+    const generated = crypto.randomBytes(32).toString('hex');
+    fs.writeFileSync(UNSUB_SECRET_FILE, generated, { mode: 0o600 });
+    return generated;
+  } catch {
+    return '';
+  }
+}
+
+function signNodeUnsubscribeToken(email: string, secret: string): string {
+  if (!secret) return '';
+  return crypto
+    .createHmac('sha256', secret)
+    .update(`grsei-unsub:${email.trim().toLowerCase()}`)
+    .digest('hex');
+}
+
+function verifyNodeUnsubscribeToken(
+  email: string,
+  token: string,
+  secret: string
+): boolean {
+  if (!secret || !token) return false;
+  const expected = signNodeUnsubscribeToken(email, secret);
+  if (expected.length !== token.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(token));
+}
+
+function isRecordUnsubscribed(item: SubmissionRecord): boolean {
+  return (
+    item.type === 'newsletter' &&
+    (item.subscriptionStatus === 'unsubscribed' ||
+      item.organizationType === 'unsubscribed' ||
+      item.emailChannel === 'unsubscribed')
+  );
+}
+
+function sanitizeCampaignPayload(
+  body: Record<string, unknown>
+): { campaign?: Partial<NewsletterCampaign>; error?: string } {
+  if (body.campaign && typeof body.campaign === 'object') {
+    const raw = body.campaign as Record<string, unknown>;
+    const title = typeof raw.title === 'string' ? raw.title.trim().slice(0, 180) : '';
+    const subject = stripEmailHeaderNewlines(
+      typeof raw.subject === 'string' ? raw.subject : title
+    ).slice(0, 200);
+    if (!subject) {
+      return { error: 'Please provide a newsletter email subject (max 200 chars).' };
+    }
+    const rawSections = Array.isArray(raw.programSections) ? raw.programSections : [];
+    const programSections: NewsletterProgramSection[] = rawSections
+      .slice(0, 9)
+      .map((item) => {
+        const s = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+        const programId = typeof s.programId === 'string' ? s.programId : 'football-for-hope';
+        const def = getProgramDef(programId);
+        return {
+          programId: def.id,
+          programTitle: def.title,
+          headline: typeof s.headline === 'string' ? s.headline.trim().slice(0, 200) : '',
+          featuredStory:
+            typeof s.featuredStory === 'string' ? s.featuredStory.trim().slice(0, 4000) : '',
+          programUpdate:
+            typeof s.programUpdate === 'string' ? s.programUpdate.trim().slice(0, 4000) : '',
+          communityStory:
+            typeof s.communityStory === 'string' ? s.communityStory.trim().slice(0, 4000) : '',
+          imageUrl: sanitizeEmailUrl(typeof s.imageUrl === 'string' ? s.imageUrl : '') || '',
+          videoUrl: sanitizeEmailUrl(typeof s.videoUrl === 'string' ? s.videoUrl : '') || '',
+          achievements:
+            typeof s.achievements === 'string' ? s.achievements.trim().slice(0, 2500) : '',
+          upcomingActivities:
+            typeof s.upcomingActivities === 'string'
+              ? s.upcomingActivities.trim().slice(0, 2500)
+              : '',
+          ctaLabel:
+            typeof s.ctaLabel === 'string' && s.ctaLabel.trim()
+              ? s.ctaLabel.trim().slice(0, 60)
+              : 'LEARN MORE',
+          websiteUrl:
+            sanitizeEmailUrl(typeof s.websiteUrl === 'string' ? s.websiteUrl : '') ||
+            def.defaultWebsiteUrl,
+          donationChoice: sanitizeApprovedDonationChoice(s.donationChoice),
+        };
+      });
+
+    const welcomeMessage =
+      typeof raw.welcomeMessage === 'string' ? raw.welcomeMessage.trim().slice(0, 4000) : '';
+    const hasContent =
+      Boolean(welcomeMessage) ||
+      programSections.some(
+        (s) =>
+          s.headline ||
+          s.featuredStory ||
+          s.programUpdate ||
+          s.communityStory ||
+          s.achievements ||
+          s.upcomingActivities
+      );
+
+    if (!hasContent) {
+      return {
+        error: 'Please enter a welcome message or at least one programme update before sending.',
+      };
+    }
+
+    return {
+      campaign: {
+        title: title || subject,
+        subject,
+        issueLabel:
+          typeof raw.issueLabel === 'string' ? raw.issueLabel.trim().slice(0, 120) : '',
+        topicFocus:
+          typeof raw.topicFocus === 'string' ? raw.topicFocus.trim().slice(0, 240) : '',
+        welcomeMessage,
+        heroImageUrl:
+          sanitizeEmailUrl(typeof raw.heroImageUrl === 'string' ? raw.heroImageUrl : '') || '',
+        programSections,
+        mainCtaLabel:
+          typeof raw.mainCtaLabel === 'string' && raw.mainCtaLabel.trim()
+            ? raw.mainCtaLabel.trim().slice(0, 60)
+            : 'Visit GRSEI Website',
+        mainCtaUrl:
+          sanitizeEmailUrl(typeof raw.mainCtaUrl === 'string' ? raw.mainCtaUrl : '') ||
+          `${GRSEI_WEBSITE_BASE}/programmes`,
+        donationDestination: sanitizeDonationDestination(raw.donationDestination),
+      },
+    };
+  }
+
+  const subject = typeof body.subject === 'string' ? stripEmailHeaderNewlines(body.subject) : '';
+  const message = typeof body.message === 'string' ? body.message.trim() : '';
+  if (!subject || subject.length > 200) {
+    return { error: 'Please provide a newsletter subject (max 200 chars).' };
+  }
+  if (message.length < 10 || message.length > 15000) {
+    return { error: 'Newsletter message must be between 10 and 15000 characters.' };
+  }
+  return {
+    campaign: {
+      title: subject,
+      subject,
+      welcomeMessage: message,
+      programSections: [],
+      donationDestination: 'hope-through-sports',
+    },
+  };
+}
+
+function buildNodeUnsubscribeHtmlPage(
+  email: string,
+  unsubscribed: boolean,
+  errorMsg?: string
+): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${unsubscribed ? 'Unsubscribed | GRSEI' : 'Unsubscribe | GRSEI'}</title>
+</head>
+<body style="margin:0;padding:32px 16px;background:#050B14;font-family:'Segoe UI',Arial,sans-serif;color:#E2E8F0;">
+  <div style="max-width:540px;margin:40px auto;background:#071122;border:1px solid rgba(255,255,255,0.14);border-radius:16px;padding:32px;text-align:center;">
+    <img src="${GRSEI_WEBSITE_BASE}/assets/aistudio/GRSEI-Refugee_-png_86f9841d.png" alt="GRSEI Logo" width="56" height="56" style="background:#FFFFFF;border-radius:12px;padding:6px;margin-bottom:16px;" />
+    <h1 style="margin:0 0 12px;font-size:22px;color:#FFFFFF;">${
+      unsubscribed ? 'You Have Been Unsubscribed' : 'Unsubscribe Request'
+    }</h1>
+    <p style="margin:0 0 24px;font-size:14px;line-height:1.65;color:#CBD5E1;">
+      ${
+        errorMsg
+          ? escapeHtml(errorMsg)
+          : unsubscribed
+          ? `<strong>${escapeHtml(email)}</strong> has been removed from future GRSEI newsletter mailings.`
+          : 'Confirm your email address below to unsubscribe from GRSEI newsletters.'
+      }
+    </p>
+    <a href="${GRSEI_WEBSITE_BASE}" style="display:inline-block;padding:10px 20px;background:#0072CE;color:#FFFFFF;text-decoration:none;border-radius:8px;font-size:13px;font-weight:600;">
+      Return to GRSEI Website
+    </a>
+  </div>
+</body>
+</html>`;
 }
 
 function buildEmailBodies(record: SubmissionRecord) {
@@ -818,10 +1024,19 @@ async function startServer() {
     }
 
     const existing = readJsonSafe<SubmissionRecord[]>(SUBMISSIONS_FILE, []);
-    const alreadySubscribed = existing.some(
+    const matchedRecord = existing.find(
       (item) => item.type === 'newsletter' && item.email.toLowerCase() === email
     );
-    if (alreadySubscribed) {
+    if (matchedRecord) {
+      if (isRecordUnsubscribed(matchedRecord)) {
+        res.status(409).json({
+          ok: false,
+          unsubscribed: true,
+          error:
+            'This email address previously unsubscribed from GRSEI updates. Please contact contact@grseirefugeesports.org if you wish to re-subscribe.',
+        });
+        return;
+      }
       res.status(200).json({
         ok: true,
         alreadySubscribed: true,
@@ -836,10 +1051,12 @@ async function startServer() {
       type: 'newsletter',
       name: subscriberName,
       email,
+      organizationType: 'active',
       subject: 'Newsletter Subscription',
       message: `New subscriber (${email}) opted in to receive GRSEI programme updates and stories.`,
       createdAt: new Date().toISOString(),
       reviewed: false,
+      subscriptionStatus: 'active',
     };
 
     const emailResult = await sendGrseiNotificationEmail(baseRecord);
@@ -856,6 +1073,131 @@ async function startServer() {
       emailDelivered: emailResult.emailDelivered,
       emailChannel: emailResult.emailChannel,
     });
+  });
+
+  // Public one-click or manual newsletter unsubscribe
+  app.get('/api/newsletter/unsubscribe', (req, res) => {
+    const email = stripHeaderNewlines(String(req.query.email || '')).toLowerCase();
+    const token = String(req.query.token || '').trim();
+    const secret = getNodeUnsubscribeSecret();
+    const wantsJson = (req.headers.accept || '').includes('application/json');
+
+    if (!isValidEmail(email) || !verifyNodeUnsubscribeToken(email, token, secret)) {
+      if (wantsJson) {
+        res.status(400).json({ error: 'Invalid or expired unsubscribe link.' });
+        return;
+      }
+      res
+        .status(400)
+        .type('html')
+        .send(
+          buildNodeUnsubscribeHtmlPage(
+            email,
+            false,
+            'This unsubscribe link is invalid or incomplete. Please use the unsubscribe form on www.grseirefugeesports.org/unsubscribe.'
+          )
+        );
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    const existing = readJsonSafe<SubmissionRecord[]>(SUBMISSIONS_FILE, []);
+    let changed = false;
+    const updated = existing.map((item) => {
+      if (item.type === 'newsletter' && item.email.toLowerCase() === email) {
+        changed = true;
+        return {
+          ...item,
+          organization: nowIso,
+          organizationType: 'unsubscribed',
+          subscriptionStatus: 'unsubscribed' as const,
+          unsubscribedAt: nowIso,
+        };
+      }
+      return item;
+    });
+    if (changed) {
+      writeJsonSafe(SUBMISSIONS_FILE, updated);
+    }
+
+    if (wantsJson) {
+      res.json({ ok: true, email, unsubscribed: true });
+      return;
+    }
+    res.type('html').send(buildNodeUnsubscribeHtmlPage(email, true));
+  });
+
+  app.post('/api/newsletter/unsubscribe', (req, res) => {
+    const ip = req.ip || 'unknown';
+    if (isRateLimited(ip, 'newsletter')) {
+      res.status(429).json({ error: 'Too many requests. Please wait a moment.' });
+      return;
+    }
+
+    const body = (req.body || {}) as Record<string, unknown>;
+    if (typeof body.website_url === 'string' && body.website_url.trim()) {
+      res.status(400).json({ error: 'Spam protection triggered.' });
+      return;
+    }
+
+    const email = stripHeaderNewlines(
+      String(body.email || req.query.email || '')
+    ).toLowerCase();
+    const token = String(body.token || req.query.token || '').trim();
+    const secret = getNodeUnsubscribeSecret();
+
+    if (!isValidEmail(email)) {
+      res.status(400).json({ error: 'Please provide a valid email address.' });
+      return;
+    }
+
+    if (token && !verifyNodeUnsubscribeToken(email, token, secret)) {
+      res.status(400).json({ error: 'Invalid or expired one-click unsubscribe token.' });
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    const existing = readJsonSafe<SubmissionRecord[]>(SUBMISSIONS_FILE, []);
+    let changed = false;
+    const updated = existing.map((item) => {
+      if (item.type === 'newsletter' && item.email.toLowerCase() === email) {
+        changed = true;
+        return {
+          ...item,
+          organization: nowIso,
+          organizationType: 'unsubscribed',
+          subscriptionStatus: 'unsubscribed' as const,
+          unsubscribedAt: nowIso,
+        };
+      }
+      return item;
+    });
+    if (changed) {
+      writeJsonSafe(SUBMISSIONS_FILE, updated);
+    }
+
+    res.json({
+      ok: true,
+      email,
+      unsubscribed: true,
+      method: token ? 'one-click' : 'manual',
+    });
+  });
+
+  // Admin: read & save newsletter drafts / archive in local Node mode
+  app.get('/api/admin/newsletter/campaigns', requireAdmin, (_req, res) => {
+    const campaigns = readJsonSafe<NewsletterCampaign[]>(NEWSLETTERS_FILE, []);
+    res.json({ campaigns });
+  });
+
+  app.put('/api/admin/newsletter/campaigns', requireAdmin, (req, res) => {
+    const campaigns = (req.body as Record<string, unknown>)?.campaigns;
+    if (!Array.isArray(campaigns)) {
+      res.status(400).json({ error: 'Invalid campaigns payload.' });
+      return;
+    }
+    writeJsonSafe(NEWSLETTERS_FILE, campaigns);
+    res.json({ ok: true });
   });
 
   // Admin Bulk Import / Add Newsletter Subscribers (up to 500 per request)
@@ -906,12 +1248,22 @@ async function startServer() {
         .filter((item) => item.type === 'newsletter')
         .map((item) => item.email.toLowerCase())
     );
+    const unsubscribedEmails = new Set(
+      existing
+        .filter((item) => isRecordUnsubscribed(item))
+        .map((item) => item.email.toLowerCase())
+    );
 
     const newRecords: SubmissionRecord[] = [];
     let skippedDuplicates = 0;
+    let skippedUnsubscribed = 0;
     const nowIso = new Date().toISOString();
 
     for (const [email, name] of candidateMap.entries()) {
+      if (unsubscribedEmails.has(email)) {
+        skippedUnsubscribed++;
+        continue;
+      }
       if (existingNewsletterEmails.has(email)) {
         skippedDuplicates++;
         continue;
@@ -921,12 +1273,14 @@ async function startServer() {
         type: 'newsletter',
         name,
         email,
+        organizationType: 'active',
         subject: 'Newsletter Subscription',
         message: `Subscriber (${email}) added to receive GRSEI programme updates and stories.`,
         createdAt: nowIso,
         reviewed: true,
         emailDelivered: true,
-        emailChannel: 'resend',
+        emailChannel: 'admin-import',
+        subscriptionStatus: 'active',
       });
     }
 
@@ -938,37 +1292,72 @@ async function startServer() {
       ok: true,
       addedCount: newRecords.length,
       skippedDuplicates,
+      skippedUnsubscribed,
       invalidCount,
       totalSubscribers: existingNewsletterEmails.size + newRecords.length,
     });
   });
 
-  // Admin Newsletter Broadcast (sends to all stored subscribers via BCC)
+  // Admin: bulk delete selected newsletter subscribers
+  app.post('/api/admin/newsletter/subscribers/bulk-delete', requireAdmin, (req, res) => {
+    const body = (req.body || {}) as Record<string, unknown>;
+    const rawIds = Array.isArray(body.ids) ? body.ids : [];
+    const idSet = new Set(
+      rawIds.filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+    );
+    if (idSet.size === 0 || idSet.size > 500) {
+      res.status(400).json({ error: 'Select between 1 and 500 subscriber records to delete.' });
+      return;
+    }
+
+    const existing = readJsonSafe<SubmissionRecord[]>(SUBMISSIONS_FILE, []);
+    let deletedCount = 0;
+    const filtered = existing.filter((item) => {
+      if (item.type === 'newsletter' && idSet.has(item.id)) {
+        deletedCount++;
+        return false;
+      }
+      return true;
+    });
+    writeJsonSafe(SUBMISSIONS_FILE, filtered);
+    res.json({ ok: true, deletedCount });
+  });
+
+  // Admin: delete ALL newsletter subscribers (requires DELETE ALL confirmation)
+  app.post('/api/admin/newsletter/subscribers/delete-all', requireAdmin, (req, res) => {
+    const body = (req.body || {}) as Record<string, unknown>;
+    if (body.confirmText !== 'DELETE ALL') {
+      res.status(400).json({ error: 'Confirmation phrase DELETE ALL is required.' });
+      return;
+    }
+
+    const existing = readJsonSafe<SubmissionRecord[]>(SUBMISSIONS_FILE, []);
+    let deletedCount = 0;
+    const filtered = existing.filter((item) => {
+      if (item.type === 'newsletter') {
+        deletedCount++;
+        return false;
+      }
+      return true;
+    });
+    writeJsonSafe(SUBMISSIONS_FILE, filtered);
+    res.json({ ok: true, deletedCount });
+  });
+
+  // Admin Newsletter Broadcast (testSend to admin OR confirmed send to active subscribers)
   app.post('/api/admin/newsletter/send', requireAdmin, async (req, res) => {
     const body = (req.body || {}) as Record<string, unknown>;
-    const subject = typeof body.subject === 'string' ? body.subject.trim() : '';
-    const message = typeof body.message === 'string' ? body.message.trim() : '';
-
-    if (!subject || subject.length > 200) {
-      res.status(400).json({ error: 'Please provide a newsletter subject (max 200 chars).' });
-      return;
-    }
-    if (message.length < 10 || message.length > 15000) {
-      res.status(400).json({ error: 'Newsletter message must be between 10 and 15000 characters.' });
+    const isTestSend = body.testSend === true;
+    if (!isTestSend && body.confirmed !== true) {
+      res.status(400).json({
+        error: 'Explicit send confirmation is required before emailing subscribers.',
+      });
       return;
     }
 
-    const list = readJsonSafe<SubmissionRecord[]>(SUBMISSIONS_FILE, []);
-    const subscriberEmails = Array.from(
-      new Set(
-        list
-          .filter((item) => item.type === 'newsletter' && isValidEmail(item.email))
-          .map((item) => stripHeaderNewlines(item.email.toLowerCase()))
-      )
-    );
-
-    if (subscriberEmails.length === 0) {
-      res.status(400).json({ error: 'There are no newsletter subscribers yet.' });
+    const { campaign, error: validationErr } = sanitizeCampaignPayload(body);
+    if (validationErr || !campaign) {
+      res.status(400).json({ error: validationErr || 'Invalid newsletter content.' });
       return;
     }
 
@@ -980,25 +1369,67 @@ async function startServer() {
       return;
     }
 
-    const safeSubject = stripHeaderNewlines(subject);
-    const html = `
-      <div style="font-family: Arial, Helvetica, sans-serif; color: #0F172A; max-width: 640px; margin: 0 auto; border: 1px solid #E2E8F0; border-radius: 12px; overflow: hidden;">
-        <div style="background: #0B1F3A; color: #FFFFFF; padding: 20px 24px;">
-          <p style="margin: 0 0 4px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #EAB308; font-weight: 700;">
-            GRSEI – Giharo Refugee Sports &amp; Entertainment Initiative
-          </p>
-          <h2 style="margin: 0; font-size: 20px; font-weight: 600;">${escapeHtml(safeSubject)}</h2>
-        </div>
-        <div style="padding: 24px; background: #FFFFFF;">
-          <div style="font-size: 15px; line-height: 1.65; white-space: pre-wrap;">${escapeHtml(message)}</div>
-          <hr style="border: none; border-top: 1px solid #E2E8F0; margin: 24px 0 16px;" />
-          <p style="margin: 0; font-size: 12px; color: #64748B;">
-            You are receiving this update because you subscribed to GRSEI updates at www.grseirefugeesports.org.
-            Reply directly to reach us at contact@grseirefugeesports.org.
-          </p>
-        </div>
-      </div>
-    `;
+    const secret = getNodeUnsubscribeSecret();
+
+    if (isTestSend) {
+      const token = signNodeUnsubscribeToken(AUTHORIZED_ADMIN_EMAIL, secret);
+      const unsubUrl = token
+        ? `${GRSEI_WEBSITE_BASE}/unsubscribe?email=${encodeURIComponent(
+            AUTHORIZED_ADMIN_EMAIL
+          )}&token=${encodeURIComponent(token)}`
+        : `${GRSEI_WEBSITE_BASE}/unsubscribe?email=${encodeURIComponent(AUTHORIZED_ADMIN_EMAIL)}`;
+      const rendered = renderGrseiNewsletterEmail(campaign, { unsubscribeUrl: unsubUrl });
+      const testSubject = `[TEST] ${rendered.subject}`;
+      const testRes = await sendDirectEmail({
+        to: [AUTHORIZED_ADMIN_EMAIL],
+        replyTo: 'contact@grseirefugeesports.org',
+        subject: testSubject,
+        text: rendered.text,
+        html: rendered.html,
+      });
+      if (!testRes.emailDelivered) {
+        res.status(502).json({ error: 'Email provider could not deliver the test email.' });
+        return;
+      }
+      res.json({
+        ok: true,
+        testSent: true,
+        recipient: AUTHORIZED_ADMIN_EMAIL,
+        subject: testSubject,
+      });
+      return;
+    }
+
+    const list = readJsonSafe<SubmissionRecord[]>(SUBMISSIONS_FILE, []);
+    const subscriberMap = new Map<string, boolean>();
+    for (const item of list) {
+      if (item.type !== 'newsletter' || !isValidEmail(item.email)) continue;
+      const cleaned = stripHeaderNewlines(item.email.toLowerCase());
+      const unsub = isRecordUnsubscribed(item);
+      if (unsub || !subscriberMap.has(cleaned)) {
+        subscriberMap.set(cleaned, unsub || subscriberMap.get(cleaned) === true);
+      }
+    }
+
+    const activeEmails: string[] = [];
+    let skippedUnsubscribed = 0;
+    for (const [email, isUnsub] of subscriberMap.entries()) {
+      if (isUnsub) {
+        skippedUnsubscribed++;
+      } else {
+        activeEmails.push(email);
+      }
+    }
+
+    if (activeEmails.length === 0) {
+      res.status(400).json({
+        error:
+          skippedUnsubscribed > 0
+            ? 'All stored contacts have unsubscribed. No active subscribers to send to.'
+            : 'There are no active newsletter subscribers yet.',
+      });
+      return;
+    }
 
     try {
       if (status.channel === 'smtp') {
@@ -1019,20 +1450,50 @@ async function startServer() {
         const fromAddress =
           process.env.SMTP_FROM?.trim() || `GRSEI Website <${process.env.SMTP_USER?.trim()}>`;
 
-        const SMTP_BATCH_SIZE = 45;
-        for (let b = 0; b < Math.ceil(subscriberEmails.length / SMTP_BATCH_SIZE); b++) {
-          const batch = subscriberEmails.slice(b * SMTP_BATCH_SIZE, (b + 1) * SMTP_BATCH_SIZE);
-          await transporter.sendMail({
-            from: fromAddress,
-            to: status.recipients[0] || AUTHORIZED_ADMIN_EMAIL,
-            bcc: batch,
-            replyTo: 'contact@grseirefugeesports.org',
-            subject: safeSubject,
-            text: message,
-            html,
+        let sentCount = 0;
+        let failedBatches = 0;
+        for (const recipientEmail of activeEmails) {
+          const token = signNodeUnsubscribeToken(recipientEmail, secret);
+          const pageUnsubUrl = token
+            ? `${GRSEI_WEBSITE_BASE}/unsubscribe?email=${encodeURIComponent(
+                recipientEmail
+              )}&token=${encodeURIComponent(token)}`
+            : `${GRSEI_WEBSITE_BASE}/unsubscribe?email=${encodeURIComponent(recipientEmail)}`;
+          const apiUnsubUrl = token
+            ? `${GRSEI_WEBSITE_BASE}/api/newsletter/unsubscribe?email=${encodeURIComponent(
+                recipientEmail
+              )}&token=${encodeURIComponent(token)}`
+            : pageUnsubUrl;
+          const rendered = renderGrseiNewsletterEmail(campaign, {
+            unsubscribeUrl: pageUnsubUrl,
           });
+          try {
+            await transporter.sendMail({
+              from: fromAddress,
+              to: recipientEmail,
+              replyTo: 'contact@grseirefugeesports.org',
+              subject: rendered.subject,
+              text: rendered.text,
+              html: rendered.html,
+              headers: {
+                'List-Unsubscribe': `<${apiUnsubUrl}>, <${pageUnsubUrl}>`,
+                'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+              },
+            });
+            sentCount++;
+          } catch {
+            failedBatches++;
+          }
         }
-        res.json({ ok: true, sentCount: subscriberEmails.length });
+        res.json({
+          ok: true,
+          sentCount,
+          skippedUnsubscribed,
+          totalActiveSubscribers: activeEmails.length,
+          batches: activeEmails.length,
+          failedBatches,
+          sendMethod: 'smtp-individual',
+        });
       } else if (status.channel === 'resend') {
         const apiKey = process.env.RESEND_API_KEY?.trim() || '';
         const fromAddress =
@@ -1044,29 +1505,76 @@ async function startServer() {
         let sentCount = 0;
         let failedBatches = 0;
         let lastErrorMessage = '';
-        const totalBatches = Math.ceil(subscriberEmails.length / BATCH_SIZE);
+        let sendMethod: 'resend-batch' | 'resend-bcc' = 'resend-batch';
+        const totalBatches = Math.ceil(activeEmails.length / BATCH_SIZE);
 
         for (let b = 0; b < totalBatches; b++) {
-          const batch = subscriberEmails.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE);
+          const batch = activeEmails.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE);
           if (b > 0) {
-            await new Promise((resolve) => setTimeout(resolve, 600));
+            await new Promise((resolve) => setTimeout(resolve, 650));
           }
-          const response = await fetch('https://api.resend.com/emails', {
+
+          const batchPayload = batch.map((recipientEmail) => {
+            const token = signNodeUnsubscribeToken(recipientEmail, secret);
+            const pageUnsubUrl = token
+              ? `${GRSEI_WEBSITE_BASE}/unsubscribe?email=${encodeURIComponent(
+                  recipientEmail
+                )}&token=${encodeURIComponent(token)}`
+              : `${GRSEI_WEBSITE_BASE}/unsubscribe?email=${encodeURIComponent(recipientEmail)}`;
+            const apiUnsubUrl = token
+              ? `${GRSEI_WEBSITE_BASE}/api/newsletter/unsubscribe?email=${encodeURIComponent(
+                  recipientEmail
+                )}&token=${encodeURIComponent(token)}`
+              : pageUnsubUrl;
+            const rendered = renderGrseiNewsletterEmail(campaign, {
+              unsubscribeUrl: pageUnsubUrl,
+            });
+            return {
+              from: fromAddress,
+              to: [recipientEmail],
+              reply_to: 'contact@grseirefugeesports.org',
+              subject: rendered.subject,
+              text: rendered.text,
+              html: rendered.html,
+              headers: {
+                'List-Unsubscribe': `<${apiUnsubUrl}>, <${pageUnsubUrl}>`,
+                'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+              },
+            };
+          });
+
+          let response = await fetch('https://api.resend.com/emails/batch', {
             method: 'POST',
             headers: {
               Authorization: `Bearer ${apiKey}`,
               'Content-Type': 'application/json',
             },
-            body: JSON.stringify({
-              from: fromAddress,
-              to: [status.recipients[0] || AUTHORIZED_ADMIN_EMAIL],
-              bcc: batch,
-              reply_to: 'contact@grseirefugeesports.org',
-              subject: safeSubject,
-              text: message,
-              html,
-            }),
+            body: JSON.stringify(batchPayload),
           });
+
+          if (response.status === 404 || response.status === 405) {
+            sendMethod = 'resend-bcc';
+            const fallbackRendered = renderGrseiNewsletterEmail(campaign, {
+              unsubscribeUrl: `${GRSEI_WEBSITE_BASE}/unsubscribe`,
+            });
+            response = await fetch('https://api.resend.com/emails', {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${apiKey}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                from: fromAddress,
+                to: [status.recipients[0] || AUTHORIZED_ADMIN_EMAIL],
+                bcc: batch,
+                reply_to: 'contact@grseirefugeesports.org',
+                subject: fallbackRendered.subject,
+                text: fallbackRendered.text,
+                html: fallbackRendered.html,
+              }),
+            });
+          }
+
           if (response.ok) {
             sentCount += batch.length;
           } else {
@@ -1087,9 +1595,11 @@ async function startServer() {
         res.json({
           ok: true,
           sentCount,
-          totalSubscribers: subscriberEmails.length,
+          skippedUnsubscribed,
+          totalActiveSubscribers: activeEmails.length,
           batches: totalBatches,
           failedBatches,
+          sendMethod,
         });
       }
     } catch (err) {
@@ -1105,7 +1615,18 @@ async function startServer() {
 
   // Admin Submissions Endpoints
   app.get('/api/admin/submissions', requireAdmin, (_req, res) => {
-    const list = readJsonSafe<SubmissionRecord[]>(SUBMISSIONS_FILE, []);
+    const rawList = readJsonSafe<SubmissionRecord[]>(SUBMISSIONS_FILE, []);
+    const list = rawList.map((item) => {
+      if (item.type !== 'newsletter') return item;
+      const unsubscribed = isRecordUnsubscribed(item);
+      return {
+        ...item,
+        subscriptionStatus: unsubscribed ? ('unsubscribed' as const) : ('active' as const),
+        unsubscribedAt:
+          item.unsubscribedAt ||
+          (unsubscribed && item.organization ? item.organization : undefined),
+      };
+    });
     res.json({ submissions: list });
   });
 

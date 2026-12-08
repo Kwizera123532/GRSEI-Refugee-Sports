@@ -1,4 +1,15 @@
 
+import {
+  GRSEI_WEBSITE_BASE,
+  getProgramDef,
+  renderGrseiNewsletterEmail,
+  sanitizeApprovedDonationChoice,
+  sanitizeDonationDestination,
+  sanitizeEmailUrl,
+  stripEmailHeaderNewlines,
+} from './src/lib/newsletterTemplate';
+import type { NewsletterCampaign, NewsletterProgramSection } from './src/types';
+
 interface WorkerEnv {
   ASSETS: {
     fetch(request: Request): Promise<Response>;
@@ -6,6 +17,7 @@ interface WorkerEnv {
   BACKEND_URL?: string;
   RESEND_API_KEY?: string;
   SUPABASE_SECRET_KEY?: string;
+  UNSUBSCRIBE_SECRET?: string;
   RESEND_FROM?: string;
   SMTP_FROM?: string;
   NOTIFY_EMAIL_TO?: string;
@@ -132,6 +144,206 @@ function escapeHtml(value: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+function getUnsubscribeSecret(env: WorkerEnv): string {
+  return (
+    env.UNSUBSCRIBE_SECRET?.trim() ||
+    env.SUPABASE_SECRET_KEY?.trim() ||
+    env.RESEND_API_KEY?.trim() ||
+    ''
+  );
+}
+
+async function signUnsubscribeToken(email: string, secret: string): Promise<string> {
+  if (!secret) return '';
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = await crypto.subtle.sign(
+    'HMAC',
+    key,
+    enc.encode(`grsei-unsub:${email.trim().toLowerCase()}`)
+  );
+  return Array.from(new Uint8Array(sig))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+async function verifyUnsubscribeToken(
+  email: string,
+  token: string,
+  secret: string
+): Promise<boolean> {
+  if (!secret || !token) return false;
+  const expected = await signUnsubscribeToken(email, secret);
+  if (expected.length !== token.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) {
+    diff |= expected.charCodeAt(i) ^ token.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+function isRowUnsubscribed(row: Record<string, unknown>): boolean {
+  return (
+    row.type === 'newsletter' &&
+    (row.organization_type === 'unsubscribed' || row.email_channel === 'unsubscribed')
+  );
+}
+
+function sanitizeCampaignPayload(
+  body: Record<string, unknown>
+): { campaign?: Partial<NewsletterCampaign>; error?: string } {
+  if (body.campaign && typeof body.campaign === 'object') {
+    const raw = body.campaign as Record<string, unknown>;
+    const title = typeof raw.title === 'string' ? raw.title.trim().slice(0, 180) : '';
+    const subject = stripEmailHeaderNewlines(
+      typeof raw.subject === 'string' ? raw.subject : title
+    ).slice(0, 200);
+    if (!subject) {
+      return { error: 'Please provide a newsletter email subject (max 200 chars).' };
+    }
+    const rawSections = Array.isArray(raw.programSections) ? raw.programSections : [];
+    const programSections: NewsletterProgramSection[] = rawSections
+      .slice(0, 9)
+      .map((item) => {
+        const s = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+        const programId = typeof s.programId === 'string' ? s.programId : 'football-for-hope';
+        const def = getProgramDef(programId);
+        return {
+          programId: def.id,
+          programTitle: def.title,
+          headline: typeof s.headline === 'string' ? s.headline.trim().slice(0, 200) : '',
+          featuredStory:
+            typeof s.featuredStory === 'string' ? s.featuredStory.trim().slice(0, 4000) : '',
+          programUpdate:
+            typeof s.programUpdate === 'string' ? s.programUpdate.trim().slice(0, 4000) : '',
+          communityStory:
+            typeof s.communityStory === 'string' ? s.communityStory.trim().slice(0, 4000) : '',
+          imageUrl: sanitizeEmailUrl(typeof s.imageUrl === 'string' ? s.imageUrl : '') || '',
+          videoUrl: sanitizeEmailUrl(typeof s.videoUrl === 'string' ? s.videoUrl : '') || '',
+          achievements:
+            typeof s.achievements === 'string' ? s.achievements.trim().slice(0, 2500) : '',
+          upcomingActivities:
+            typeof s.upcomingActivities === 'string'
+              ? s.upcomingActivities.trim().slice(0, 2500)
+              : '',
+          ctaLabel:
+            typeof s.ctaLabel === 'string' && s.ctaLabel.trim()
+              ? s.ctaLabel.trim().slice(0, 60)
+              : 'LEARN MORE',
+          websiteUrl:
+            sanitizeEmailUrl(typeof s.websiteUrl === 'string' ? s.websiteUrl : '') ||
+            def.defaultWebsiteUrl,
+          donationChoice: sanitizeApprovedDonationChoice(s.donationChoice),
+        };
+      });
+
+    const welcomeMessage =
+      typeof raw.welcomeMessage === 'string' ? raw.welcomeMessage.trim().slice(0, 4000) : '';
+    const hasContent =
+      Boolean(welcomeMessage) ||
+      programSections.some(
+        (s) =>
+          s.headline ||
+          s.featuredStory ||
+          s.programUpdate ||
+          s.communityStory ||
+          s.achievements ||
+          s.upcomingActivities
+      );
+
+    if (!hasContent) {
+      return {
+        error: 'Please enter a welcome message or at least one programme update before sending.',
+      };
+    }
+
+    return {
+      campaign: {
+        title: title || subject,
+        subject,
+        issueLabel:
+          typeof raw.issueLabel === 'string' ? raw.issueLabel.trim().slice(0, 120) : '',
+        topicFocus:
+          typeof raw.topicFocus === 'string' ? raw.topicFocus.trim().slice(0, 240) : '',
+        welcomeMessage,
+        heroImageUrl:
+          sanitizeEmailUrl(typeof raw.heroImageUrl === 'string' ? raw.heroImageUrl : '') || '',
+        programSections,
+        mainCtaLabel:
+          typeof raw.mainCtaLabel === 'string' && raw.mainCtaLabel.trim()
+            ? raw.mainCtaLabel.trim().slice(0, 60)
+            : 'Visit GRSEI Website',
+        mainCtaUrl:
+          sanitizeEmailUrl(typeof raw.mainCtaUrl === 'string' ? raw.mainCtaUrl : '') ||
+          `${GRSEI_WEBSITE_BASE}/programmes`,
+        donationDestination: sanitizeDonationDestination(raw.donationDestination),
+      },
+    };
+  }
+
+  const subject = typeof body.subject === 'string' ? stripEmailHeaderNewlines(body.subject) : '';
+  const message = typeof body.message === 'string' ? body.message.trim() : '';
+  if (!subject || subject.length > 200) {
+    return { error: 'Please provide a newsletter subject (max 200 chars).' };
+  }
+  if (message.length < 10 || message.length > 15000) {
+    return { error: 'Newsletter message must be between 10 and 15000 characters.' };
+  }
+  return {
+    campaign: {
+      title: subject,
+      subject,
+      welcomeMessage: message,
+      programSections: [],
+      donationDestination: 'hope-through-sports',
+    },
+  };
+}
+
+function buildUnsubscribeHtmlPage(email: string, unsubscribed: boolean, errorMsg?: string): Response {
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${unsubscribed ? 'Unsubscribed | GRSEI' : 'Unsubscribe | GRSEI'}</title>
+</head>
+<body style="margin:0;padding:32px 16px;background:#050B14;font-family:'Segoe UI',Arial,sans-serif;color:#E2E8F0;">
+  <div style="max-width:540px;margin:40px auto;background:#071122;border:1px solid rgba(255,255,255,0.14);border-radius:16px;padding:32px;text-align:center;">
+    <img src="${GRSEI_WEBSITE_BASE}/assets/aistudio/GRSEI-Refugee_-png_86f9841d.png" alt="GRSEI Logo" width="56" height="56" style="background:#FFFFFF;border-radius:12px;padding:6px;margin-bottom:16px;" />
+    <h1 style="margin:0 0 12px;font-size:22px;color:#FFFFFF;">${
+      unsubscribed ? 'You Have Been Unsubscribed' : 'Unsubscribe Request'
+    }</h1>
+    <p style="margin:0 0 24px;font-size:14px;line-height:1.65;color:#CBD5E1;">
+      ${
+        errorMsg
+          ? escapeHtml(errorMsg)
+          : unsubscribed
+          ? `<strong>${escapeHtml(email)}</strong> has been removed from future GRSEI newsletter mailings.`
+          : 'Confirm your email address below to unsubscribe from GRSEI newsletters.'
+      }
+    </p>
+    <a href="${GRSEI_WEBSITE_BASE}" style="display:inline-block;padding:10px 20px;background:#0072CE;color:#FFFFFF;text-decoration:none;border-radius:8px;font-size:13px;font-weight:600;">
+      Return to GRSEI Website
+    </a>
+  </div>
+</body>
+</html>`;
+  return new Response(html, {
+    status: errorMsg ? 400 : 200,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+    },
+  });
 }
 
 function getClientIp(request: Request): string {
@@ -549,20 +761,33 @@ export default {
 
           const rows = allRows;
 
-          const submissions = rows.map((row) => ({
-            id: row.id,
-            type: row.type,
-            name: row.name,
-            email: row.email,
-            organization: row.organization,
-            organizationType: row.organization_type,
-            subject: row.subject,
-            message: row.message,
-            createdAt: row.created_at,
-            reviewed: row.reviewed,
-            emailDelivered: row.email_delivered,
-            emailChannel: row.email_channel,
-          }));
+          const submissions = rows.map((row) => {
+            const unsubscribed = isRowUnsubscribed(row);
+            return {
+              id: row.id,
+              type: row.type,
+              name: row.name,
+              email: row.email,
+              organization: row.organization,
+              organizationType: row.organization_type,
+              subject: row.subject,
+              message: row.message,
+              createdAt: row.created_at,
+              reviewed: row.reviewed,
+              emailDelivered: row.email_delivered,
+              emailChannel: row.email_channel,
+              subscriptionStatus:
+                row.type === 'newsletter'
+                  ? unsubscribed
+                    ? 'unsubscribed'
+                    : 'active'
+                  : undefined,
+              unsubscribedAt:
+                unsubscribed && typeof row.organization === 'string'
+                  ? row.organization
+                  : undefined,
+            };
+          });
 
           return jsonResponse({ submissions });
         } catch {
@@ -732,6 +957,136 @@ export default {
         }
       }
 
+      // Public one-click or manual newsletter unsubscribe
+      if (url.pathname === '/api/newsletter/unsubscribe') {
+        const secret = getUnsubscribeSecret(env);
+        const nowIso = new Date().toISOString();
+
+        if (request.method === 'GET') {
+          const emailParam = stripHeaderNewlines(
+            url.searchParams.get('email') || ''
+          ).toLowerCase();
+          const tokenParam = (url.searchParams.get('token') || '').trim();
+          const wantsJson = (request.headers.get('accept') || '').includes('application/json');
+
+          if (!isValidEmail(emailParam) || !(await verifyUnsubscribeToken(emailParam, tokenParam, secret))) {
+            if (wantsJson) {
+              return jsonResponse({ error: 'Invalid or expired unsubscribe link.' }, 400);
+            }
+            return buildUnsubscribeHtmlPage(
+              emailParam,
+              false,
+              'This unsubscribe link is invalid or incomplete. Please use the unsubscribe form on www.grseirefugeesports.org/unsubscribe.'
+            );
+          }
+
+          try {
+            await supabaseSubmissionsRequest(
+              env,
+              `?type=eq.newsletter&email=eq.${encodeURIComponent(emailParam)}`,
+              {
+                method: 'PATCH',
+                headers: { Prefer: 'return=minimal' },
+                body: JSON.stringify({
+                  organization_type: 'unsubscribed',
+                  organization: nowIso,
+                }),
+              }
+            );
+          } catch {
+            if (wantsJson) {
+              return jsonResponse({ error: 'Unable to update subscription preference.' }, 502);
+            }
+            return buildUnsubscribeHtmlPage(
+              emailParam,
+              false,
+              'Unable to process your unsubscribe request right now. Please try again shortly.'
+            );
+          }
+
+          if (wantsJson) {
+            return jsonResponse({ ok: true, email: emailParam, unsubscribed: true });
+          }
+          return buildUnsubscribeHtmlPage(emailParam, true);
+        }
+
+        if (request.method === 'POST') {
+          if (isWorkerRateLimited(getClientIp(request), 'newsletter')) {
+            return jsonResponse({ error: 'Too many requests. Please wait a moment.' }, 429);
+          }
+
+          let body: Record<string, unknown> = {};
+          const contentType = request.headers.get('content-type') || '';
+          if (contentType.includes('application/json')) {
+            body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+          }
+
+          if (typeof body.website_url === 'string' && body.website_url.trim()) {
+            return jsonResponse({ error: 'Spam protection triggered.' }, 400);
+          }
+
+          const email = stripHeaderNewlines(
+            String(
+              body.email || url.searchParams.get('email') || ''
+            )
+          ).toLowerCase();
+          const token = String(body.token || url.searchParams.get('token') || '').trim();
+
+          if (!isValidEmail(email)) {
+            return jsonResponse({ error: 'Please provide a valid email address.' }, 400);
+          }
+
+          if (token) {
+            const validToken = await verifyUnsubscribeToken(email, token, secret);
+            if (!validToken) {
+              return jsonResponse(
+                { error: 'Invalid or expired one-click unsubscribe token.' },
+                400
+              );
+            }
+          }
+
+          try {
+            const checkRes = await supabaseSubmissionsRequest(
+              env,
+              `?type=eq.newsletter&email=eq.${encodeURIComponent(email)}&select=id&limit=1`
+            );
+            if (checkRes.ok) {
+              const matched = (await checkRes.json()) as Array<{ id?: string }>;
+              if (matched.length > 0) {
+                const patchRes = await supabaseSubmissionsRequest(
+                  env,
+                  `?type=eq.newsletter&email=eq.${encodeURIComponent(email)}`,
+                  {
+                    method: 'PATCH',
+                    headers: { Prefer: 'return=minimal' },
+                    body: JSON.stringify({
+                      organization_type: 'unsubscribed',
+                      organization: nowIso,
+                    }),
+                  }
+                );
+                if (!patchRes.ok) {
+                  return jsonResponse(
+                    { error: 'Could not update your unsubscribe preference.' },
+                    502
+                  );
+                }
+              }
+            }
+
+            return jsonResponse({
+              ok: true,
+              email,
+              unsubscribed: true,
+              method: token ? 'one-click' : 'manual',
+            });
+          } catch {
+            return jsonResponse({ error: 'Unable to unsubscribe right now.' }, 500);
+          }
+        }
+      }
+
       // Admin: bulk import or add newsletter subscribers (up to 500 per request)
       if (
         url.pathname === '/api/admin/newsletter/subscribers' &&
@@ -806,13 +1161,14 @@ export default {
 
         try {
           const existingEmails = new Set<string>();
+          const unsubscribedEmails = new Set<string>();
           const pageSize = 1000;
           let offset = 0;
 
           while (offset < 10000) {
             const existingRes = await supabaseSubmissionsRequest(
               env,
-              `?type=eq.newsletter&select=email&limit=${pageSize}&offset=${offset}`
+              `?type=eq.newsletter&select=email,organization_type,email_channel&limit=${pageSize}&offset=${offset}`
             );
             if (!existingRes.ok) {
               return jsonResponse(
@@ -820,10 +1176,17 @@ export default {
                 502
               );
             }
-            const existingRows = (await existingRes.json()) as Array<{ email?: unknown }>;
+            const existingRows = (await existingRes.json()) as Array<Record<string, unknown>>;
             for (const row of existingRows) {
               if (typeof row.email === 'string') {
-                existingEmails.add(stripHeaderNewlines(row.email).toLowerCase());
+                const cleaned = stripHeaderNewlines(row.email).toLowerCase();
+                existingEmails.add(cleaned);
+                if (
+                  row.organization_type === 'unsubscribed' ||
+                  row.email_channel === 'unsubscribed'
+                ) {
+                  unsubscribedEmails.add(cleaned);
+                }
               }
             }
             if (existingRows.length < pageSize) break;
@@ -832,8 +1195,13 @@ export default {
 
           const toInsert: Array<Record<string, unknown>> = [];
           let skippedDuplicates = 0;
+          let skippedUnsubscribed = 0;
 
           for (const [email, name] of candidateMap.entries()) {
+            if (unsubscribedEmails.has(email)) {
+              skippedUnsubscribed++;
+              continue;
+            }
             if (existingEmails.has(email)) {
               skippedDuplicates++;
               continue;
@@ -843,7 +1211,7 @@ export default {
               name,
               email,
               organization: null,
-              organization_type: null,
+              organization_type: 'active',
               subject: 'Newsletter Subscription',
               message: `Subscriber (${email}) added to receive GRSEI programme updates and stories.`,
               reviewed: true,
@@ -873,6 +1241,7 @@ export default {
             ok: true,
             addedCount: toInsert.length,
             skippedDuplicates,
+            skippedUnsubscribed,
             invalidCount,
             totalSubscribers: existingEmails.size + toInsert.length,
           });
@@ -884,7 +1253,112 @@ export default {
         }
       }
 
-      // Admin: broadcast newsletter email to all subscribers via Resend (batched BCC)
+      // Admin: bulk delete selected newsletter subscribers
+      if (
+        url.pathname === '/api/admin/newsletter/subscribers/bulk-delete' &&
+        request.method === 'POST'
+      ) {
+        const authUser = await verifySupabaseJwt(
+          request.headers.get('Authorization')
+        );
+        if (!authUser) {
+          return jsonResponse({ error: 'Authentication required.' }, 401);
+        }
+        if (authUser.email !== FOUNDER_EMAIL) {
+          return jsonResponse({ error: 'Forbidden.' }, 403);
+        }
+
+        const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+        const rawIds = Array.isArray(body.ids) ? body.ids : [];
+        const validIds = Array.from(
+          new Set(
+            rawIds
+              .filter((id): id is string => typeof id === 'string' && isValidUuid(id))
+          )
+        );
+
+        if (validIds.length === 0 || validIds.length > 500) {
+          return jsonResponse(
+            { error: 'Select between 1 and 500 valid subscriber records to delete.' },
+            400
+          );
+        }
+
+        try {
+          let deletedCount = 0;
+          for (let i = 0; i < validIds.length; i += 100) {
+            const chunk = validIds.slice(i, i + 100);
+            const inFilter = chunk.map((id) => encodeURIComponent(id)).join(',');
+            const delRes = await supabaseSubmissionsRequest(
+              env,
+              `?type=eq.newsletter&id=in.(${inFilter})`,
+              {
+                method: 'DELETE',
+                headers: { Prefer: 'return=representation' },
+              }
+            );
+            if (!delRes.ok) {
+              return jsonResponse(
+                { error: 'Failed while deleting selected subscribers.' },
+                502
+              );
+            }
+            const deletedRows = (await delRes.json().catch(() => [])) as unknown[];
+            deletedCount += deletedRows.length;
+          }
+
+          return jsonResponse({ ok: true, deletedCount });
+        } catch {
+          return jsonResponse({ error: 'Database delete failed.' }, 500);
+        }
+      }
+
+      // Admin: delete ALL newsletter subscribers (requires explicit DELETE ALL confirmation)
+      if (
+        url.pathname === '/api/admin/newsletter/subscribers/delete-all' &&
+        request.method === 'POST'
+      ) {
+        const authUser = await verifySupabaseJwt(
+          request.headers.get('Authorization')
+        );
+        if (!authUser) {
+          return jsonResponse({ error: 'Authentication required.' }, 401);
+        }
+        if (authUser.email !== FOUNDER_EMAIL) {
+          return jsonResponse({ error: 'Forbidden.' }, 403);
+        }
+
+        const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+        if (body.confirmText !== 'DELETE ALL') {
+          return jsonResponse(
+            { error: 'Confirmation phrase DELETE ALL is required.' },
+            400
+          );
+        }
+
+        try {
+          const delRes = await supabaseSubmissionsRequest(
+            env,
+            '?type=eq.newsletter',
+            {
+              method: 'DELETE',
+              headers: { Prefer: 'return=representation' },
+            }
+          );
+          if (!delRes.ok) {
+            return jsonResponse(
+              { error: 'Could not delete newsletter subscribers.' },
+              502
+            );
+          }
+          const deletedRows = (await delRes.json().catch(() => [])) as unknown[];
+          return jsonResponse({ ok: true, deletedCount: deletedRows.length });
+        } catch {
+          return jsonResponse({ error: 'Database delete-all failed.' }, 500);
+        }
+      }
+
+      // Admin: broadcast newsletter email (supports testSend to admin OR confirmed send to active subscribers)
       if (
         url.pathname === '/api/admin/newsletter/send' &&
         request.method === 'POST'
@@ -911,18 +1385,18 @@ export default {
           return jsonResponse({ error: 'Invalid JSON request body.' }, 400);
         }
 
-        const subject = typeof body.subject === 'string' ? body.subject.trim() : '';
-        const message = typeof body.message === 'string' ? body.message.trim() : '';
-
-        if (!subject || subject.length > 200) {
+        const isTestSend = body.testSend === true;
+        if (!isTestSend && body.confirmed !== true) {
           return jsonResponse(
-            { error: 'Please provide a newsletter subject (max 200 chars).' },
+            { error: 'Explicit send confirmation is required before emailing subscribers.' },
             400
           );
         }
-        if (message.length < 10 || message.length > 15000) {
+
+        const { campaign, error: validationErr } = sanitizeCampaignPayload(body);
+        if (validationErr || !campaign) {
           return jsonResponse(
-            { error: 'Newsletter message must be between 10 and 15000 characters.' },
+            { error: validationErr || 'Invalid newsletter content.' },
             400
           );
         }
@@ -938,91 +1412,26 @@ export default {
           );
         }
 
-        let subscriberEmails: string[] = [];
-        try {
-          const unique = new Set<string>();
-          const pageSize = 1000;
-          let offset = 0;
-
-          while (offset < 10000) {
-            const subRes = await supabaseSubmissionsRequest(
-              env,
-              `?type=eq.newsletter&select=email&order=created_at.desc&limit=${pageSize}&offset=${offset}`
-            );
-            if (!subRes.ok) {
-              return jsonResponse(
-                { error: 'Could not load newsletter subscribers from database.' },
-                502
-              );
-            }
-            const rows = (await subRes.json()) as Array<{ email?: unknown }>;
-            for (const row of rows) {
-              if (typeof row.email === 'string') {
-                const cleaned = stripHeaderNewlines(row.email).toLowerCase();
-                if (isValidEmail(cleaned)) {
-                  unique.add(cleaned);
-                }
-              }
-            }
-            if (rows.length < pageSize) break;
-            offset += pageSize;
-          }
-
-          subscriberEmails = Array.from(unique);
-        } catch {
-          return jsonResponse(
-            { error: 'Database connection failed while loading subscribers.' },
-            500
-          );
-        }
-
-        if (subscriberEmails.length === 0) {
-          return jsonResponse(
-            { error: 'There are no newsletter subscribers yet.' },
-            400
-          );
-        }
-
-        const safeSubject = stripHeaderNewlines(subject);
         const fromAddress = stripHeaderNewlines(
           env.RESEND_FROM || env.SMTP_FROM || `GRSEI Website <${GENERAL_EMAIL}>`
         );
+        const secret = getUnsubscribeSecret(env);
 
-        const html = `
-          <div style="font-family: Arial, Helvetica, sans-serif; color: #0F172A; max-width: 640px; margin: 0 auto; border: 1px solid #E2E8F0; border-radius: 12px; overflow: hidden;">
-            <div style="background: #0B1F3A; color: #FFFFFF; padding: 20px 24px;">
-              <p style="margin: 0 0 4px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #EAB308; font-weight: 700;">
-                GRSEI – Giharo Refugee Sports &amp; Entertainment Initiative
-              </p>
-              <h2 style="margin: 0; font-size: 20px; font-weight: 600;">${escapeHtml(safeSubject)}</h2>
-            </div>
-            <div style="padding: 24px; background: #FFFFFF;">
-              <div style="font-size: 15px; line-height: 1.65; white-space: pre-wrap;">${escapeHtml(message)}</div>
-              <hr style="border: none; border-top: 1px solid #E2E8F0; margin: 24px 0 16px;" />
-              <p style="margin: 0; font-size: 12px; color: #64748B;">
-                You are receiving this update because you subscribed to GRSEI updates at www.grseirefugeesports.org.
-                Reply directly to reach us at ${GENERAL_EMAIL}.
-              </p>
-            </div>
-          </div>
-        `;
+        if (isTestSend) {
+          const token = await signUnsubscribeToken(FOUNDER_EMAIL, secret);
+          const unsubUrl = token
+            ? `${GRSEI_WEBSITE_BASE}/unsubscribe?email=${encodeURIComponent(
+                FOUNDER_EMAIL
+              )}&token=${encodeURIComponent(token)}`
+            : `${GRSEI_WEBSITE_BASE}/unsubscribe?email=${encodeURIComponent(FOUNDER_EMAIL)}`;
 
-        // Resend permits max 50 recipients total (to + cc + bcc) per API call.
-        const BATCH_SIZE = 45;
-        let sentCount = 0;
-        let failedBatches = 0;
-        let lastErrorMessage = '';
+          const rendered = renderGrseiNewsletterEmail(campaign, {
+            unsubscribeUrl: unsubUrl,
+          });
+          const testSubject = `[TEST] ${rendered.subject}`;
 
-        const totalBatches = Math.ceil(subscriberEmails.length / BATCH_SIZE);
-
-        for (let b = 0; b < totalBatches; b++) {
-          const batch = subscriberEmails.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE);
-          if (b > 0) {
-            await new Promise((resolve) => setTimeout(resolve, 600));
-          }
-
-          const sendBatch = () =>
-            fetch('https://api.resend.com/emails', {
+          try {
+            const res = await fetch('https://api.resend.com/emails', {
               method: 'POST',
               headers: {
                 Authorization: `Bearer ${apiKey}`,
@@ -1030,20 +1439,180 @@ export default {
               },
               body: JSON.stringify({
                 from: fromAddress,
-                to: [GENERAL_EMAIL],
-                bcc: batch,
+                to: [FOUNDER_EMAIL],
                 reply_to: GENERAL_EMAIL,
-                subject: safeSubject,
-                text: message,
-                html,
+                subject: testSubject,
+                text: rendered.text,
+                html: rendered.html,
               }),
+            });
+            if (!res.ok) {
+              const errBody = (await res.json().catch(() => ({}))) as { message?: string };
+              return jsonResponse(
+                { error: errBody?.message || `Email provider returned ${res.status}` },
+                502
+              );
+            }
+            return jsonResponse({
+              ok: true,
+              testSent: true,
+              recipient: FOUNDER_EMAIL,
+              subject: testSubject,
+            });
+          } catch {
+            return jsonResponse({ error: 'Failed to reach email delivery provider.' }, 502);
+          }
+        }
+
+        let activeEmails: string[] = [];
+        let skippedUnsubscribed = 0;
+
+        try {
+          const allSubscribers = new Map<string, boolean>();
+          const pageSize = 1000;
+          let offset = 0;
+
+          while (offset < 10000) {
+            const subRes = await supabaseSubmissionsRequest(
+              env,
+              `?type=eq.newsletter&select=email,organization_type,email_channel&order=created_at.desc&limit=${pageSize}&offset=${offset}`
+            );
+            if (!subRes.ok) {
+              return jsonResponse(
+                { error: 'Could not load newsletter subscribers from database.' },
+                502
+              );
+            }
+            const rows = (await subRes.json()) as Array<Record<string, unknown>>;
+            for (const row of rows) {
+              if (typeof row.email === 'string') {
+                const cleaned = stripHeaderNewlines(row.email).toLowerCase();
+                if (!isValidEmail(cleaned)) continue;
+                const unsub =
+                  row.organization_type === 'unsubscribed' ||
+                  row.email_channel === 'unsubscribed';
+                if (unsub || !allSubscribers.has(cleaned)) {
+                  allSubscribers.set(cleaned, unsub || allSubscribers.get(cleaned) === true);
+                }
+              }
+            }
+            if (rows.length < pageSize) break;
+            offset += pageSize;
+          }
+
+          for (const [email, isUnsub] of allSubscribers.entries()) {
+            if (isUnsub) {
+              skippedUnsubscribed++;
+            } else {
+              activeEmails.push(email);
+            }
+          }
+        } catch {
+          return jsonResponse(
+            { error: 'Database connection failed while loading subscribers.' },
+            500
+          );
+        }
+
+        if (activeEmails.length === 0) {
+          return jsonResponse(
+            {
+              error:
+                skippedUnsubscribed > 0
+                  ? 'All stored contacts have unsubscribed. No active subscribers to send to.'
+                  : 'There are no active newsletter subscribers yet.',
+            },
+            400
+          );
+        }
+
+        // Resend Batch API permits up to 100 individualized emails per request; use 45 for reliability.
+        const BATCH_SIZE = 45;
+        let sentCount = 0;
+        let failedBatches = 0;
+        let lastErrorMessage = '';
+        let sendMethod: 'resend-batch' | 'resend-bcc' = 'resend-batch';
+
+        const totalBatches = Math.ceil(activeEmails.length / BATCH_SIZE);
+
+        for (let b = 0; b < totalBatches; b++) {
+          const batch = activeEmails.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE);
+          if (b > 0) {
+            await new Promise((resolve) => setTimeout(resolve, 650));
+          }
+
+          const batchPayload = await Promise.all(
+            batch.map(async (recipientEmail) => {
+              const token = await signUnsubscribeToken(recipientEmail, secret);
+              const pageUnsubUrl = token
+                ? `${GRSEI_WEBSITE_BASE}/unsubscribe?email=${encodeURIComponent(
+                    recipientEmail
+                  )}&token=${encodeURIComponent(token)}`
+                : `${GRSEI_WEBSITE_BASE}/unsubscribe?email=${encodeURIComponent(recipientEmail)}`;
+              const apiUnsubUrl = token
+                ? `${GRSEI_WEBSITE_BASE}/api/newsletter/unsubscribe?email=${encodeURIComponent(
+                    recipientEmail
+                  )}&token=${encodeURIComponent(token)}`
+                : pageUnsubUrl;
+
+              const rendered = renderGrseiNewsletterEmail(campaign, {
+                unsubscribeUrl: pageUnsubUrl,
+              });
+
+              return {
+                from: fromAddress,
+                to: [recipientEmail],
+                reply_to: GENERAL_EMAIL,
+                subject: rendered.subject,
+                text: rendered.text,
+                html: rendered.html,
+                headers: {
+                  'List-Unsubscribe': `<${apiUnsubUrl}>, <${pageUnsubUrl}>`,
+                  'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+                },
+              };
+            })
+          );
+
+          const sendBatchCall = () =>
+            fetch('https://api.resend.com/emails/batch', {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${apiKey}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify(batchPayload),
             });
 
           try {
-            let resendRes = await sendBatch();
+            let resendRes = await sendBatchCall();
             if (resendRes.status === 429) {
-              await new Promise((resolve) => setTimeout(resolve, 1200));
-              resendRes = await sendBatch();
+              await new Promise((resolve) => setTimeout(resolve, 1300));
+              resendRes = await sendBatchCall();
+            }
+
+            if (resendRes.status === 404 || resendRes.status === 405) {
+              // Fallback to BCC chunk if batch endpoint is unavailable
+              sendMethod = 'resend-bcc';
+              const fallbackRendered = renderGrseiNewsletterEmail(campaign, {
+                unsubscribeUrl: `${GRSEI_WEBSITE_BASE}/unsubscribe`,
+              });
+              resendRes = await fetch('https://api.resend.com/emails', {
+                method: 'POST',
+                headers: {
+                  Authorization: `Bearer ${apiKey}`,
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                  from: fromAddress,
+                  to: [GENERAL_EMAIL],
+                  bcc: batch,
+                  reply_to: GENERAL_EMAIL,
+                  subject: fallbackRendered.subject,
+                  text: fallbackRendered.text,
+                  html: fallbackRendered.html,
+                }),
+              });
             }
 
             if (resendRes.ok) {
@@ -1076,9 +1645,11 @@ export default {
         return jsonResponse({
           ok: true,
           sentCount,
-          totalSubscribers: subscriberEmails.length,
+          skippedUnsubscribed,
+          totalActiveSubscribers: activeEmails.length,
           batches: totalBatches,
           failedBatches,
+          sendMethod,
         });
       }
 
@@ -1420,11 +1991,26 @@ export default {
           try {
             const dupRes = await supabaseSubmissionsRequest(
               env,
-              `?type=eq.newsletter&email=eq.${encodeURIComponent(email)}&select=id&limit=1`
+              `?type=eq.newsletter&email=eq.${encodeURIComponent(email)}&select=id,organization_type,email_channel&limit=1`
             );
             if (dupRes.ok) {
-              const dupRows = (await dupRes.json()) as Array<{ id?: string }>;
+              const dupRows = (await dupRes.json()) as Array<Record<string, unknown>>;
               if (dupRows.length > 0) {
+                const row = dupRows[0];
+                if (
+                  row.organization_type === 'unsubscribed' ||
+                  row.email_channel === 'unsubscribed'
+                ) {
+                  return jsonResponse(
+                    {
+                      ok: false,
+                      unsubscribed: true,
+                      error:
+                        'This email address previously unsubscribed from GRSEI updates. Please contact contact@grseirefugeesports.org if you wish to re-subscribe.',
+                    },
+                    409
+                  );
+                }
                 return jsonResponse({
                   ok: true,
                   alreadySubscribed: true,
@@ -1440,6 +2026,7 @@ export default {
             type: 'newsletter',
             name: rawName || 'Newsletter Subscriber',
             email,
+            organizationType: 'active',
             subject: 'Newsletter Subscription',
             message: `New subscriber (${email}) opted in to receive GRSEI programme updates and stories.`,
           };

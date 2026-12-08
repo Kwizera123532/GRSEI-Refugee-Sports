@@ -21,6 +21,7 @@ import { ContactPage } from './pages/ContactPage';
 import { TransparencyPage } from './pages/TransparencyPage';
 import { AdminPage } from './pages/AdminPage';
 import { DeploymentPage } from './pages/DeploymentPage';
+import { UnsubscribePage } from './pages/UnsubscribePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 export default function App() {
@@ -46,6 +47,7 @@ export default function App() {
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/deployment" element={<DeploymentPage />} />
+            <Route path="/unsubscribe" element={<UnsubscribePage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Layout>

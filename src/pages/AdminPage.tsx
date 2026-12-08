@@ -71,6 +71,7 @@ import type {
 import { ResilientImage } from '../components/ResilientImage';
 import { SeoHead } from '../components/SeoHead';
 import { AdminSiteEditor } from '../components/AdminSiteEditor';
+import { NewsletterStudioPanel } from '../components/NewsletterStudioPanel';
 import {
   isValidGaMeasurementId,
   isValidGoogleAdsId,
@@ -82,6 +83,7 @@ type AdminTab =
   | 'content'
   | 'stories_team'
   | 'submissions'
+  | 'newsletter'
   | 'talent'
   | 'payments_export';
 
@@ -167,14 +169,8 @@ export function AdminPage() {
   const [uploadingTeamId, setUploadingTeamId] = useState<string | null>(null);
   const newPartnerLogoInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Submissions filter & newsletter broadcast state
+  // Submissions filter
   const [submissionFilter, setSubmissionFilter] = useState<'all' | 'inquiries' | 'newsletter'>('all');
-  const [broadcastSubject, setBroadcastSubject] = useState('');
-  const [broadcastMessage, setBroadcastMessage] = useState('');
-  const [sendingBroadcast, setSendingBroadcast] = useState(false);
-  const [showSubscriberImport, setShowSubscriberImport] = useState(false);
-  const [subscriberImportText, setSubscriberImportText] = useState('');
-  const [importingSubscribers, setImportingSubscribers] = useState(false);
 
   // Blog & Latest News quick-publisher state
   const [newPostTitle, setNewPostTitle] = useState('');
@@ -1214,118 +1210,6 @@ export function AdminPage() {
     }
   };
 
-  const handleSendNewsletterBroadcast = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!session) return;
-    if (!broadcastSubject.trim() || broadcastMessage.trim().length < 10) {
-      showNotice('err', 'Please provide both a newsletter subject and message (min. 10 characters).');
-      return;
-    }
-
-    setSendingBroadcast(true);
-    try {
-      const res = await fetch('/api/admin/newsletter/send', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({
-          subject: broadcastSubject.trim(),
-          message: broadcastMessage.trim(),
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        showNotice('err', data.error || 'Failed to send newsletter update.');
-      } else {
-        const partialNote =
-          typeof data.failedBatches === 'number' && data.failedBatches > 0
-            ? ` (${data.failedBatches} batch(es) could not be delivered)`
-            : '';
-        showNotice(
-          'ok',
-          `Newsletter update sent successfully to ${data.sentCount || 0} subscriber(s)${partialNote}.`
-        );
-        setBroadcastSubject('');
-        setBroadcastMessage('');
-      }
-    } catch {
-      showNotice('err', 'Network error sending newsletter update.');
-    } finally {
-      setSendingBroadcast(false);
-    }
-  };
-
-  const handleImportSubscribers = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!session) return;
-
-    const rawLines = subscriberImportText
-      .split(/[\n,;]+/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-
-    const parsed: Array<{ email: string; name?: string }> = [];
-    for (const entry of rawLines) {
-      const bracketMatch = entry.match(/^(.*?)<([^<>@\s]+@[^<>@\s]+\.[^<>@\s]+)>$/);
-      if (bracketMatch) {
-        parsed.push({
-          name: bracketMatch[1].replace(/["']/g, '').trim(),
-          email: bracketMatch[2].trim().toLowerCase(),
-        });
-      } else {
-        const tokens = entry.split(/\s+/);
-        for (const tok of tokens) {
-          const clean = tok.replace(/^[<"']+|[>"',;]+$/g, '').trim().toLowerCase();
-          if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
-            parsed.push({ email: clean });
-          }
-        }
-      }
-    }
-
-    if (parsed.length === 0) {
-      showNotice('err', 'Please paste at least one valid email address to add.');
-      return;
-    }
-
-    if (parsed.length > 500) {
-      showNotice('err', 'Please import up to 500 email addresses per batch.');
-      return;
-    }
-
-    setImportingSubscribers(true);
-    try {
-      const res = await fetch('/api/admin/newsletter/subscribers', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({ subscribers: parsed }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        showNotice('err', data.error || 'Could not add newsletter subscribers.');
-      } else {
-        await loadSubmissions(session.access_token);
-        setSubscriberImportText('');
-        setShowSubscriberImport(false);
-        const dupMsg =
-          data.skippedDuplicates > 0 ? `, ${data.skippedDuplicates} already subscribed` : '';
-        showNotice(
-          'ok',
-          `Added ${data.addedCount || 0} new subscriber(s)${dupMsg}. Total subscribers: ${data.totalSubscribers ?? ''}.`
-        );
-      }
-    } catch {
-      showNotice('err', 'Network error while adding subscribers.');
-    } finally {
-      setImportingSubscribers(false);
-    }
-  };
-
   if (authChecking) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center bg-[#050B14]">
@@ -1547,6 +1431,11 @@ export function AdminPage() {
               { id: 'content', label: 'Site Editor (Home, Media & Pages)', icon: FileText },
               { id: 'stories_team', label: 'Blog & News, Team & Partners', icon: Newspaper },
               { id: 'submissions', label: `Submissions (${submissions.length})`, icon: Inbox },
+              {
+                id: 'newsletter',
+                label: `Newsletter Studio (${submissions.filter((s) => s.type === 'newsletter' && s.subscriptionStatus !== 'unsubscribed' && s.organizationType !== 'unsubscribed').length})`,
+                icon: Mail,
+              },
               {
                 id: 'talent',
                 label: `Talent Unbound (${talentCreators.filter((c) => c.status === 'pending').length} pending)`,
@@ -2697,120 +2586,24 @@ export function AdminPage() {
                     </div>
                   )}
 
-                  {/* Newsletter Broadcast Panel */}
-                  <div className="p-5 sm:p-6 border border-white/10 rounded-xl bg-[#071122] space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div>
-                        <h3 className="font-serif text-lg font-semibold text-white">
-                          Send Message to Newsletter Subscribers ({subscriberEmails.length})
-                        </h3>
-                        <p className="text-xs text-slate-300">
-                          Send an update directly from GRSEI via batched BCC (supports 200+ subscribers while keeping emails private).
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setShowSubscriberImport((v) => !v)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#040914] bg-[#F59E0B] hover:bg-[#D97706] hover:text-white rounded-lg transition-colors"
-                        >
-                          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>{showSubscriberImport ? 'Close Import' : 'Add / Import Subscribers'}</span>
-                        </button>
-                        {subscriberEmails.length > 0 && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                void navigator.clipboard?.writeText(subscriberEmails.join(', '));
-                                showNotice('ok', 'Copied all subscriber email addresses.');
-                              }}
-                              className="px-3 py-1.5 text-xs font-medium text-slate-100 bg-[#0D1B33] border border-white/15 rounded-lg hover:bg-white/10"
-                            >
-                              Copy All Emails
-                            </button>
-                            {subscriberEmails.length <= 40 && (
-                              <a
-                                href={`mailto:${ORGANIZATION_INFO.generalEmail}?bcc=${encodeURIComponent(
-                                  subscriberEmails.join(',')
-                                )}&subject=${encodeURIComponent('GRSEI Community Update')}`}
-                                className="px-3 py-1.5 text-xs font-medium text-slate-100 bg-[#0D1B33] border border-white/15 rounded-lg hover:bg-white/10"
-                              >
-                                Open in Gmail / Mail App
-                              </a>
-                            )}
-                          </>
-                        )}
-                      </div>
+                  {/* Newsletter Studio Quick Access */}
+                  <div className="p-5 sm:p-6 border border-[#38BDF8]/30 rounded-xl bg-[#071122] flex flex-wrap items-center justify-between gap-4">
+                    <div className="space-y-1 max-w-2xl">
+                      <h3 className="font-serif text-lg font-semibold text-white">
+                        GRSEI Newsletter Studio &amp; Subscriber Management ({subscriberEmails.length})
+                      </h3>
+                      <p className="text-xs text-slate-300">
+                        Design mobile-responsive GRSEI newsletters with all 9 programmes, GlobalGiving donation links, Desktop &amp; Mobile preview, test-send, one-click unsubscribe compliance, and subscriber management.
+                      </p>
                     </div>
-
-                    {showSubscriberImport && (
-                      <form
-                        onSubmit={handleImportSubscribers}
-                        className="p-4 rounded-xl bg-[#050B14] border border-white/12 space-y-3"
-                      >
-                        <div className="space-y-1">
-                          <label
-                            htmlFor="bulk-subscriber-import"
-                            className="block text-xs font-semibold text-white"
-                          >
-                            Add or Import Newsletter Subscribers (up to 500 emails per batch)
-                          </label>
-                          <p className="text-[11px] text-slate-400">
-                            Paste email addresses separated by lines or commas (e.g. <span className="font-mono">partner@org.org</span> or <span className="font-mono">Jane Doe &lt;jane@org.org&gt;</span>). Duplicates are skipped automatically.
-                          </p>
-                        </div>
-                        <textarea
-                          id="bulk-subscriber-import"
-                          rows={4}
-                          value={subscriberImportText}
-                          onChange={(e) => setSubscriberImportText(e.target.value)}
-                          placeholder={'info@partner1.org\nsponsorship@partner2.org, contact@partner3.org'}
-                          className="w-full px-3.5 py-2 text-xs font-mono bg-[#071122] text-slate-100 placeholder:text-slate-500 border border-white/15 rounded-lg"
-                        />
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="submit"
-                            disabled={importingSubscribers}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] disabled:opacity-50 rounded-lg transition-colors"
-                          >
-                            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>
-                              {importingSubscribers ? 'Adding Subscribers...' : 'Add Subscribers to List'}
-                            </span>
-                          </button>
-                        </div>
-                      </form>
-                    )}
-
-                    <form onSubmit={handleSendNewsletterBroadcast} className="space-y-3">
-                      <input
-                        type="text"
-                        value={broadcastSubject}
-                        onChange={(e) => setBroadcastSubject(e.target.value)}
-                        placeholder="Newsletter Subject (e.g. Giharo Youth Tournament & Monthly Update)"
-                        className="w-full px-3.5 py-2 text-sm bg-[#050B14] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
-                      />
-                      <textarea
-                        rows={5}
-                        value={broadcastMessage}
-                        onChange={(e) => setBroadcastMessage(e.target.value)}
-                        placeholder="Write your newsletter message to send to all subscribed supporters..."
-                        className="w-full px-3.5 py-2 text-sm bg-[#050B14] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
-                      />
-                      <button
-                        type="submit"
-                        disabled={sendingBroadcast || subscriberEmails.length === 0}
-                        className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-50 rounded-lg transition-colors"
-                      >
-                        <Send className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>
-                          {sendingBroadcast
-                            ? 'Sending Update...'
-                            : `Send Email Update (${subscriberEmails.length})`}
-                        </span>
-                      </button>
-                    </form>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('newsletter')}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] rounded-lg transition-colors"
+                    >
+                      <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Open Newsletter Studio</span>
+                    </button>
                   </div>
 
                   {/* Filter Tabs */}
@@ -2925,7 +2718,19 @@ export function AdminPage() {
             );
           })()}
 
-          {/* TAB 5: PAYMENTS CONFIG & ZIP PROJECT EXPORT */}
+          {/* TAB 5: NEWSLETTER STUDIO & SUBSCRIBERS */}
+          {activeTab === 'newsletter' && (
+            <NewsletterStudioPanel
+              session={session}
+              submissions={submissions}
+              adminMedia={adminMedia}
+              emailRelayStatus={emailRelayStatus}
+              onRefreshSubmissions={loadSubmissions}
+              showNotice={showNotice}
+            />
+          )}
+
+          {/* TAB 6: PAYMENTS CONFIG & ZIP PROJECT EXPORT */}
           {activeTab === 'payments_export' && (
             <div className="space-y-8">
               <div className="grsei-card-3d rounded-2xl p-6 sm:p-8 space-y-6">

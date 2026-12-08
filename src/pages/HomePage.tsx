@@ -92,7 +92,7 @@ export function HomePage() {
       />
 
       {/* 1. Hero Section with Official GRSEI Activity Photo Slideshow */}
-      <section className="relative bg-[#040914] text-white overflow-hidden border-b border-white/10">
+      <section className="relative bg-black text-white overflow-hidden border-b border-white/10">
         <div className="absolute inset-0">
           {heroVideo ? (
             <video
@@ -102,22 +102,18 @@ export function HomePage() {
               muted
               loop
               playsInline
-              className="w-full h-full object-cover object-center opacity-25"
+              className="w-full h-full object-cover object-center opacity-100"
             />
           ) : (
             <ResilientImage
               src={heroImg}
               alt="GRSEI community youth empowerment in Giharo, Burundi"
-              className="w-full h-full object-cover object-center opacity-25"
+              className="w-full h-full object-cover object-center opacity-100"
               fallbackTitle="GRSEI Youth Sports"
             />
           )}
           <div
-            className="absolute inset-0 bg-gradient-to-r from-[#040914]/95 via-[#061326]/90 to-[#050D1C]/92"
-            aria-hidden="true"
-          />
-          <div
-            className="pointer-events-none absolute -top-28 -right-24 w-[520px] h-[520px] rounded-full bg-[#0072CE]/15 blur-3xl"
+            className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/25 to-transparent"
             aria-hidden="true"
           />
         </div>
@@ -125,15 +121,15 @@ export function HomePage() {
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             <div className="lg:col-span-7 space-y-6">
-              <p className="text-xs sm:text-sm font-semibold tracking-wider uppercase text-[#F59E0B]">
+              <p className="text-xs sm:text-sm font-semibold tracking-wider uppercase text-[#F59E0B] drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
                 {hp.heroBadge || `Giharo, Burundi · Reg. ${site?.registrationNumber || ORGANIZATION_INFO.registrationNumber}`}
               </p>
 
-              <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.08] text-white">
+              <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.08] text-white drop-shadow-[0_3px_14px_rgba(0,0,0,0.85)]">
                 {hp.heroHeadline}
               </h1>
 
-              <p className="text-base sm:text-lg text-slate-300 leading-relaxed max-w-xl">
+              <p className="text-base sm:text-lg text-slate-100 leading-relaxed max-w-xl drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
                 {hp.heroSubheadline}
               </p>
 
@@ -160,13 +156,13 @@ export function HomePage() {
                   </Link>
                   <Link
                     to="/programmes"
-                    className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white border border-white/25 bg-white/5 hover:bg-[#0072CE]/35 hover:border-[#38BDF8] rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white border border-white/40 bg-black/45 hover:bg-[#0072CE]/65 hover:border-[#38BDF8] rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0"
                   >
                     <span>{hp.heroSecondaryCtaLabel || 'Explore Our Programmes'}</span>
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   </Link>
                 </div>
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-slate-300">
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-slate-100 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
                   <Link
                     to="/talent-unbound"
                     className="inline-flex items-center gap-1.5 font-medium text-[#F59E0B] hover:text-white transition-colors"
@@ -174,10 +170,10 @@ export function HomePage() {
                     <UserPlus className="w-4 h-4" aria-hidden="true" />
                     <span>{hp.heroTalentCtaLabel || 'Join Now Talent Unbound'} →</span>
                   </Link>
-                  <span className="text-white/25" aria-hidden="true">|</span>
+                  <span className="text-white/40" aria-hidden="true">|</span>
                   <Link
                     to="/transparency"
-                    className="inline-flex items-center gap-1.5 font-medium text-slate-300 hover:text-white transition-colors"
+                    className="inline-flex items-center gap-1.5 font-medium text-slate-100 hover:text-white transition-colors"
                   >
                     <ShieldCheck className="w-4 h-4 text-[#F59E0B]" aria-hidden="true" />
                     <span>Safeguarding &amp; Financial Transparency</span>

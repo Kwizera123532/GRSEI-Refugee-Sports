@@ -217,7 +217,58 @@ export interface FormSubmission {
   createdAt: string;
   reviewed: boolean;
   emailDelivered?: boolean;
-  emailChannel?: 'smtp' | 'resend' | 'none' | 'error';
+  emailChannel?: 'smtp' | 'resend' | 'none' | 'error' | 'admin-import' | 'unsubscribed';
+  subscriptionStatus?: 'active' | 'unsubscribed';
+  unsubscribedAt?: string;
+}
+
+export type NewsletterDonationDestination =
+  | 'none'
+  | 'hope-through-sports'
+  | 'safe-home-50-children'
+  | 'both';
+
+export type NewsletterProgramDonationChoice =
+  | 'none'
+  | 'hope-through-sports'
+  | 'safe-home-50-children';
+
+export interface NewsletterProgramSection {
+  programId: string;
+  programTitle: string;
+  headline: string;
+  featuredStory: string;
+  programUpdate: string;
+  communityStory: string;
+  imageUrl: string;
+  videoUrl: string;
+  achievements: string;
+  upcomingActivities: string;
+  ctaLabel: string;
+  websiteUrl: string;
+  donationChoice: NewsletterProgramDonationChoice;
+}
+
+export interface NewsletterCampaign {
+  id: string;
+  issueLabel: string;
+  title: string;
+  subject: string;
+  topicFocus: string;
+  welcomeMessage: string;
+  heroImageUrl: string;
+  selectedProgramIds: string[];
+  programSections: NewsletterProgramSection[];
+  mainCtaLabel: string;
+  mainCtaUrl: string;
+  donationDestination: NewsletterDonationDestination;
+  status: 'draft' | 'sent';
+  createdAt: string;
+  updatedAt: string;
+  sentAt?: string;
+  sentCount?: number;
+  failedBatches?: number;
+  sendMethod?: string;
 }
 
 export type TalentLevel =
@@ -259,4 +310,5 @@ export interface TalentPost {
   published: boolean;
   createdAt: string;
 }
+
 

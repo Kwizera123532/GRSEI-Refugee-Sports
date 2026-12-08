@@ -17,6 +17,9 @@ export const ORGANIZATION_INFO = {
     'https://www.globalgiving.org/projects/hope-through-sports-empower-refugee-children/',
   globalGivingMonthlyUrl:
     'https://www.globalgiving.org/projects/hope-through-sports-empower-refugee-children/?show=recurring',
+  globalGivingSafeHomeUrl:
+    'https://www.globalgiving.org/projects/a-safe-home-and-future-for-50-children/',
+  globalGivingSafeHomeTitle: 'A.E.O.E.P. – A Safe Home and Future for 50 Children',
   globalGivingShortUrl: 'https://goto.gg/80457',
   globalGivingCartEndpoint: 'https://www.globalgiving.org/dy/cart/view/gg.html',
   globalGivingWidgetScriptUrl: 'https://www.globalgiving.org/javascript/widget/widget.js',
@@ -26,6 +29,9 @@ export const ORGANIZATION_INFO = {
   globalGivingProjectName: 'Hope Through Sports Empower Refugee Children',
   campaignTitle: 'SUPPORT REFUGEE CHILDREN THROUGH SPORTS',
   officialYoutubeUrl: 'https://youtu.be/1mh415H4FsE',
+  facebookUrl: 'https://www.facebook.com/profile.php?id=61587271952192',
+  linkedinUrl: 'https://www.linkedin.com/in/sebastian-kwizera-723747435/',
+  instagramUrl: 'https://www.instagram.com/grsei_refugee_sports/',
   mission:
     'GRSEI empowers refugee and vulnerable children, young people, women and families through sports, education, talent development, creative arts, digital skills, peacebuilding and community engagement.',
 };
