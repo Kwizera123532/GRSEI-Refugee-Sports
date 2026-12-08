@@ -18,26 +18,30 @@ const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_CNny01IpoucG7K_U2tGKpg_iLV75s4h
 
 const workerSubmissionBuckets = new Map<string, number[]>();
 
-function isWorkerRateLimited(ip: string): boolean {
+function isWorkerRateLimited(
+  ip: string,
+  bucketType: 'newsletter' | 'inquiry' = 'inquiry'
+): boolean {
   const now = Date.now();
-  const windowMs = 5 * 60 * 1000;
-  const maxRequests = 6;
-  const recent = (workerSubmissionBuckets.get(ip) || []).filter(
+  const windowMs = bucketType === 'newsletter' ? 15 * 60 * 1000 : 5 * 60 * 1000;
+  const maxRequests = bucketType === 'newsletter' ? 250 : 20;
+  const key = `${bucketType}:${ip}`;
+  const recent = (workerSubmissionBuckets.get(key) || []).filter(
     (t) => now - t < windowMs
   );
 
   if (recent.length >= maxRequests) {
-    workerSubmissionBuckets.set(ip, recent);
+    workerSubmissionBuckets.set(key, recent);
     return true;
   }
 
   recent.push(now);
 
-  if (workerSubmissionBuckets.size > 500) {
+  if (workerSubmissionBuckets.size > 1000) {
     workerSubmissionBuckets.clear();
   }
 
-  workerSubmissionBuckets.set(ip, recent);
+  workerSubmissionBuckets.set(key, recent);
   return false;
 }
 
@@ -142,7 +146,8 @@ function getClientIp(request: Request): string {
 
 function validateSpamChecks(
   body: Record<string, unknown>,
-  clientIp: string
+  clientIp: string,
+  bucketType: 'newsletter' | 'inquiry' = 'inquiry'
 ): { error: string; status: number } | null {
   if (
     typeof body.website_url === 'string' &&
@@ -154,7 +159,7 @@ function validateSpamChecks(
   if (typeof body.formLoadedAt === 'number') {
     const elapsed = Date.now() - body.formLoadedAt;
 
-    if (elapsed < 1000 || elapsed < -60_000) {
+    if (elapsed >= 0 && elapsed < 600) {
       return {
         error: 'Submission sent too quickly. Please wait a moment and try again.',
         status: 400,
@@ -162,7 +167,7 @@ function validateSpamChecks(
     }
   }
 
-  if (isWorkerRateLimited(clientIp)) {
+  if (isWorkerRateLimited(clientIp, bucketType)) {
     return {
       error: 'Too many submissions received. Please wait a few minutes before trying again.',
       status: 429,
@@ -519,21 +524,30 @@ export default {
         }
 
         try {
-          const res = await supabaseSubmissionsRequest(
-            env,
-            '?select=*&order=created_at.desc'
-          );
+          const allRows: Array<Record<string, unknown>> = [];
+          const pageSize = 1000;
+          let offset = 0;
 
-          if (!res.ok) {
-            return jsonResponse(
-              { error: 'Could not load submissions from database.' },
-              502
+          while (offset < 5000) {
+            const res = await supabaseSubmissionsRequest(
+              env,
+              `?select=*&order=created_at.desc&limit=${pageSize}&offset=${offset}`
             );
+
+            if (!res.ok) {
+              return jsonResponse(
+                { error: 'Could not load submissions from database.' },
+                502
+              );
+            }
+
+            const batch = (await res.json()) as Array<Record<string, unknown>>;
+            allRows.push(...batch);
+            if (batch.length < pageSize) break;
+            offset += pageSize;
           }
 
-          const rows = (await res.json()) as Array<
-            Record<string, unknown>
-          >;
+          const rows = allRows;
 
           const submissions = rows.map((row) => ({
             id: row.id,
@@ -716,6 +730,356 @@ export default {
             500
           );
         }
+      }
+
+      // Admin: bulk import or add newsletter subscribers (up to 500 per request)
+      if (
+        url.pathname === '/api/admin/newsletter/subscribers' &&
+        request.method === 'POST'
+      ) {
+        const authUser = await verifySupabaseJwt(
+          request.headers.get('Authorization')
+        );
+
+        if (!authUser) {
+          return jsonResponse(
+            { error: 'Authentication required.' },
+            401
+          );
+        }
+
+        if (authUser.email !== FOUNDER_EMAIL) {
+          return jsonResponse({ error: 'Forbidden.' }, 403);
+        }
+
+        let body: Record<string, unknown> = {};
+        try {
+          body = (await request.json()) as Record<string, unknown>;
+        } catch {
+          return jsonResponse({ error: 'Invalid JSON request body.' }, 400);
+        }
+
+        const rawEntries = Array.isArray(body.subscribers) ? body.subscribers : [];
+        if (rawEntries.length === 0) {
+          return jsonResponse(
+            { error: 'Please enter at least one valid email address.' },
+            400
+          );
+        }
+        if (rawEntries.length > 500) {
+          return jsonResponse(
+            { error: 'Maximum 500 subscribers per import batch.' },
+            400
+          );
+        }
+
+        const candidateMap = new Map<string, string>();
+        let invalidCount = 0;
+
+        for (const item of rawEntries) {
+          const emailRaw =
+            typeof item === 'string'
+              ? item
+              : item && typeof item === 'object' && typeof (item as Record<string, unknown>).email === 'string'
+              ? String((item as Record<string, unknown>).email)
+              : '';
+          const nameRaw =
+            item && typeof item === 'object' && typeof (item as Record<string, unknown>).name === 'string'
+              ? String((item as Record<string, unknown>).name).trim().slice(0, 120)
+              : '';
+          const normalized = stripHeaderNewlines(emailRaw).toLowerCase();
+          if (!isValidEmail(normalized)) {
+            invalidCount++;
+            continue;
+          }
+          if (!candidateMap.has(normalized)) {
+            candidateMap.set(normalized, nameRaw || 'Newsletter Subscriber');
+          }
+        }
+
+        if (candidateMap.size === 0) {
+          return jsonResponse(
+            { error: 'No valid email addresses found in your input.' },
+            400
+          );
+        }
+
+        try {
+          const existingEmails = new Set<string>();
+          const pageSize = 1000;
+          let offset = 0;
+
+          while (offset < 10000) {
+            const existingRes = await supabaseSubmissionsRequest(
+              env,
+              `?type=eq.newsletter&select=email&limit=${pageSize}&offset=${offset}`
+            );
+            if (!existingRes.ok) {
+              return jsonResponse(
+                { error: 'Could not verify existing subscribers.' },
+                502
+              );
+            }
+            const existingRows = (await existingRes.json()) as Array<{ email?: unknown }>;
+            for (const row of existingRows) {
+              if (typeof row.email === 'string') {
+                existingEmails.add(stripHeaderNewlines(row.email).toLowerCase());
+              }
+            }
+            if (existingRows.length < pageSize) break;
+            offset += pageSize;
+          }
+
+          const toInsert: Array<Record<string, unknown>> = [];
+          let skippedDuplicates = 0;
+
+          for (const [email, name] of candidateMap.entries()) {
+            if (existingEmails.has(email)) {
+              skippedDuplicates++;
+              continue;
+            }
+            toInsert.push({
+              type: 'newsletter',
+              name,
+              email,
+              organization: null,
+              organization_type: null,
+              subject: 'Newsletter Subscription',
+              message: `Subscriber (${email}) added to receive GRSEI programme updates and stories.`,
+              reviewed: true,
+              email_delivered: true,
+              email_channel: 'admin-import',
+            });
+          }
+
+          for (let i = 0; i < toInsert.length; i += 100) {
+            const chunk = toInsert.slice(i, i + 100);
+            const insertRes = await supabaseSubmissionsRequest(env, '', {
+              method: 'POST',
+              headers: {
+                Prefer: 'return=minimal',
+              },
+              body: JSON.stringify(chunk),
+            });
+            if (!insertRes.ok) {
+              return jsonResponse(
+                { error: 'Database failed while saving imported subscribers.' },
+                502
+              );
+            }
+          }
+
+          return jsonResponse({
+            ok: true,
+            addedCount: toInsert.length,
+            skippedDuplicates,
+            invalidCount,
+            totalSubscribers: existingEmails.size + toInsert.length,
+          });
+        } catch {
+          return jsonResponse(
+            { error: 'Unable to import subscribers right now.' },
+            500
+          );
+        }
+      }
+
+      // Admin: broadcast newsletter email to all subscribers via Resend (batched BCC)
+      if (
+        url.pathname === '/api/admin/newsletter/send' &&
+        request.method === 'POST'
+      ) {
+        const authUser = await verifySupabaseJwt(
+          request.headers.get('Authorization')
+        );
+
+        if (!authUser) {
+          return jsonResponse(
+            { error: 'Authentication required.' },
+            401
+          );
+        }
+
+        if (authUser.email !== FOUNDER_EMAIL) {
+          return jsonResponse({ error: 'Forbidden.' }, 403);
+        }
+
+        let body: Record<string, unknown> = {};
+        try {
+          body = (await request.json()) as Record<string, unknown>;
+        } catch {
+          return jsonResponse({ error: 'Invalid JSON request body.' }, 400);
+        }
+
+        const subject = typeof body.subject === 'string' ? body.subject.trim() : '';
+        const message = typeof body.message === 'string' ? body.message.trim() : '';
+
+        if (!subject || subject.length > 200) {
+          return jsonResponse(
+            { error: 'Please provide a newsletter subject (max 200 chars).' },
+            400
+          );
+        }
+        if (message.length < 10 || message.length > 15000) {
+          return jsonResponse(
+            { error: 'Newsletter message must be between 10 and 15000 characters.' },
+            400
+          );
+        }
+
+        const apiKey = env.RESEND_API_KEY?.trim();
+        if (!apiKey) {
+          return jsonResponse(
+            {
+              error:
+                'Email relay is not configured. Add RESEND_API_KEY in Cloudflare Workers secrets.',
+            },
+            400
+          );
+        }
+
+        let subscriberEmails: string[] = [];
+        try {
+          const unique = new Set<string>();
+          const pageSize = 1000;
+          let offset = 0;
+
+          while (offset < 10000) {
+            const subRes = await supabaseSubmissionsRequest(
+              env,
+              `?type=eq.newsletter&select=email&order=created_at.desc&limit=${pageSize}&offset=${offset}`
+            );
+            if (!subRes.ok) {
+              return jsonResponse(
+                { error: 'Could not load newsletter subscribers from database.' },
+                502
+              );
+            }
+            const rows = (await subRes.json()) as Array<{ email?: unknown }>;
+            for (const row of rows) {
+              if (typeof row.email === 'string') {
+                const cleaned = stripHeaderNewlines(row.email).toLowerCase();
+                if (isValidEmail(cleaned)) {
+                  unique.add(cleaned);
+                }
+              }
+            }
+            if (rows.length < pageSize) break;
+            offset += pageSize;
+          }
+
+          subscriberEmails = Array.from(unique);
+        } catch {
+          return jsonResponse(
+            { error: 'Database connection failed while loading subscribers.' },
+            500
+          );
+        }
+
+        if (subscriberEmails.length === 0) {
+          return jsonResponse(
+            { error: 'There are no newsletter subscribers yet.' },
+            400
+          );
+        }
+
+        const safeSubject = stripHeaderNewlines(subject);
+        const fromAddress = stripHeaderNewlines(
+          env.RESEND_FROM || env.SMTP_FROM || `GRSEI Website <${GENERAL_EMAIL}>`
+        );
+
+        const html = `
+          <div style="font-family: Arial, Helvetica, sans-serif; color: #0F172A; max-width: 640px; margin: 0 auto; border: 1px solid #E2E8F0; border-radius: 12px; overflow: hidden;">
+            <div style="background: #0B1F3A; color: #FFFFFF; padding: 20px 24px;">
+              <p style="margin: 0 0 4px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #EAB308; font-weight: 700;">
+                GRSEI – Giharo Refugee Sports &amp; Entertainment Initiative
+              </p>
+              <h2 style="margin: 0; font-size: 20px; font-weight: 600;">${escapeHtml(safeSubject)}</h2>
+            </div>
+            <div style="padding: 24px; background: #FFFFFF;">
+              <div style="font-size: 15px; line-height: 1.65; white-space: pre-wrap;">${escapeHtml(message)}</div>
+              <hr style="border: none; border-top: 1px solid #E2E8F0; margin: 24px 0 16px;" />
+              <p style="margin: 0; font-size: 12px; color: #64748B;">
+                You are receiving this update because you subscribed to GRSEI updates at www.grseirefugeesports.org.
+                Reply directly to reach us at ${GENERAL_EMAIL}.
+              </p>
+            </div>
+          </div>
+        `;
+
+        // Resend permits max 50 recipients total (to + cc + bcc) per API call.
+        const BATCH_SIZE = 45;
+        let sentCount = 0;
+        let failedBatches = 0;
+        let lastErrorMessage = '';
+
+        const totalBatches = Math.ceil(subscriberEmails.length / BATCH_SIZE);
+
+        for (let b = 0; b < totalBatches; b++) {
+          const batch = subscriberEmails.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE);
+          if (b > 0) {
+            await new Promise((resolve) => setTimeout(resolve, 600));
+          }
+
+          const sendBatch = () =>
+            fetch('https://api.resend.com/emails', {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${apiKey}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                from: fromAddress,
+                to: [GENERAL_EMAIL],
+                bcc: batch,
+                reply_to: GENERAL_EMAIL,
+                subject: safeSubject,
+                text: message,
+                html,
+              }),
+            });
+
+          try {
+            let resendRes = await sendBatch();
+            if (resendRes.status === 429) {
+              await new Promise((resolve) => setTimeout(resolve, 1200));
+              resendRes = await sendBatch();
+            }
+
+            if (resendRes.ok) {
+              sentCount += batch.length;
+            } else {
+              failedBatches++;
+              const errBody = (await resendRes.json().catch(() => ({}))) as {
+                message?: string;
+              };
+              lastErrorMessage =
+                errBody?.message || `Email provider returned status ${resendRes.status}`;
+            }
+          } catch {
+            failedBatches++;
+            lastErrorMessage = 'Failed to reach Resend email API.';
+          }
+        }
+
+        if (sentCount === 0) {
+          return jsonResponse(
+            {
+              error:
+                lastErrorMessage ||
+                'Email provider rejected the newsletter broadcast.',
+            },
+            502
+          );
+        }
+
+        return jsonResponse({
+          ok: true,
+          sentCount,
+          totalSubscribers: subscriberEmails.length,
+          batches: totalBatches,
+          failedBatches,
+        });
       }
 
       // Talent Unbound public feed
@@ -1007,7 +1371,8 @@ export default {
 
         const spamErr = validateSpamChecks(
           body,
-          getClientIp(request)
+          getClientIp(request),
+          url.pathname === '/api/newsletter' ? 'newsletter' : 'inquiry'
         );
 
         if (spamErr) {
@@ -1050,6 +1415,25 @@ export default {
               { error: 'Please provide a valid email address.' },
               400
             );
+          }
+
+          try {
+            const dupRes = await supabaseSubmissionsRequest(
+              env,
+              `?type=eq.newsletter&email=eq.${encodeURIComponent(email)}&select=id&limit=1`
+            );
+            if (dupRes.ok) {
+              const dupRows = (await dupRes.json()) as Array<{ id?: string }>;
+              if (dupRows.length > 0) {
+                return jsonResponse({
+                  ok: true,
+                  alreadySubscribed: true,
+                  emailDelivered: true,
+                });
+              }
+            }
+          } catch {
+            // Proceed with save attempt if duplicate pre-check fails
           }
 
           record = {

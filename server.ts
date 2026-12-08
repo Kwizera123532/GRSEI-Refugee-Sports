@@ -477,19 +477,26 @@ function writeJsonSafe(filePath: string, data: unknown) {
   fs.renameSync(tmpPath, filePath);
 }
 
-// Simple per-IP sliding window rate limiter for public form submissions
+// Per-IP sliding window rate limiter for public form submissions
 const submissionBuckets = new Map<string, number[]>();
-function isRateLimited(ip: string): boolean {
+function isRateLimited(
+  ip: string,
+  bucketType: 'newsletter' | 'inquiry' = 'inquiry'
+): boolean {
   const now = Date.now();
-  const windowMs = 60_000 * 5;
-  const maxRequests = 8;
-  const recent = (submissionBuckets.get(ip) || []).filter((t) => now - t < windowMs);
+  const windowMs = bucketType === 'newsletter' ? 60_000 * 15 : 60_000 * 5;
+  const maxRequests = bucketType === 'newsletter' ? 250 : 20;
+  const key = `${bucketType}:${ip}`;
+  const recent = (submissionBuckets.get(key) || []).filter((t) => now - t < windowMs);
   if (recent.length >= maxRequests) {
-    submissionBuckets.set(ip, recent);
+    submissionBuckets.set(key, recent);
     return true;
   }
   recent.push(now);
-  submissionBuckets.set(ip, recent);
+  if (submissionBuckets.size > 1000) {
+    submissionBuckets.clear();
+  }
+  submissionBuckets.set(key, recent);
   return false;
 }
 
@@ -563,17 +570,21 @@ function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 160;
 }
 
-function validateSpamChecks(body: Record<string, unknown>, ip: string): string | null {
+function validateSpamChecks(
+  body: Record<string, unknown>,
+  ip: string,
+  bucketType: 'newsletter' | 'inquiry' = 'inquiry'
+): string | null {
   if (typeof body.website_url === 'string' && body.website_url.trim().length > 0) {
     return 'Spam protection triggered.';
   }
   if (typeof body.formLoadedAt === 'number') {
     const elapsed = Date.now() - body.formLoadedAt;
-    if (elapsed < 1000) {
+    if (elapsed >= 0 && elapsed < 600) {
       return 'Submission sent too quickly. Please review your message and try again.';
     }
   }
-  if (isRateLimited(ip)) {
+  if (isRateLimited(ip, bucketType)) {
     return 'Too many submissions received. Please wait a few minutes before trying again.';
   }
   return null;
@@ -788,7 +799,7 @@ async function startServer() {
   app.post('/api/newsletter', async (req, res) => {
     const body = (req.body || {}) as Record<string, unknown>;
     const ip = req.ip || 'unknown';
-    const spamErr = validateSpamChecks(body, ip);
+    const spamErr = validateSpamChecks(body, ip, 'newsletter');
     if (spamErr) {
       res.status(400).json({ error: spamErr });
       return;
@@ -847,6 +858,91 @@ async function startServer() {
     });
   });
 
+  // Admin Bulk Import / Add Newsletter Subscribers (up to 500 per request)
+  app.post('/api/admin/newsletter/subscribers', requireAdmin, (req, res) => {
+    const body = (req.body || {}) as Record<string, unknown>;
+    const rawEntries = Array.isArray(body.subscribers) ? body.subscribers : [];
+    if (rawEntries.length === 0) {
+      res.status(400).json({ error: 'Please enter at least one valid email address.' });
+      return;
+    }
+    if (rawEntries.length > 500) {
+      res.status(400).json({ error: 'Maximum 500 subscribers per import batch.' });
+      return;
+    }
+
+    const candidateMap = new Map<string, string>();
+    let invalidCount = 0;
+
+    for (const item of rawEntries) {
+      const emailRaw =
+        typeof item === 'string'
+          ? item
+          : item && typeof item === 'object' && typeof (item as Record<string, unknown>).email === 'string'
+          ? String((item as Record<string, unknown>).email)
+          : '';
+      const nameRaw =
+        item && typeof item === 'object' && typeof (item as Record<string, unknown>).name === 'string'
+          ? String((item as Record<string, unknown>).name).trim().slice(0, 120)
+          : '';
+      const normalized = stripHeaderNewlines(emailRaw).toLowerCase();
+      if (!isValidEmail(normalized)) {
+        invalidCount++;
+        continue;
+      }
+      if (!candidateMap.has(normalized)) {
+        candidateMap.set(normalized, nameRaw || 'Newsletter Subscriber');
+      }
+    }
+
+    if (candidateMap.size === 0) {
+      res.status(400).json({ error: 'No valid email addresses found in your input.' });
+      return;
+    }
+
+    const existing = readJsonSafe<SubmissionRecord[]>(SUBMISSIONS_FILE, []);
+    const existingNewsletterEmails = new Set(
+      existing
+        .filter((item) => item.type === 'newsletter')
+        .map((item) => item.email.toLowerCase())
+    );
+
+    const newRecords: SubmissionRecord[] = [];
+    let skippedDuplicates = 0;
+    const nowIso = new Date().toISOString();
+
+    for (const [email, name] of candidateMap.entries()) {
+      if (existingNewsletterEmails.has(email)) {
+        skippedDuplicates++;
+        continue;
+      }
+      newRecords.push({
+        id: crypto.randomUUID(),
+        type: 'newsletter',
+        name,
+        email,
+        subject: 'Newsletter Subscription',
+        message: `Subscriber (${email}) added to receive GRSEI programme updates and stories.`,
+        createdAt: nowIso,
+        reviewed: true,
+        emailDelivered: true,
+        emailChannel: 'resend',
+      });
+    }
+
+    if (newRecords.length > 0) {
+      writeJsonSafe(SUBMISSIONS_FILE, [...newRecords, ...existing]);
+    }
+
+    res.json({
+      ok: true,
+      addedCount: newRecords.length,
+      skippedDuplicates,
+      invalidCount,
+      totalSubscribers: existingNewsletterEmails.size + newRecords.length,
+    });
+  });
+
   // Admin Newsletter Broadcast (sends to all stored subscribers via BCC)
   app.post('/api/admin/newsletter/send', requireAdmin, async (req, res) => {
     const body = (req.body || {}) as Record<string, unknown>;
@@ -857,8 +953,8 @@ async function startServer() {
       res.status(400).json({ error: 'Please provide a newsletter subject (max 200 chars).' });
       return;
     }
-    if (message.length < 10 || message.length > 10000) {
-      res.status(400).json({ error: 'Newsletter message must be between 10 and 10000 characters.' });
+    if (message.length < 10 || message.length > 15000) {
+      res.status(400).json({ error: 'Newsletter message must be between 10 and 15000 characters.' });
       return;
     }
 
@@ -923,42 +1019,79 @@ async function startServer() {
         const fromAddress =
           process.env.SMTP_FROM?.trim() || `GRSEI Website <${process.env.SMTP_USER?.trim()}>`;
 
-        await transporter.sendMail({
-          from: fromAddress,
-          to: status.recipients[0] || AUTHORIZED_ADMIN_EMAIL,
-          bcc: subscriberEmails,
-          replyTo: 'contact@grseirefugeesports.org',
-          subject: safeSubject,
-          text: message,
-          html,
-        });
-      } else if (status.channel === 'resend') {
-        const apiKey = process.env.RESEND_API_KEY?.trim() || '';
-        const fromAddress =
-          process.env.SMTP_FROM?.trim() || 'GRSEI Website <onboarding@resend.dev>';
-        const response = await fetch('https://api.resend.com/emails', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${apiKey}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
+        const SMTP_BATCH_SIZE = 45;
+        for (let b = 0; b < Math.ceil(subscriberEmails.length / SMTP_BATCH_SIZE); b++) {
+          const batch = subscriberEmails.slice(b * SMTP_BATCH_SIZE, (b + 1) * SMTP_BATCH_SIZE);
+          await transporter.sendMail({
             from: fromAddress,
-            to: [status.recipients[0] || AUTHORIZED_ADMIN_EMAIL],
-            bcc: subscriberEmails,
-            reply_to: 'contact@grseirefugeesports.org',
+            to: status.recipients[0] || AUTHORIZED_ADMIN_EMAIL,
+            bcc: batch,
+            replyTo: 'contact@grseirefugeesports.org',
             subject: safeSubject,
             text: message,
             html,
-          }),
-        });
-        if (!response.ok) {
-          res.status(502).json({ error: 'Email provider rejected the newsletter broadcast.' });
+          });
+        }
+        res.json({ ok: true, sentCount: subscriberEmails.length });
+      } else if (status.channel === 'resend') {
+        const apiKey = process.env.RESEND_API_KEY?.trim() || '';
+        const fromAddress =
+          process.env.RESEND_FROM?.trim() ||
+          process.env.SMTP_FROM?.trim() ||
+          'GRSEI Website <contact@grseirefugeesports.org>';
+
+        const BATCH_SIZE = 45;
+        let sentCount = 0;
+        let failedBatches = 0;
+        let lastErrorMessage = '';
+        const totalBatches = Math.ceil(subscriberEmails.length / BATCH_SIZE);
+
+        for (let b = 0; b < totalBatches; b++) {
+          const batch = subscriberEmails.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE);
+          if (b > 0) {
+            await new Promise((resolve) => setTimeout(resolve, 600));
+          }
+          const response = await fetch('https://api.resend.com/emails', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${apiKey}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              from: fromAddress,
+              to: [status.recipients[0] || AUTHORIZED_ADMIN_EMAIL],
+              bcc: batch,
+              reply_to: 'contact@grseirefugeesports.org',
+              subject: safeSubject,
+              text: message,
+              html,
+            }),
+          });
+          if (response.ok) {
+            sentCount += batch.length;
+          } else {
+            failedBatches++;
+            const errData = (await response.json().catch(() => ({}))) as { message?: string };
+            lastErrorMessage =
+              errData?.message || `Email provider returned status ${response.status}`;
+          }
+        }
+
+        if (sentCount === 0) {
+          res.status(502).json({
+            error: lastErrorMessage || 'Email provider rejected the newsletter broadcast.',
+          });
           return;
         }
-      }
 
-      res.json({ ok: true, sentCount: subscriberEmails.length });
+        res.json({
+          ok: true,
+          sentCount,
+          totalSubscribers: subscriberEmails.length,
+          batches: totalBatches,
+          failedBatches,
+        });
+      }
     } catch (err) {
       console.error('GRSEI newsletter broadcast failed:', (err as Error).message);
       res.status(500).json({ error: 'Unable to send newsletter update right now.' });
