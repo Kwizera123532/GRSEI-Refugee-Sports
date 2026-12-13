@@ -722,7 +722,9 @@ export function TalentUnboundPage() {
           email: cleanEmail,
           password,
         });
-        trackGoogleAdsConversion(cms.googleAds, 'talent_join');
+        trackGoogleAdsConversion(cms.googleAds, 'talent_join', {
+          dedupeKey: `talent-join-${cleanEmail}`,
+        });
         if (loginErr || !loginData.session) {
           setAuthTab('login');
           setEmail(cleanEmail);
@@ -803,7 +805,9 @@ export function TalentUnboundPage() {
           return;
         }
         setCreatorProfile(saved.creator);
-        trackGoogleAdsConversion(cms.googleAds, 'talent_join');
+        trackGoogleAdsConversion(cms.googleAds, 'talent_join', {
+          dedupeKey: `talent-join-${cleanEmail}`,
+        });
         setAuthMessage(
           'Registration submitted! GRSEI has received your application. Verification takes 15 minutes to 4 hours.'
         );
@@ -849,6 +853,7 @@ export function TalentUnboundPage() {
     setSocialLink1(normalizedLink1);
     setSocialLink2(normalizedLink2);
 
+    const isNewCreatorRegistration = !creatorProfileRef.current;
     setAuthLoading(true);
     try {
       const saved = await saveCreatorApplication(session, {
@@ -867,7 +872,11 @@ export function TalentUnboundPage() {
       creatorProfileRef.current = saved.creator;
       setCreatorProfile(saved.creator);
       setEditingLinks(false);
-      trackGoogleAdsConversion(cms.googleAds, 'talent_join');
+      if (isNewCreatorRegistration) {
+        trackGoogleAdsConversion(cms.googleAds, 'talent_join', {
+          dedupeKey: `talent-join-${session.user.id}`,
+        });
+      }
       setAuthMessage(
         saved.creator.status === 'approved'
           ? 'Profile updated successfully.'

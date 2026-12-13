@@ -53,6 +53,7 @@ export function PartnerPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
+  const submissionSeqRef = useRef(0);
   const [submitted, setSubmitted] = useState(false);
   const [submissionResult, setSubmissionResult] = useState<{
     emailDelivered: boolean;
@@ -123,8 +124,9 @@ export function PartnerPage() {
         }
         setErrorMsg(data.error || 'Unable to submit partnership inquiry right now.');
       } else {
+        submissionSeqRef.current += 1;
         trackGoogleAdsConversion(cms.googleAds, 'partnership', {
-          dedupeKey: 'partnership-form-submitted',
+          dedupeKey: `partnership-form-submitted-${submissionSeqRef.current}`,
         });
         setSubmissionResult({
           emailDelivered: Boolean(data.emailDelivered),

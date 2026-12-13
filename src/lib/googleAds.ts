@@ -17,10 +17,45 @@ declare global {
   }
 }
 
-export const ACTIVE_GTM_CONTAINER_ID = 'GTM-W7MP2G9M';
+export const ACTIVE_GTM_CONTAINER_ID = 'GTM-K9NTNBGP';
 export const DEFAULT_GOOGLE_ADS_ID = 'AW-18595148019';
 export const DEFAULT_PAGE_VIEW_CONVERSION_LABEL = '';
 export const DEFAULT_CONTACT_CONVERSION_LABEL = 'bIEPCLegt8QdEPPh7aJF';
+
+const FORBIDDEN_PII_KEYS = new Set([
+  'name',
+  'full_name',
+  'fullname',
+  'email',
+  'mail',
+  'phone',
+  'telephone',
+  'tel',
+  'password',
+  'message',
+  'bio',
+]);
+
+export function pushGtmDataLayerEvent(
+  eventName: string,
+  params?: Record<string, string | number | boolean | undefined>
+) {
+  if (typeof window === 'undefined' || !eventName) return;
+  if (!window.dataLayer) {
+    window.dataLayer = [];
+  }
+  const cleanPayload: Record<string, string | number | boolean> = {
+    event: eventName,
+  };
+  if (params) {
+    for (const [key, value] of Object.entries(params)) {
+      if (value === undefined) continue;
+      if (FORBIDDEN_PII_KEYS.has(key.toLowerCase())) continue;
+      cleanPayload[key] = value;
+    }
+  }
+  window.dataLayer.push(cleanPayload);
+}
 
 export type GoogleConversionAction =
   | 'contact'
@@ -275,6 +310,26 @@ function isExcludedInternalRoute(routeKey: string): boolean {
   return pathname.startsWith('/admin') || pathname.startsWith('/deployment');
 }
 
+export function trackProgrammePageView(
+  pagePath: string,
+  pageTitle: string,
+  programmeSlug?: string
+) {
+  const routeKey = normalizeRouteKey(pagePath);
+  if (isExcludedInternalRoute(routeKey) || typeof window === 'undefined') return;
+
+  const dedupeKey = `programme_view:${routeKey}:${programmeSlug || 'overview'}`;
+  const fired = getFiredConversionSet();
+  if (fired?.has(dedupeKey)) return;
+  fired?.add(dedupeKey);
+
+  pushGtmDataLayerEvent('programme_page_view', {
+    page_path: routeKey,
+    page_title: pageTitle,
+    ...(programmeSlug ? { programme_slug: programmeSlug } : {}),
+  });
+}
+
 export function trackGooglePageView(
   rawConfig: GoogleAdsConfig | undefined,
   pagePath: string,
@@ -284,13 +339,26 @@ export function trackGooglePageView(
   if (isExcludedInternalRoute(routeKey)) return;
 
   const { adsId, gaId } = ensureGoogleTagsInitialized(rawConfig);
-  if ((!adsId && !gaId) || typeof window === 'undefined' || !window.gtag) return;
+  if (typeof window === 'undefined') return;
 
-  window.gtag('event', 'page_view', {
-    page_path: routeKey,
-    page_title: pageTitle,
-    page_location: window.location.href,
-  });
+  if (isGtmPresent()) {
+    // Push clean GTM dataLayer event for SPA route navigation without firing duplicate gtag page_view
+    pushGtmDataLayerEvent('page_view', {
+      page_path: routeKey,
+      page_title: pageTitle,
+      page_location: window.location.href,
+    });
+  } else if ((adsId || gaId) && window.gtag) {
+    window.gtag('event', 'page_view', {
+      page_path: routeKey,
+      page_title: pageTitle,
+      page_location: window.location.href,
+    });
+  }
+
+  if (routeKey === '/programmes' || routeKey.startsWith('/programmes?')) {
+    trackProgrammePageView(routeKey, pageTitle);
+  }
 }
 
 /**
@@ -385,11 +453,24 @@ export function trackContactConversion(
       currency,
       transaction_id: transactionId,
     });
+    pushGtmDataLayerEvent('contact_form_submit', {
+      form_type: 'contact',
+      value,
+      currency,
+      transaction_id: transactionId,
+    });
     return true;
   }
 
   ensureGoogleTagsInitialized(cfg);
   if (!window.gtag) return false;
+
+  pushGtmDataLayerEvent('contact_form_submit', {
+    form_type: 'contact',
+    value,
+    currency,
+    transaction_id: transactionId,
+  });
 
   window.gtag('event', 'conversion', {
     send_to: sendTo,
@@ -402,7 +483,7 @@ export function trackContactConversion(
 
 /**
  * Records outbound GlobalGiving click / form-redirect intent ONLY (non-conversion).
- * Never fires a Google Ads conversion event on button click.
+ * Pushes `donation_button_click` to dataLayer and never fires a Google Ads conversion on button click.
  */
 export function trackDonationCheckoutInitiated(
   rawConfig: GoogleAdsConfig | undefined,
@@ -410,15 +491,62 @@ export function trackDonationCheckoutInitiated(
 ) {
   const cfg = resolveGoogleAdsConfig(rawConfig);
   const { adsId, gaId } = ensureGoogleTagsInitialized(cfg);
-  if ((!adsId && !gaId) || typeof window === 'undefined' || !window.gtag) return;
+  if (typeof window === 'undefined') return;
+
+  const hasValidValue =
+    typeof options?.value === 'number' &&
+    Number.isFinite(options.value) &&
+    options.value > 0;
+
+  pushGtmDataLayerEvent('donation_button_click', {
+    donation_source: options?.source || 'globalgiving_outbound',
+    ...(hasValidValue ? { value: options!.value, currency: 'USD' } : {}),
+  });
+
+  if ((!adsId && !gaId) || !window.gtag) return;
 
   window.gtag('event', 'begin_checkout', {
     event_category: 'GRSEI Donation Intent',
     event_label: options?.source || 'globalgiving_outbound',
     ...(adsId ? { send_to: adsId } : {}),
-    ...(typeof options?.value === 'number'
-      ? { value: options.value, currency: 'USD' }
-      : {}),
+    ...(hasValidValue ? { value: options!.value, currency: 'USD' } : {}),
+  });
+}
+
+export function trackVolunteerApplicationSubmit(options?: {
+  source?: string;
+  dedupeKey?: string;
+}) {
+  if (typeof window === 'undefined') return;
+  const fired = getFiredConversionSet();
+  const key = `volunteer:${options?.dedupeKey || 'default'}`;
+  if (fired?.has(key)) return;
+  fired?.add(key);
+
+  pushGtmDataLayerEvent('volunteer_application_submit', {
+    form_type: options?.source || 'volunteer_application',
+  });
+}
+
+export function trackWhatsAppClick(pagePath?: string) {
+  if (typeof window === 'undefined') return;
+  const routeKey = normalizeRouteKey(pagePath || window.location.pathname);
+  if (isExcludedInternalRoute(routeKey)) return;
+
+  pushGtmDataLayerEvent('whatsapp_click', {
+    contact_channel: 'whatsapp',
+    page_path: routeKey,
+  });
+}
+
+export function trackEmailClick(pagePath?: string) {
+  if (typeof window === 'undefined') return;
+  const routeKey = normalizeRouteKey(pagePath || window.location.pathname);
+  if (isExcludedInternalRoute(routeKey)) return;
+
+  pushGtmDataLayerEvent('email_click', {
+    contact_channel: 'email',
+    page_path: routeKey,
   });
 }
 
@@ -475,7 +603,7 @@ export function trackGoogleAdsConversion(
 ) {
   const cfg = resolveGoogleAdsConfig(rawConfig);
   const { adsId, gaId } = ensureGoogleTagsInitialized(cfg);
-  if ((!adsId && !gaId) || typeof window === 'undefined' || !window.gtag) return;
+  if (typeof window === 'undefined') return;
 
   const fired = getFiredConversionSet();
   if (options?.dedupeKey) {
@@ -485,6 +613,24 @@ export function trackGoogleAdsConversion(
   }
 
   const currency = (options?.currency || 'USD').toUpperCase();
+
+  const gtmEventMap: Partial<Record<GoogleConversionAction, string>> = {
+    contact: 'contact_form_submit',
+    partnership: 'partner_application_submit',
+    newsletter: 'newsletter_signup',
+    talent_join: 'talent_registration_submit',
+  };
+  const gtmEventName = gtmEventMap[action];
+  if (gtmEventName) {
+    pushGtmDataLayerEvent(gtmEventName, {
+      action_category: action,
+      ...(typeof options?.value === 'number' && Number.isFinite(options.value)
+        ? { value: options.value, currency }
+        : {}),
+    });
+  }
+
+  if ((!adsId && !gaId) || !window.gtag) return;
 
   const eventMap: Record<GoogleConversionAction, string> = {
     contact: 'generate_lead',

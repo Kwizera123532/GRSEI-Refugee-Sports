@@ -2897,7 +2897,7 @@ export function AdminPage() {
                       Google Tag Manager &amp; Ad Grant Tags
                     </h2>
                     <p className="text-xs text-slate-400 max-w-2xl">
-                      Google Tag Manager (<code className="text-sky-300">GTM-W7MP2G9M</code>) is installed once in <code className="text-sky-300">index.html</code> with Consent Mode v2 defaults and loads Google Ad Grants account <code className="text-sky-300">AW-18595148019</code>. Public route visits record standard <code className="text-sky-300">page_view</code> events without artificial page-view conversions, Contact form submissions fire the Contact conversion (<code className="text-sky-300">bIEPCLegt8QdEPPh7aJF</code>) only after confirmed email delivery, and other labels remain optional until configured in Google Ads.
+                      Google Tag Manager (<code className="text-sky-300">GTM-K9NTNBGP</code>) is installed once in <code className="text-sky-300">index.html</code> with Consent Mode v2 defaults and loads Google Ad Grants account <code className="text-sky-300">AW-18595148019</code>. Public route visits record standard <code className="text-sky-300">page_view</code> events without artificial page-view conversions, Contact form submissions fire the Contact conversion (<code className="text-sky-300">bIEPCLegt8QdEPPh7aJF</code>) only after confirmed email delivery, and other labels remain optional until configured in Google Ads.
                     </p>
                   </div>
                   <button
@@ -2952,7 +2952,7 @@ export function AdminPage() {
                           </strong>
                         </span>
                         <span className="text-slate-400">
-                          Google Tag Manager GTM-W7MP2G9M (with AW-18595148019) is installed in index.html.
+                          Google Tag Manager GTM-K9NTNBGP (with AW-18595148019) is installed in index.html.
                         </span>
                       </div>
 

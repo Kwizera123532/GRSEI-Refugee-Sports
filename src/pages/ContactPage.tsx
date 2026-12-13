@@ -4,7 +4,10 @@ import { Mail, Phone, MapPin, Send, CheckCircle2, ExternalLink, Loader2 } from '
 import { ORGANIZATION_INFO } from '../data/defaults';
 import { SeoHead } from '../components/SeoHead';
 import { useCms } from '../context/CmsContext';
-import { trackContactConversion } from '../lib/googleAds';
+import {
+  trackContactConversion,
+  trackVolunteerApplicationSubmit,
+} from '../lib/googleAds';
 
 export function ContactPage() {
   const { cms } = useCms();
@@ -110,6 +113,12 @@ export function ContactPage() {
           dedupeKey: payloadFingerprint,
           submissionId: typeof data?.id === 'string' ? data.id : undefined,
         });
+        if (/\bvolunteer(ing|s)?\b/i.test(cleanSubject)) {
+          trackVolunteerApplicationSubmit({
+            source: 'contact_volunteer_inquiry',
+            dedupeKey: payloadFingerprint,
+          });
+        }
         setSubmissionResult({
           emailDelivered: true,
           mailtoHref,

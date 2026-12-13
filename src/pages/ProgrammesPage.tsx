@@ -3,7 +3,10 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Image as ImageIcon, X, ExternalLink } from 'lucide-react';
 import { useCms } from '../context/CmsContext';
 import { ORGANIZATION_INFO } from '../data/defaults';
-import { trackDonationCheckoutInitiated } from '../lib/googleAds';
+import {
+  trackDonationCheckoutInitiated,
+  trackProgrammePageView,
+} from '../lib/googleAds';
 import { ResilientImage } from '../components/ResilientImage';
 import { SeoHead } from '../components/SeoHead';
 
@@ -88,7 +91,14 @@ export function ProgrammesPage() {
               <button
                 key={prog.id}
                 type="button"
-                onClick={() => setActiveSlug(prog.slug)}
+                onClick={() => {
+                  setActiveSlug(prog.slug);
+                  trackProgrammePageView(
+                    `/programmes#${prog.slug}`,
+                    `${prog.title} | GRSEI Programmes`,
+                    prog.slug
+                  );
+                }}
                 className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                   activeSlug === prog.slug
                     ? 'bg-[#0072CE] text-white shadow-sm'
