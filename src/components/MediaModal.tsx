@@ -44,21 +44,21 @@ export function MediaModal({ item, onClose }: MediaModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#062044]/85 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#06152B]/80 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="media-modal-title"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-4xl bg-[#0B172C] rounded-xl shadow-2xl overflow-hidden border border-white/15 max-h-[92vh] flex flex-col"
+        className="relative w-full max-w-4xl bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200 max-h-[92vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-white/10 bg-[#071122]">
+        <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-slate-200 bg-[#F8FAFC]">
           <div className="min-w-0">
             <h2
               id="media-modal-title"
-              className="font-serif text-lg sm:text-xl font-semibold text-white truncate"
+              className="font-serif text-lg sm:text-xl font-semibold text-[#0A2240] truncate"
             >
               {item.title}
             </h2>
@@ -66,14 +66,14 @@ export function MediaModal({ item, onClose }: MediaModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center justify-center w-10 h-10 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors shrink-0"
+            className="inline-flex items-center justify-center w-10 h-10 rounded-lg text-slate-600 hover:text-[#0A2240] hover:bg-slate-200/70 transition-colors shrink-0 cursor-pointer"
             aria-label="Close media viewer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="bg-black flex items-center justify-center overflow-hidden">
+        <div className="bg-slate-950 flex items-center justify-center overflow-hidden">
           {kind === 'youtube' && embedUrl ? (
             <div className="w-full aspect-video">
               <iframe
@@ -92,7 +92,7 @@ export function MediaModal({ item, onClose }: MediaModalProps) {
               className="w-full max-h-[62vh] bg-black"
             />
           ) : (
-            <div className="w-full max-h-[62vh] flex items-center justify-center bg-black">
+            <div className="w-full max-h-[62vh] flex items-center justify-center bg-slate-950">
               <ResilientImage
                 src={publicUrl}
                 alt={item.title}
@@ -103,11 +103,11 @@ export function MediaModal({ item, onClose }: MediaModalProps) {
           )}
         </div>
 
-        <div className="p-6 bg-[#0B172C] space-y-3 overflow-y-auto">
-          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
+        <div className="p-6 bg-white space-y-3 overflow-y-auto">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
             {item.category && (
-              <span className="inline-flex items-center gap-1.5 font-medium text-white">
-                <FolderOpen className="w-3.5 h-3.5 text-[#F59E0B]" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[#0A2240]">
+                <FolderOpen className="w-3.5 h-3.5 text-[#D97706]" aria-hidden="true" />
                 {item.category}
               </span>
             )}
@@ -125,7 +125,7 @@ export function MediaModal({ item, onClose }: MediaModalProps) {
                   href={item.youtube_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-emerald-400 hover:underline font-medium"
+                  className="inline-flex items-center gap-1 text-[#15803D] hover:underline font-semibold"
                 >
                   <span>Watch on YouTube</span>
                   <ExternalLink className="w-3 h-3" aria-hidden="true" />
@@ -135,7 +135,7 @@ export function MediaModal({ item, onClose }: MediaModalProps) {
           </div>
 
           {item.description && (
-            <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
               {item.description}
             </p>
           )}

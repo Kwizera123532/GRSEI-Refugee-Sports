@@ -20,7 +20,7 @@ const POLICY_SECTIONS = [
   { id: 'safeguarding', label: 'Child Protection & Safeguarding' },
   { id: 'code-of-conduct', label: 'Code of Conduct' },
   { id: 'financial', label: 'Financial Transparency' },
-  { id: 'governance', label: 'Governance & Legal Status' },
+  { id: 'governance', label: 'Governance & Accountability' },
   { id: 'privacy', label: 'Privacy Policy' },
   { id: 'terms', label: 'Terms of Use' },
 ];
@@ -30,42 +30,41 @@ export function TransparencyPage() {
   const site = cms.siteSettings;
   const generalEmail = site?.generalEmail || ORGANIZATION_INFO.generalEmail;
   const founderEmail = site?.founderEmail || ORGANIZATION_INFO.founderEmail;
-  const registration = site?.registrationNumber || ORGANIZATION_INFO.registrationNumber;
   const location = site?.location || ORGANIZATION_INFO.location;
 
   return (
     <>
       <SeoHead
         title="Safeguarding, Governance & Transparency Policies | GRSEI"
-        description="Read GRSEI's Child Protection & Safeguarding Policy, Code of Conduct, Financial Transparency commitments, Burundi registration accountability, Privacy Policy, and Terms of Use."
+        description="Read GRSEI's Child Protection & Safeguarding Policy, Code of Conduct, Financial Transparency commitments, Privacy Policy, and Terms of Use."
       />
 
       {/* Page Header */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#040914] via-[#07152B] to-[#0B2245] text-white py-16 sm:py-24 border-b border-white/10">
+      <section className="bg-[#0A2240] text-white py-16 sm:py-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl space-y-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
-              Accountability &amp; NGO Standards · Reg. {registration}
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#F59E0B]">
+              Accountability &amp; Humanitarian Standards
             </p>
-            <h1 className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight text-white">
+            <h1 className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight text-white leading-[1.08]">
               Safeguarding, Policies &amp; Transparency
             </h1>
-            <p className="text-base sm:text-lg text-slate-300 leading-relaxed">
-              GRSEI – Giharo Refugee Sports &amp; Entertainment Initiative upholds clear child safeguarding principles, honest financial stewardship, and transparent organizational governance in {location}.
+            <p className="text-base sm:text-lg text-slate-200 leading-relaxed">
+              GRSEI – Giharo Refugee Sports &amp; Entertainment Initiative upholds child safeguarding principles, honest financial stewardship, and accountable community governance in {location}.
             </p>
           </div>
         </div>
       </section>
 
       {/* Quick Anchor Bar */}
-      <section className="bg-[#060E1C]/95 backdrop-blur-md border-b border-white/10 sticky top-16 z-30">
+      <section className="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-[68px] z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 overflow-x-auto">
           <nav aria-label="Policy sections" className="flex items-center gap-2 min-w-max">
             {POLICY_SECTIONS.map((sec) => (
               <a
                 key={sec.id}
                 href={`#${sec.id}`}
-                className="px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg bg-[#0D1B33] text-slate-200 border border-white/10 hover:border-sky-400/50 hover:text-white transition-colors whitespace-nowrap shrink-0"
+                className="px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg bg-[#F8FAFC] text-[#0A2240] border border-slate-200 hover:border-[#0072CE] hover:text-[#0072CE] transition-colors whitespace-nowrap shrink-0"
               >
                 {sec.label}
               </a>
@@ -75,26 +74,26 @@ export function TransparencyPage() {
       </section>
 
       {/* Main Content */}
-      <section className="py-16 sm:py-20 bg-[#050B14]">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+      <section className="py-16 sm:py-20 bg-[#FAF8F5]">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           {/* Honesty / Publication Status Banner */}
-          <div className="p-5 sm:p-6 rounded-2xl grsei-card-3d flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="p-6 sm:p-8 rounded-2xl bg-white border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-5 shadow-xs">
             <div className="flex items-start gap-3">
-              <FileCheck2 className="w-5 h-5 text-emerald-400 mt-0.5 shrink-0" aria-hidden="true" />
-              <div className="space-y-1 text-sm text-slate-300">
-                <p className="font-semibold text-white">
-                  Organizational Policy Status: Active Standards · Formal Signed PDF Charters Pending Public Upload
+              <FileCheck2 className="w-5 h-5 text-[#15803D] mt-0.5 shrink-0" aria-hidden="true" />
+              <div className="space-y-1 text-sm text-slate-600">
+                <p className="font-semibold text-[#0A2240]">
+                  Transparent Standards Without Inflated Claims
                 </p>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  We publish verified operational commitments honestly without claiming unverified external audits or third-party certifications. Institutional partners may request signed registration or policy copies directly from leadership.
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  We publish honest operational commitments without claiming unverified third-party seals or fabricated metrics. Institutional partners seeking formal due-diligence documentation may request direct verification through our leadership office.
                 </p>
               </div>
             </div>
             <Link
               to="/contact"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] rounded-lg whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-white bg-[#0A2240] hover:bg-[#12335D] rounded-lg whitespace-nowrap shrink-0"
             >
-              <span>Request Official Copies</span>
+              <span>Contact Leadership</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </Link>
           </div>
@@ -102,45 +101,48 @@ export function TransparencyPage() {
           {/* 1. Child Protection & Safeguarding */}
           <article
             id="safeguarding"
-            className="scroll-mt-32 grsei-card-3d rounded-2xl p-6 sm:p-10 space-y-5"
+            className="scroll-mt-36 bg-white border border-slate-200 rounded-2xl p-6 sm:p-10 space-y-5"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
               <div className="flex items-center gap-3">
-                <ShieldCheck className="w-6 h-6 text-emerald-400 shrink-0" aria-hidden="true" />
-                <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-white">
+                <ShieldCheck className="w-6 h-6 text-[#15803D] shrink-0" aria-hidden="true" />
+                <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2240]">
                   01. Child Protection &amp; Safeguarding Policy
                 </h2>
               </div>
-              <span className="text-xs font-medium text-emerald-400">
-                Core Mandate · Active Practice
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#15803D]">
+                Core Mandate
               </span>
             </div>
 
-            <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-              Every football session, creative arts circle, digital skills class, and community event organized by GRSEI serves children and youth who may be carrying displacement-related vulnerability. Child safety is non-negotiable across all staff, coaches, volunteers, creators, and visiting partners.
+            <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
+              Every football session, creative arts workshop, digital skills class, and community event organized by GRSEI serves children and youth who may carry displacement-related vulnerability. Child safety is non-negotiable across all staff, coaches, volunteers, and visiting partners.
             </p>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm text-slate-300">
-              <div className="p-5 rounded-xl bg-[#071122] border border-white/10 space-y-2.5">
-                <h3 className="font-semibold text-white">Zero-Tolerance Commitments</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm text-slate-700">
+              <div className="p-5 rounded-xl bg-[#F8FAFC] border border-slate-200 space-y-2.5">
+                <h3 className="font-semibold text-[#0A2240]">Zero-Tolerance Commitments</h3>
                 <ul className="list-disc list-inside space-y-1.5 leading-relaxed">
-                  <li>Zero tolerance for physical, emotional, or sexual abuse, neglect, or exploitation of any child or vulnerable adult.</li>
-                  <li>Safe two-adult visibility norms during youth sports coaching, workshops, and community rehearsals.</li>
-                  <li>Dignified, non-stigmatizing representation in field photography and creator media with informed consent.</li>
+                  <li>Zero tolerance for physical, emotional, or sexual abuse, neglect, or exploitation of any child or young person.</li>
+                  <li>Two-adult visibility norms during youth sports coaching, workshops, and community gatherings.</li>
+                  <li>Dignified, non-stigmatizing photography and storytelling with informed community consent.</li>
                 </ul>
               </div>
-              <div className="p-5 rounded-xl bg-[#071122] border border-white/10 space-y-2.5">
-                <h3 className="font-semibold text-white">Reporting Concerns Confidentially</h3>
+              <div className="p-5 rounded-xl bg-[#F8FAFC] border border-slate-200 space-y-2.5">
+                <h3 className="font-semibold text-[#0A2240]">Reporting Concerns Confidentially</h3>
                 <p className="leading-relaxed">
                   Any participant, parent, volunteer, partner, or donor may report a safeguarding concern directly to GRSEI leadership for immediate review:
                 </p>
                 <div className="pt-1 space-y-1 text-xs">
                   <p>
                     Email:{' '}
-                    <a href={`mailto:${founderEmail}`} className="font-semibold text-sky-400 hover:underline">
+                    <a href={`mailto:${founderEmail}`} className="font-semibold text-[#0072CE] hover:underline">
                       {founderEmail}
                     </a>{' '}
-                    / <a href={`mailto:${generalEmail}`} className="font-semibold text-sky-400 hover:underline">{generalEmail}</a>
+                    /{' '}
+                    <a href={`mailto:${generalEmail}`} className="font-semibold text-[#0072CE] hover:underline">
+                      {generalEmail}
+                    </a>
                   </p>
                   <p>
                     WhatsApp Safeguarding Line:{' '}
@@ -148,7 +150,7 @@ export function TransparencyPage() {
                       href={site?.whatsappUrl || ORGANIZATION_INFO.whatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-semibold text-emerald-400 hover:underline"
+                      className="font-semibold text-[#15803D] hover:underline"
                     >
                       {site?.whatsappDisplay || ORGANIZATION_INFO.whatsappDisplay}
                     </a>
@@ -161,33 +163,33 @@ export function TransparencyPage() {
           {/* 2. Code of Conduct */}
           <article
             id="code-of-conduct"
-            className="scroll-mt-32 grsei-card-3d rounded-2xl p-6 sm:p-10 space-y-4"
+            className="scroll-mt-36 bg-white border border-slate-200 rounded-2xl p-6 sm:p-10 space-y-4"
           >
-            <div className="flex items-center gap-3 border-b border-white/10 pb-4">
-              <Users className="w-6 h-6 text-sky-400 shrink-0" aria-hidden="true" />
-              <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-white">
+            <div className="flex items-center gap-3 border-b border-slate-200 pb-4">
+              <Users className="w-6 h-6 text-[#0072CE] shrink-0" aria-hidden="true" />
+              <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2240]">
                 02. Code of Conduct &amp; Ethical Standards
               </h2>
             </div>
-            <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-              Coaches, mentors, volunteer facilitators, Talent Unbound creators, and partner representatives commit to upholding dignity, impartiality, and respect across refugee and host communities alike:
+            <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
+              Coaches, mentors, volunteer facilitators, and partner representatives uphold dignity, impartiality, and mutual respect across refugee and host communities alike:
             </p>
-            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm text-slate-300">
-              <li className="p-4 rounded-xl bg-[#071122] border border-white/10">
-                <strong className="text-white block mb-1">Equality &amp; Non-Discrimination</strong>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm text-slate-700">
+              <li className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200">
+                <strong className="text-[#0A2240] block mb-1">Equality &amp; Non-Discrimination</strong>
                 Equal access regardless of nationality, ethnicity, gender, age, disability, or displacement status.
               </li>
-              <li className="p-4 rounded-xl bg-[#071122] border border-white/10">
-                <strong className="text-white block mb-1">Zero Harassment or Corruption</strong>
+              <li className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200">
+                <strong className="text-[#0A2240] block mb-1">Zero Harassment or Corruption</strong>
                 Strict prohibition against bribery, favoritism, misuse of donated equipment, or abuse of authority.
               </li>
-              <li className="p-4 rounded-xl bg-[#071122] border border-white/10">
-                <strong className="text-white block mb-1">Respectful Media &amp; Storytelling</strong>
-                Verified creators and communications reflect community dignity rather than pity-driven imagery.
+              <li className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200">
+                <strong className="text-[#0A2240] block mb-1">Dignified Storytelling</strong>
+                Communications celebrate community strength, agency, and aspiration rather than pity-driven imagery.
               </li>
-              <li className="p-4 rounded-xl bg-[#071122] border border-white/10">
-                <strong className="text-white block mb-1">Accountable Stewardship</strong>
-                Sports gear, digital tools, and workshop supplies are logged and used strictly for community benefit.
+              <li className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200">
+                <strong className="text-[#0A2240] block mb-1">Accountable Stewardship</strong>
+                Sports gear, notebooks, and workshop tools are tracked and used strictly for community benefit.
               </li>
             </ul>
           </article>
@@ -195,137 +197,127 @@ export function TransparencyPage() {
           {/* 3. Financial Transparency */}
           <article
             id="financial"
-            className="scroll-mt-32 grsei-card-3d rounded-2xl p-6 sm:p-10 space-y-5"
+            className="scroll-mt-36 bg-white border border-slate-200 rounded-2xl p-6 sm:p-10 space-y-5"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
               <div className="flex items-center gap-3">
-                <Scale className="w-6 h-6 text-[#F59E0B] shrink-0" aria-hidden="true" />
-                <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-white">
+                <Scale className="w-6 h-6 text-[#D97706] shrink-0" aria-hidden="true" />
+                <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2240]">
                   03. Financial Transparency &amp; Donation Channels
                 </h2>
               </div>
-              <span className="text-xs font-medium text-slate-400">
+              <span className="text-xs font-medium text-slate-500">
                 Verified Facts Only · No Inflated Claims
               </span>
             </div>
 
-            <div className="space-y-4 text-sm sm:text-base text-slate-300 leading-relaxed">
+            <div className="space-y-4 text-sm sm:text-base text-slate-700 leading-relaxed">
               <p>
-                <strong className="text-white">Official Donation Platform (GlobalGiving):</strong> GRSEI&apos;s official online giving platform is{' '}
+                <strong className="text-[#0A2240]">Official Donation Platform (GlobalGiving):</strong> GRSEI&apos;s official online giving platform is{' '}
                 <a
                   href={ORGANIZATION_INFO.globalGivingUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-sky-400 font-semibold hover:underline"
+                  className="text-[#0072CE] font-semibold hover:underline"
                 >
                   {ORGANIZATION_INFO.globalGivingProjectName} (Project ID: {ORGANIZATION_INFO.globalGivingProjectId})
                 </a>{' '}
                 on GlobalGiving. All online contributions are processed directly on GlobalGiving&apos;s encrypted donation platform; GRSEI never collects or stores payment card data on this website.
               </p>
 
-              <div className="p-5 rounded-xl bg-[#071122] border border-amber-500/25 flex items-start gap-3">
-                <AlertTriangle className="w-5 h-5 text-[#F59E0B] mt-0.5 shrink-0" aria-hidden="true" />
+              <div className="p-5 rounded-xl bg-[#FAF8F5] border border-amber-200 flex items-start gap-3">
+                <AlertTriangle className="w-5 h-5 text-[#D97706] mt-0.5 shrink-0" aria-hidden="true" />
                 <div className="space-y-1.5 text-sm">
-                  <p className="font-semibold text-white">
-                    Transparent Clarification: GlobalGiving &amp; A.E.O.E.P
+                  <p className="font-semibold text-[#0A2240]">
+                    Transparent Attribution: GlobalGiving &amp; A.E.O.E.P
                   </p>
-                  <p className="text-slate-300 leading-relaxed">
-                    The GlobalGiving project <em>&ldquo;{ORGANIZATION_INFO.globalGivingProjectName}&rdquo;</em> (Project ID: {ORGANIZATION_INFO.globalGivingProjectId}) was created under <strong className="text-white">A.E.O.E.P</strong>, a separate organization that previously served as an umbrella organization. GRSEI is legally independent from A.E.O.E.P and operates under Burundi Registration <strong className="text-white">{registration}</strong>.
+                  <p className="text-slate-700 leading-relaxed">
+                    The GlobalGiving project <em>&ldquo;{ORGANIZATION_INFO.globalGivingProjectName}&rdquo;</em> (Project ID: {ORGANIZATION_INFO.globalGivingProjectId}) was initially set up under <strong className="text-[#0A2240]">A.E.O.E.P</strong>, a separate organization that previously served as an umbrella organization. GRSEI operates as an independent organization in Burundi and uses this GlobalGiving page as its verified online fundraising destination.
                   </p>
                 </div>
               </div>
 
-              <p className="text-sm text-slate-300">
-                Annual financial summaries and grant utilization reports are published on our{' '}
-                <Link to="/impact" className="text-emerald-400 font-semibold hover:underline">
-                  Our Impact &amp; Reports page
-                </Link>{' '}
-                as formal reporting cycles conclude.
+              <p className="text-sm text-slate-600">
+                Programme reach and community updates are published openly on our{' '}
+                <Link to="/impact" className="text-[#15803D] font-semibold hover:underline">
+                  Our Impact page
+                </Link>
+                .
               </p>
             </div>
           </article>
 
-          {/* 4. Governance & Legal Status */}
+          {/* 4. Governance & Accountability */}
           <article
             id="governance"
-            className="scroll-mt-32 grsei-card-3d rounded-2xl p-6 sm:p-10 space-y-5"
+            className="scroll-mt-36 bg-white border border-slate-200 rounded-2xl p-6 sm:p-10 space-y-5"
           >
-            <div className="flex items-center gap-3 border-b border-white/10 pb-4">
-              <FileCheck2 className="w-6 h-6 text-sky-400 shrink-0" aria-hidden="true" />
-              <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-white">
-                04. Governance &amp; Legal Accountability
+            <div className="flex items-center gap-3 border-b border-slate-200 pb-4">
+              <FileCheck2 className="w-6 h-6 text-[#0072CE] shrink-0" aria-hidden="true" />
+              <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2240]">
+                04. Governance &amp; Organizational Leadership
               </h2>
             </div>
 
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-              <div className="p-4 rounded-xl bg-[#071122] border border-white/10">
-                <dt className="text-xs uppercase tracking-wider text-slate-400 font-semibold">
-                  Legal Organization Name
+              <div className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200">
+                <dt className="text-xs uppercase tracking-wider text-slate-500 font-semibold">
+                  Organization Name
                 </dt>
-                <dd className="mt-1 font-medium text-white">
+                <dd className="mt-1 font-medium text-[#0A2240]">
                   {ORGANIZATION_INFO.fullName}
                 </dd>
               </div>
-              <div className="p-4 rounded-xl bg-[#071122] border border-white/10">
-                <dt className="text-xs uppercase tracking-wider text-slate-400 font-semibold">
-                  Official Burundi Registration Number
-                </dt>
-                <dd className="mt-1 font-mono font-semibold text-emerald-300 tabular-nums">
-                  {registration}
-                </dd>
-              </div>
-              <div className="p-4 rounded-xl bg-[#071122] border border-white/10">
-                <dt className="text-xs uppercase tracking-wider text-slate-400 font-semibold">
+              <div className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200">
+                <dt className="text-xs uppercase tracking-wider text-slate-500 font-semibold">
                   Founder &amp; Executive Leadership
                 </dt>
-                <dd className="mt-1 font-medium text-white">
+                <dd className="mt-1 font-medium text-[#0A2240]">
                   {ORGANIZATION_INFO.founder} · Founder &amp; Executive Director
                 </dd>
               </div>
-              <div className="p-4 rounded-xl bg-[#071122] border border-white/10">
-                <dt className="text-xs uppercase tracking-wider text-slate-400 font-semibold">
-                  Operating Base &amp; Official Domain
+              <div className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200">
+                <dt className="text-xs uppercase tracking-wider text-slate-500 font-semibold">
+                  Operating Base
                 </dt>
-                <dd className="mt-1 font-medium text-white">
-                  {location} · www.grseirefugeesports.org
+                <dd className="mt-1 font-medium text-[#0A2240]">{location}</dd>
+              </div>
+              <div className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200">
+                <dt className="text-xs uppercase tracking-wider text-slate-500 font-semibold">
+                  Official Website &amp; Inquiries
+                </dt>
+                <dd className="mt-1 font-medium text-[#0A2240]">
+                  www.grseirefugeesports.org · {generalEmail}
                 </dd>
               </div>
             </dl>
-
-            <p className="text-sm text-slate-300 leading-relaxed">
-              Formal governance documents and signed organizational charters are maintained by GRSEI leadership and are currently marked as pending public PDF upload. Prospective institutional partners may request verification copies via{' '}
-              <a href={`mailto:${generalEmail}`} className="text-sky-400 font-medium hover:underline">
-                {generalEmail}
-              </a>
-              .
-            </p>
           </article>
 
           {/* 5. Privacy Policy */}
           <article
             id="privacy"
-            className="scroll-mt-32 grsei-card-3d rounded-2xl p-6 sm:p-10 space-y-4"
+            className="scroll-mt-36 bg-white border border-slate-200 rounded-2xl p-6 sm:p-10 space-y-4"
           >
-            <div className="flex items-center gap-3 border-b border-white/10 pb-4">
-              <Lock className="w-6 h-6 text-emerald-400 shrink-0" aria-hidden="true" />
-              <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-white">
+            <div className="flex items-center gap-3 border-b border-slate-200 pb-4">
+              <Lock className="w-6 h-6 text-[#15803D] shrink-0" aria-hidden="true" />
+              <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2240]">
                 05. Privacy Policy
               </h2>
             </div>
 
-            <div className="space-y-3 text-sm sm:text-base text-slate-300 leading-relaxed">
+            <div className="space-y-3 text-sm sm:text-base text-slate-700 leading-relaxed">
               <p>
-                <strong className="text-white">Information We Collect:</strong> When you submit our Contact Form, Partnership Inquiry Form, Newsletter Subscription, or Talent Unbound creator application, GRSEI collects only the information you voluntarily provide (such as name, email address, organization details, inquiry message, or verified creator profile links).
+                <strong className="text-[#0A2240]">Information We Collect:</strong> When you submit our Contact Form, Partnership Inquiry Form, or Newsletter Subscription, GRSEI collects only the details you voluntarily provide (such as your name, email address, organization name, and message).
               </p>
               <p>
-                <strong className="text-white">How We Use Your Data:</strong> Information is used solely to respond to your inquiry, coordinate community programmes or partnerships, deliver requested newsletter updates, or verify Talent Unbound creators. We never sell or rent supporter or participant contact lists.
+                <strong className="text-[#0A2240]">How We Use Your Data:</strong> Information is used solely to respond to your inquiry, coordinate community programmes or partnerships, and deliver requested newsletter updates. We never sell or rent supporter or participant contact lists.
               </p>
               <p>
-                <strong className="text-white">Donations &amp; Analytics:</strong> Online donations are processed directly on GlobalGiving under GlobalGiving&apos;s privacy and PCI security controls. Where Google Analytics or Google Ad Grants conversion tags are configured by GRSEI administrators, only aggregate traffic and conversion measurements are recorded.
+                <strong className="text-[#0A2240]">Donations &amp; Analytics:</strong> Online donations are processed directly on GlobalGiving under GlobalGiving&apos;s privacy and PCI security controls. Aggregate website measurements respect browser consent settings.
               </p>
               <p>
-                <strong className="text-white">Your Rights &amp; Data Deletion:</strong> You may request access, correction, or deletion of your inquiry, newsletter subscription, or creator account at any time by writing to{' '}
-                <a href={`mailto:${generalEmail}`} className="text-sky-400 font-medium hover:underline">
+                <strong className="text-[#0A2240]">Your Rights &amp; Data Deletion:</strong> You may request access, correction, or deletion of your inquiry or newsletter subscription at any time by writing to{' '}
+                <a href={`mailto:${generalEmail}`} className="text-[#0072CE] font-medium hover:underline">
                   {generalEmail}
                 </a>
                 .
@@ -336,35 +328,35 @@ export function TransparencyPage() {
           {/* 6. Terms of Use */}
           <article
             id="terms"
-            className="scroll-mt-32 grsei-card-3d rounded-2xl p-6 sm:p-10 space-y-4"
+            className="scroll-mt-36 bg-white border border-slate-200 rounded-2xl p-6 sm:p-10 space-y-4"
           >
-            <div className="flex items-center gap-3 border-b border-white/10 pb-4">
-              <ScrollText className="w-6 h-6 text-[#F59E0B] shrink-0" aria-hidden="true" />
-              <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-white">
+            <div className="flex items-center gap-3 border-b border-slate-200 pb-4">
+              <ScrollText className="w-6 h-6 text-[#D97706] shrink-0" aria-hidden="true" />
+              <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2240]">
                 06. Terms of Use
               </h2>
             </div>
 
-            <div className="space-y-3 text-sm sm:text-base text-slate-300 leading-relaxed">
+            <div className="space-y-3 text-sm sm:text-base text-slate-700 leading-relaxed">
               <p>
-                <strong className="text-white">Mission-Aligned Use:</strong> This website (<span className="font-mono text-sm text-sky-300">www.grseirefugeesports.org</span>) is published by {ORGANIZATION_INFO.fullName}. All public articles, programme descriptions, and authentic photographs are shared to inform supporters, partners, and the community.
+                <strong className="text-[#0A2240]">Mission-Aligned Use:</strong> This website (<span className="font-mono text-sm text-[#0072CE]">www.grseirefugeesports.org</span>) is published by {ORGANIZATION_INFO.fullName}. All public articles, programme descriptions, and photographs are shared to inform supporters, partners, and communities.
               </p>
               <p>
-                <strong className="text-white">Creator &amp; Media Submissions:</strong> Creators participating in GRSEI Talent Unbound confirm they own or hold permission for the photos, videos, and links they publish, and agree to abide by GRSEI&apos;s Child Protection &amp; Safeguarding Policy and Code of Conduct. GRSEI reserves the right to moderate or remove any submission that violates safety or community standards.
+                <strong className="text-[#0A2240]">Respectful Conduct:</strong> Inquiries, volunteer applications, and partnership proposals submitted through this website must be truthful and aligned with humanitarian and safeguarding norms.
               </p>
               <p>
-                <strong className="text-white">External Links:</strong> Links to GlobalGiving, YouTube, WhatsApp, or partner websites lead to third-party platforms governed by their own terms and privacy notices.
+                <strong className="text-[#0A2240]">External Links:</strong> Links to GlobalGiving, YouTube, WhatsApp, or partner websites lead to third-party platforms governed by their own terms and privacy policies.
               </p>
             </div>
           </article>
 
-          {/* Direct Contact Footer Callout */}
-          <div className="p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-[#0A1E3D] to-[#0E2B57] border border-white/15 text-white flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-xl">
+          {/* Direct Contact Callout */}
+          <div className="p-6 sm:p-8 rounded-2xl bg-[#0A2240] text-white flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-1.5">
               <h2 className="font-serif text-2xl font-semibold">
-                Questions About Governance, Safeguarding, or Donor Due Diligence?
+                Questions About Governance, Safeguarding, or Partnerships?
               </h2>
-              <p className="text-sm text-slate-300">
+              <p className="text-sm text-slate-200">
                 Reach Kwizera Sebastien and the GRSEI leadership team directly in {location}.
               </p>
             </div>

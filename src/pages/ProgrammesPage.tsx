@@ -1,6 +1,13 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, Image as ImageIcon, X, ExternalLink } from 'lucide-react';
+import {
+  ArrowRight,
+  CheckCircle2,
+  ExternalLink,
+  Search,
+  Users,
+  X,
+} from 'lucide-react';
 import { useCms } from '../context/CmsContext';
 import { ORGANIZATION_INFO } from '../data/defaults';
 import {
@@ -31,6 +38,8 @@ export function ProgrammesPage() {
         p.title,
         p.shortSummary,
         p.description,
+        p.audience || '',
+        ...(p.outcomes || []),
         ...p.objectives,
         ...p.activities,
       ]
@@ -51,41 +60,41 @@ export function ProgrammesPage() {
   return (
     <>
       <SeoHead
-        title="Our Programmes – Sports, Creative Arts, Digital Skills & Peacebuilding"
-        description="Explore GRSEI's six community programmes in Giharo, Burundi: Sport for Development, Creative Arts, Digital Skills, Education & Leadership, Women's Livelihoods, and Peacebuilding."
+        title="Our Work – Six Integrated Programmes in Giharo | GRSEI"
+        description="Discover GRSEI's six core programmes: Sport for Development, Talent Development & Creative Arts, Digital Skills & Technology, Education & Leadership, Women's Skills & Livelihoods, and Peacebuilding & Community Action."
       />
 
       {/* Page Header */}
-      <section className="bg-gradient-to-br from-[#040914] via-[#071429] to-[#0D2140] text-white py-16 sm:py-24 border-b border-white/10">
+      <section className="bg-[#0A2240] text-white py-16 sm:py-24 border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl space-y-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
-              Programmatic Pillars
+          <div className="max-w-3xl space-y-4 grsei-reveal">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#F59E0B]">
+              Our Work in Giharo
             </p>
             <h1 className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight text-white">
-              Our Programmes
+              Six Integrated Pillars of Empowerment
             </h1>
-            <p className="text-base sm:text-lg text-slate-300 leading-relaxed">
-              Every initiative at GRSEI connects immediate youth engagement with long-term personal growth, women&apos;s self-reliance, and community peacebuilding.
+            <p className="text-base sm:text-lg text-slate-200 leading-relaxed max-w-2xl">
+              Every GRSEI initiative connects immediate safety and belonging with practical skills, leadership, women’s livelihoods, and lasting peace across refugee and host communities.
             </p>
           </div>
         </div>
       </section>
 
-      {/* Filter Bar */}
-      <section className="bg-[#071122] border-b border-white/10 sticky top-16 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 overflow-x-auto">
-          <div className="flex items-center gap-2 min-w-max">
+      {/* Filter & Inline Search Bar */}
+      <section className="bg-[#F8FAFC] border-b border-slate-200 sticky top-16 z-30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0">
             <button
               type="button"
               onClick={() => setActiveSlug('all')}
               className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                 activeSlug === 'all'
-                  ? 'bg-[#0072CE] text-white shadow-sm'
-                  : 'bg-[#0D1B33] text-slate-300 border border-white/12 hover:border-[#38BDF8]/60 hover:text-white'
+                  ? 'bg-[#0A2240] text-white'
+                  : 'bg-white text-slate-700 border border-slate-300 hover:border-[#0A2240]'
               }`}
             >
-              All {cms.programmes.length} Programmes
+              All {cms.programmes.length} Pillars
             </button>
             {cms.programmes.map((prog) => (
               <button
@@ -94,52 +103,56 @@ export function ProgrammesPage() {
                 onClick={() => {
                   setActiveSlug(prog.slug);
                   trackProgrammePageView(
-                    `/programmes#${prog.slug}`,
-                    `${prog.title} | GRSEI Programmes`,
+                    `/our-work#${prog.slug}`,
+                    `${prog.title} | GRSEI`,
                     prog.slug
                   );
                 }}
                 className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                   activeSlug === prog.slug
-                    ? 'bg-[#0072CE] text-white shadow-sm'
-                    : 'bg-[#0D1B33] text-slate-300 border border-white/12 hover:border-[#38BDF8]/60 hover:text-white'
+                    ? 'bg-[#0A2240] text-white'
+                    : 'bg-white text-slate-700 border border-slate-300 hover:border-[#0A2240]'
                 }`}
               >
                 {prog.title}
               </button>
             ))}
           </div>
-        </div>
-      </section>
 
-      {/* Programme Detailed Sections */}
-      <section className="py-16 sm:py-20 bg-[#050B14]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-          {globalSearchQuery.trim() && (
-            <div className="p-4 rounded-xl bg-[#0B172C] border border-white/12 flex flex-wrap items-center justify-between gap-3 text-sm">
-              <p className="text-slate-300">
-                Showing <strong className="text-white">{visibleProgrammes.length}</strong>{' '}
-                {visibleProgrammes.length === 1 ? 'programme' : 'programmes'} matching{' '}
-                <strong className="text-[#38BDF8]">&ldquo;{globalSearchQuery}&rdquo;</strong>
-              </p>
+          <div className="relative w-full lg:w-64 shrink-0">
+            <Search
+              className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={globalSearchQuery}
+              onChange={(e) => setGlobalSearchQuery(e.target.value)}
+              placeholder="Filter programmes..."
+              aria-label="Filter GRSEI programmes"
+              className="w-full pl-9 pr-8 py-2 text-sm bg-white border border-slate-300 rounded-lg text-[#0B1F3A] placeholder:text-slate-400 focus:border-[#0A2240]"
+            />
+            {globalSearchQuery && (
               <button
                 type="button"
                 onClick={clearSearch}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#132646] border border-white/15 rounded-lg hover:bg-[#19325C]"
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0A2240]"
               >
-                <X className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Clear Search</span>
+                <X className="w-4 h-4" />
               </button>
-            </div>
-          )}
+            )}
+          </div>
+        </div>
+      </section>
 
+      {/* Programme Pillars */}
+      <section className="py-16 sm:py-24 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-20">
           {visibleProgrammes.length === 0 ? (
-            <div className="py-16 text-center border border-white/12 rounded-xl bg-[#0B172C] space-y-3">
-              <p className="font-serif text-xl font-semibold text-white">
+            <div className="py-16 text-center border border-slate-200 rounded-2xl bg-[#F8FAFC] space-y-3">
+              <p className="font-serif text-xl font-semibold text-[#0A2240]">
                 No programmes matched your search
-              </p>
-              <p className="text-sm text-slate-300">
-                Try searching for football, music, digital, women, leadership, or peacebuilding.
               </p>
               <button
                 type="button"
@@ -147,143 +160,158 @@ export function ProgrammesPage() {
                   setActiveSlug('all');
                   clearSearch();
                 }}
-                className="px-4 py-2 text-sm font-semibold text-white bg-[#0072CE] rounded-lg hover:bg-[#005CA8]"
+                className="px-4 py-2 text-sm font-semibold text-white bg-[#0A2240] rounded-lg hover:bg-[#12335D]"
               >
                 Show All Programmes
               </button>
             </div>
           ) : (
-            <div className="space-y-20">
-              {visibleProgrammes.map((prog, index) => {
-            const isEven = index % 2 === 0;
-            return (
-              <article
-                key={prog.id}
-                id={prog.slug}
-                className="scroll-mt-32 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start pb-16 border-b border-white/10 last:border-b-0 last:pb-0"
-              >
-                <div className={`lg:col-span-5 space-y-4 ${isEven ? '' : 'lg:order-2'}`}>
-                  <div className="space-y-2">
-                    <div className="aspect-[4/3] rounded-xl overflow-hidden border border-white/15 bg-[#081224] shadow-xl">
-                      <ResilientImage
-                        src={prog.image}
-                        alt={prog.imageCaption || prog.title}
-                        className="w-full h-full object-cover"
-                        fallbackTitle={prog.title}
-                      />
-                    </div>
-                    <p className="text-xs text-slate-400 italic">
-                      {prog.imageCaption}
-                    </p>
-                  </div>
-
-                  {prog.secondaryImage && (
+            visibleProgrammes.map((prog, index) => {
+              const isEven = index % 2 === 0;
+              const pillarIdx = cms.programmes.findIndex((p) => p.id === prog.id) + 1;
+              return (
+                <article
+                  key={prog.id}
+                  id={prog.slug}
+                  className="scroll-mt-36 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start pb-16 border-b border-slate-200 last:border-b-0 last:pb-0"
+                >
+                  <div className={`lg:col-span-5 space-y-4 ${isEven ? '' : 'lg:order-2'}`}>
                     <div className="space-y-2">
-                      <div className="aspect-[4/3] rounded-xl overflow-hidden border border-white/15 bg-[#081224] shadow-xl">
+                      <div className="aspect-[16/11] rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shadow-sm">
                         <ResilientImage
-                          src={prog.secondaryImage}
-                          alt={prog.secondaryImageCaption || prog.title}
+                          src={prog.image}
+                          alt={prog.imageCaption || prog.title}
                           className="w-full h-full object-cover"
                           fallbackTitle={prog.title}
                         />
                       </div>
-                      {prog.secondaryImageCaption && (
-                        <p className="text-xs text-slate-400 italic">
-                          {prog.secondaryImageCaption}
+                      <p className="text-xs font-serif italic text-slate-500">
+                        {prog.imageCaption}
+                      </p>
+                    </div>
+
+                    {prog.secondaryImage && (
+                      <div className="space-y-2">
+                        <div className="aspect-[16/11] rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shadow-sm">
+                          <ResilientImage
+                            src={prog.secondaryImage}
+                            alt={prog.secondaryImageCaption || prog.title}
+                            className="w-full h-full object-cover"
+                            fallbackTitle={prog.title}
+                          />
+                        </div>
+                        {prog.secondaryImageCaption && (
+                          <p className="text-xs font-serif italic text-slate-500">
+                            {prog.secondaryImageCaption}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className={`lg:col-span-7 space-y-6 ${isEven ? '' : 'lg:order-1'}`}>
+                    <div className="space-y-3">
+                      <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#D97706]">
+                        Pillar {String(pillarIdx).padStart(2, '0')}
+                      </p>
+                      <h2 className="font-serif text-3xl font-semibold text-[#0A2240]">
+                        {prog.title}
+                      </h2>
+                      <p className="text-base text-slate-600 leading-relaxed max-w-prose">
+                        {prog.description}
+                      </p>
+                    </div>
+
+                    {prog.audience && (
+                      <div className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200 flex items-start gap-3">
+                        <Users className="w-4 h-4 text-[#15803D] mt-0.5 shrink-0" aria-hidden="true" />
+                        <p className="text-sm text-slate-700">
+                          <strong className="text-[#0A2240]">Who Benefits:</strong> {prog.audience}
                         </p>
-                      )}
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                      <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+                        <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-[#0A2240]">
+                          Objectives
+                        </h3>
+                        <ul className="space-y-2.5 text-sm text-slate-600">
+                          {prog.objectives.map((obj) => (
+                            <li key={obj} className="flex items-start gap-2">
+                              <CheckCircle2
+                                className="w-4 h-4 text-[#15803D] mt-0.5 shrink-0"
+                                aria-hidden="true"
+                              />
+                              <span>{obj}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+                        <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-[#D97706]">
+                          Core Activities
+                        </h3>
+                        <ul className="space-y-2.5 text-sm text-slate-600">
+                          {prog.activities.map((act) => (
+                            <li key={act} className="flex items-start gap-2">
+                              <span
+                                className="font-mono text-xs text-[#D97706] mt-0.5 shrink-0"
+                                aria-hidden="true"
+                              >
+                                —
+                              </span>
+                              <span>{act}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     </div>
-                  )}
-                </div>
 
-                <div className={`lg:col-span-7 space-y-6 ${isEven ? '' : 'lg:order-1'}`}>
-                  <div className="space-y-3">
-                    <p className="font-mono text-xs text-[#F59E0B]">
-                      Programme {String(cms.programmes.findIndex((p) => p.id === prog.id) + 1).padStart(2, '0')}
-                    </p>
-                    <h2 className="font-serif text-3xl font-semibold text-white">
-                      {prog.title}
-                    </h2>
-                    <p className="text-base text-slate-300 leading-relaxed">
-                      {prog.description}
-                    </p>
-                  </div>
+                    {prog.outcomes && prog.outcomes.length > 0 && (
+                      <div className="bg-[#FAF8F5] border border-slate-200 rounded-xl p-5 space-y-2.5">
+                        <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-[#15803D]">
+                          Intended Outcomes
+                        </h3>
+                        <ul className="grid grid-cols-1 gap-2 text-sm text-slate-700">
+                          {prog.outcomes.map((out) => (
+                            <li key={out} className="flex items-start gap-2">
+                              <span className="text-[#15803D] font-semibold" aria-hidden="true">·</span>
+                              <span>{out}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2">
-                    <div className="grsei-card-3d rounded-xl p-5 space-y-3">
-                      <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-[#38BDF8]">
-                        Core Objectives
-                      </h3>
-                      <ul className="space-y-2.5 text-sm text-slate-200">
-                        {prog.objectives.map((obj) => (
-                          <li key={obj} className="flex items-start gap-2">
-                            <CheckCircle2
-                              className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0"
-                              aria-hidden="true"
-                            />
-                            <span>{obj}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    <div className="grsei-card-3d rounded-xl p-5 space-y-3">
-                      <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
-                        Key Activities
-                      </h3>
-                      <ul className="space-y-2.5 text-sm text-slate-200">
-                        {prog.activities.map((act) => (
-                          <li key={act} className="flex items-start gap-2">
-                            <span
-                              className="font-mono text-xs text-[#F59E0B] mt-0.5 shrink-0"
-                              aria-hidden="true"
-                            >
-                              —
-                            </span>
-                            <span>{act}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-4 pt-2">
-                    {prog.slug === 'talent-development-creative-arts' && (
-                      <Link
-                        to="/talent-unbound#content-creators"
-                        className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] rounded-lg transition-colors"
+                    <div className="flex flex-wrap items-center gap-4 pt-1">
+                      <a
+                        href={ORGANIZATION_INFO.globalGivingUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() =>
+                          trackDonationCheckoutInitiated(cms.googleAds, {
+                            source: `our_work_${prog.slug}`,
+                          })
+                        }
+                        className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors"
                       >
-                        <span>Explore Talent Unbound &amp; Creators</span>
+                        <span>Support This Work</span>
+                        <ExternalLink className="w-4 h-4 text-amber-200" aria-hidden="true" />
+                      </a>
+                      <Link
+                        to="/news"
+                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0A2240] hover:text-[#15803D] transition-colors"
+                      >
+                        <span>Read Related Stories</span>
                         <ArrowRight className="w-4 h-4" aria-hidden="true" />
                       </Link>
-                    )}
-                    <Link
-                      to={`/gallery?category=${encodeURIComponent(prog.title)}`}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white border border-white/25 bg-white/5 hover:border-[#38BDF8] hover:bg-white/10 rounded-lg transition-colors"
-                    >
-                      <ImageIcon className="w-4 h-4" aria-hidden="true" />
-                      <span>Browse Related Media</span>
-                    </Link>
-                    <a
-                      href={ORGANIZATION_INFO.globalGivingUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() =>
-                        trackDonationCheckoutInitiated(cms.googleAds, {
-                          source: `programme_${prog.slug}`,
-                        })
-                      }
-                      className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors"
-                    >
-                      <span>Support This Work (Donate)</span>
-                      <ExternalLink className="w-4 h-4" aria-hidden="true" />
-                    </a>
+                    </div>
                   </div>
-                </div>
-              </article>
-            );
-          })}
-            </div>
+                </article>
+              );
+            })
           )}
         </div>
       </section>

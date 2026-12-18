@@ -95,30 +95,30 @@ export function UnsubscribePage() {
         title="Newsletter Unsubscribe | GRSEI"
         description="Manage or unsubscribe your email address from GRSEI community newsletters."
       />
-      <section className="min-h-[75vh] flex items-center justify-center bg-[#050B14] py-16 px-4">
-        <div className="w-full max-w-lg grsei-card-3d rounded-2xl p-7 sm:p-9 space-y-6">
+      <section className="min-h-[75vh] flex items-center justify-center grsei-wash-warm py-16 px-4">
+        <div className="w-full max-w-lg bg-white border border-slate-200 rounded-2xl p-7 sm:p-9 space-y-6 shadow-sm">
           <div className="text-center space-y-3">
-            <div className="inline-flex p-2 rounded-xl bg-white/95 mx-auto">
+            <div className="inline-flex p-2 rounded-xl bg-[#F8FAFC] border border-slate-200 mx-auto">
               <img
                 src={ORGANIZATION_INFO.logoUrl}
                 alt="GRSEI Official Logo"
                 className="w-12 h-12 object-contain"
               />
             </div>
-            <p className="text-[11px] font-bold uppercase tracking-widest text-[#F59E0B]">
+            <p className="text-[11px] font-bold uppercase tracking-widest text-[#D97706]">
               Giharo Refugee Sports &amp; Entertainment Initiative
             </p>
-            <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-white">
+            <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2240]">
               Newsletter Preferences
             </h1>
-            <p className="text-sm text-slate-300 leading-relaxed">
+            <p className="text-sm text-slate-600 leading-relaxed">
               We respect your inbox and privacy. Unsubscribing stops all future newsletter updates immediately.
             </p>
           </div>
 
           {status === 'processing' && (
             <div
-              className="p-4 rounded-xl bg-[#071122] border border-[#38BDF8]/30 text-sm text-sky-200 text-center"
+              className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200 text-sm text-[#0A2240] text-center"
               role="status"
             >
               Updating your newsletter subscription preference...
@@ -127,23 +127,23 @@ export function UnsubscribePage() {
 
           {status === 'done' && (
             <div
-              className="p-5 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-sm text-emerald-100 space-y-2"
+              className="p-5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-900 space-y-2"
               role="status"
             >
-              <div className="flex items-center gap-2 font-semibold text-emerald-300">
+              <div className="flex items-center gap-2 font-semibold text-[#15803D]">
                 <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <span>Successfully Unsubscribed</span>
               </div>
-              <p className="text-emerald-100/90 leading-relaxed">{message}</p>
+              <p className="leading-relaxed">{message}</p>
             </div>
           )}
 
           {status === 'error' && message && (
             <div
-              className="p-4 rounded-xl bg-red-950/60 border border-red-500/40 text-sm text-red-200 flex items-start gap-2.5"
+              className="p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-900 flex items-start gap-2.5"
               role="alert"
             >
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-300" aria-hidden="true" />
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" aria-hidden="true" />
               <span>{message}</span>
             </div>
           )}
@@ -160,7 +160,7 @@ export function UnsubscribePage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <label htmlFor="unsubscribe-email" className="block text-sm font-medium text-slate-200">
+                <label htmlFor="unsubscribe-email" className="block text-sm font-medium text-[#0A2240]">
                   Email Address to Unsubscribe
                 </label>
                 <input
@@ -170,13 +170,13 @@ export function UnsubscribePage() {
                   value={emailInput}
                   onChange={(e) => setEmailInput(e.target.value)}
                   placeholder="you@example.org"
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
+                  className="w-full px-3.5 py-2.5 text-sm bg-white text-[#0A2240] placeholder:text-slate-400 border border-slate-300 rounded-lg focus:border-[#0072CE]"
                 />
               </div>
               <button
                 type="submit"
                 disabled={status === 'processing'}
-                className="w-full py-3 px-4 inline-flex items-center justify-center gap-2 text-sm font-semibold text-white bg-[#0A3161] hover:bg-[#0072CE] border border-white/15 disabled:opacity-60 rounded-lg transition-colors"
+                className="w-full py-3 px-4 inline-flex items-center justify-center gap-2 text-sm font-semibold text-white bg-[#0A2240] hover:bg-[#12335D] disabled:opacity-60 rounded-lg transition-colors cursor-pointer"
               >
                 <MailX className="w-4 h-4" aria-hidden="true" />
                 <span>{status === 'processing' ? 'Unsubscribing...' : 'Unsubscribe From Newsletter'}</span>
@@ -184,10 +184,10 @@ export function UnsubscribePage() {
             </form>
           )}
 
-          <div className="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+          <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 text-sky-300 hover:text-white font-medium"
+              className="inline-flex items-center gap-1.5 text-[#0072CE] hover:text-[#0A2240] font-medium"
             >
               <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Back to GRSEI Home</span>
@@ -196,7 +196,7 @@ export function UnsubscribePage() {
               Questions?{' '}
               <a
                 href={`mailto:${ORGANIZATION_INFO.generalEmail}`}
-                className="text-slate-200 hover:underline"
+                className="text-[#0A2240] font-medium hover:underline"
               >
                 {ORGANIZATION_INFO.generalEmail}
               </a>

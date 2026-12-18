@@ -3,26 +3,34 @@ import type { CmsState, GrseiMedia } from '../types';
 import { DEFAULT_CMS_STATE } from '../data/defaults';
 import { fetchCmsFromSupabase, fetchPublishedMedia } from '../lib/supabase';
 
+function sanitizePublicText(text: string | undefined, fallback: string): string {
+  if (!text) return fallback;
+  if (/730\/43\/P\/CAB\/2025|Reg\.\s*No\.|submit two social media links|15 minutes\s*[–-]\s*4 hours|Level 1 Bronze/i.test(text)) {
+    return fallback;
+  }
+  return text;
+}
+
 function mergeCmsWithDefaults(loaded: CmsState): CmsState {
-  const defaultWomen = DEFAULT_CMS_STATE.programmes.find(
-    (p) => p.id === 'womens-skills-livelihoods'
-  );
-  const mergedProgrammes = loaded.programmes.map((prog) => {
-    if (
-      prog.id === 'womens-skills-livelihoods' &&
-      defaultWomen &&
-      (!prog.secondaryImage ||
-        prog.image.includes('programme_womens_skills_1796112630320'))
-    ) {
-      return {
-        ...prog,
-        image: defaultWomen.image,
-        imageCaption: defaultWomen.imageCaption,
-        secondaryImage: defaultWomen.secondaryImage,
-        secondaryImageCaption: defaultWomen.secondaryImageCaption,
-      };
-    }
-    return prog;
+  const mergedProgrammes = DEFAULT_CMS_STATE.programmes.map((defProg) => {
+    const loadedProg = (loaded.programmes || []).find(
+      (p) => p.id === defProg.id || p.slug === defProg.slug
+    );
+    if (!loadedProg) return defProg;
+    return {
+      ...defProg,
+      ...loadedProg,
+      title: loadedProg.title || defProg.title,
+      shortSummary: loadedProg.shortSummary || defProg.shortSummary,
+      description: loadedProg.description || defProg.description,
+      image: loadedProg.image && !loadedProg.image.includes('programme_womens_skills_1796112630320')
+        ? loadedProg.image
+        : defProg.image,
+      secondaryImage: loadedProg.secondaryImage || defProg.secondaryImage,
+      secondaryImageCaption: loadedProg.secondaryImageCaption || defProg.secondaryImageCaption,
+      audience: loadedProg.audience || defProg.audience,
+      outcomes: loadedProg.outcomes && loadedProg.outcomes.length > 0 ? loadedProg.outcomes : defProg.outcomes,
+    };
   });
 
   const defaultHomepage = DEFAULT_CMS_STATE.homepage;
@@ -33,9 +41,25 @@ function mergeCmsWithDefaults(loaded: CmsState): CmsState {
     loadedHp.donateHeading === 'Hope Through Sports: Empower Refugee Youth' ||
     loadedHp.donateCardTitle === 'Empowering Young Lives. Building Peace.';
 
+  const hasLegacyFactsStrip =
+    !loadedHp.factsStrip ||
+    loadedHp.factsStrip.length === 0 ||
+    loadedHp.factsStrip.some((f) =>
+      /730\/43\/P\/CAB\/2025|Official Registration|Verified Metrics Only/i.test(
+        `${f.label} ${f.value}`
+      )
+    );
+
   const mergedHomepage = {
     ...defaultHomepage,
     ...loadedHp,
+    heroBadge: sanitizePublicText(loadedHp.heroBadge, defaultHomepage.heroBadge || ''),
+    heroHeadline: loadedHp.heroHeadline || defaultHomepage.heroHeadline,
+    heroSubheadline: sanitizePublicText(loadedHp.heroSubheadline, defaultHomepage.heroSubheadline),
+    heroPrimaryCtaLabel: defaultHomepage.heroPrimaryCtaLabel,
+    heroSecondaryCtaLabel: defaultHomepage.heroSecondaryCtaLabel,
+    talentDescription: sanitizePublicText(loadedHp.talentDescription, defaultHomepage.talentDescription || ''),
+    featuredAnnouncement: sanitizePublicText(loadedHp.featuredAnnouncement, defaultHomepage.featuredAnnouncement),
     donateEyebrow: hasStaleDonateCopy
       ? defaultHomepage.donateEyebrow
       : loadedHp.donateEyebrow || defaultHomepage.donateEyebrow,
@@ -51,28 +75,31 @@ function mergeCmsWithDefaults(loaded: CmsState): CmsState {
     donateCardDescription: hasStaleDonateCopy
       ? defaultHomepage.donateCardDescription
       : loadedHp.donateCardDescription || defaultHomepage.donateCardDescription,
-    factsStrip:
-      loaded.homepage?.factsStrip && loaded.homepage.factsStrip.length > 0
-        ? loaded.homepage.factsStrip
-        : DEFAULT_CMS_STATE.homepage.factsStrip,
+    factsStrip: hasLegacyFactsStrip ? defaultHomepage.factsStrip : loadedHp.factsStrip,
   };
 
-  const mergedStories = (loaded.stories || DEFAULT_CMS_STATE.stories).map((story) => {
-    if (
-      story.id === 'story-hope-through-sports' &&
-      /donorbox|betterworld/i.test(`${story.title} ${story.summary} ${story.content}`)
-    ) {
-      const updatedDefault = DEFAULT_CMS_STATE.stories.find(
-        (s) => s.id === 'story-hope-through-sports'
-      );
-      return updatedDefault || story;
-    }
-    return story;
-  });
+  const rawStories = loaded.stories && loaded.stories.length > 0 ? loaded.stories : DEFAULT_CMS_STATE.stories;
+  const mergedStories = rawStories
+    .filter((s) => !/730\/43\/P\/CAB\/2025/i.test(`${s.title} ${s.summary} ${s.content}`))
+    .map((story) => {
+      const defMatch = DEFAULT_CMS_STATE.stories.find((d) => d.id === story.id);
+      if (
+        story.id === 'story-hope-through-sports' &&
+        /donorbox|betterworld/i.test(`${story.title} ${story.summary} ${story.content}`)
+      ) {
+        return defMatch || story;
+      }
+      if (!story.image && defMatch?.image) {
+        return { ...story, image: defMatch.image };
+      }
+      return story;
+    });
+
+  const finalStories = mergedStories.length > 0 ? mergedStories : DEFAULT_CMS_STATE.stories;
 
   const defaultTu = DEFAULT_CMS_STATE.talentUnbound!;
   const loadedTu = loaded.talentUnbound;
-  const rawStories = Array.isArray(loadedTu?.creatorStories)
+  const rawCreatorStories = Array.isArray(loadedTu?.creatorStories)
     ? loadedTu.creatorStories
     : [];
 
@@ -92,7 +119,7 @@ function mergeCmsWithDefaults(loaded: CmsState): CmsState {
   const extraCreators: typeof defaultTu.creatorStories = [];
   const seenNonPioneerKeys = new Set<string>();
 
-  for (const item of rawStories) {
+  for (const item of rawCreatorStories) {
     if (!item || !item.name?.trim()) continue;
     const normName = item.name.trim().toLowerCase();
     const matchedPioneer = pioneerById.get(item.id) || pioneerByName.get(normName);
@@ -157,7 +184,7 @@ function mergeCmsWithDefaults(loaded: CmsState): CmsState {
   return {
     ...loaded,
     homepage: mergedHomepage,
-    stories: mergedStories,
+    stories: finalStories,
     about: {
       ...DEFAULT_CMS_STATE.about!,
       ...(loaded.about || {}),

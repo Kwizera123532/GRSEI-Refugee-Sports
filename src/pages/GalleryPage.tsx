@@ -2,7 +2,7 @@ import React, { useMemo, useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, Play, RefreshCw, Image as ImageIcon, Film } from 'lucide-react';
 import { useCms } from '../context/CmsContext';
-import { ORGANIZATION_INFO, PROGRAMME_CATEGORIES } from '../data/defaults';
+import { GENERATED_IMAGES, ORGANIZATION_INFO, PROGRAMME_CATEGORIES } from '../data/defaults';
 import {
   extractYouTubeId,
   getMediaPublicUrl,
@@ -27,6 +27,75 @@ const OFFICIAL_VIDEO_ENTRY: GrseiMedia = {
   published: true,
   created_at: '2025-01-01T00:00:00Z',
 };
+
+const CURATED_ARCHIVE_PHOTOS: GrseiMedia[] = [
+  {
+    id: 'curated-hero-unity',
+    title: 'Youth United Through Sport and Peace in Giharo',
+    description: 'Young athletes gathering at the centre of the community pitch in Giharo during peacebuilding sports outreach.',
+    media_type: 'photo',
+    file_path: GENERATED_IMAGES.heroPitchUnity,
+    youtube_url: null,
+    category: 'Sport for Development',
+    published: true,
+    created_at: '2025-03-01T00:00:00Z',
+  },
+  {
+    id: 'curated-notebooks',
+    title: 'Notebook & School Supply Distribution With Community Elders',
+    description: 'Refugee and host-community children displaying distributed school notebooks alongside community elders.',
+    media_type: 'photo',
+    file_path: GENERATED_IMAGES.childrenNotebooks,
+    youtube_url: null,
+    category: 'Education and Leadership',
+    published: true,
+    created_at: '2025-02-20T00:00:00Z',
+  },
+  {
+    id: 'curated-mentorship',
+    title: 'Executive Director Kwizera Sebastien Mentoring Academy Youth',
+    description: 'Community mentorship conversation with young participants at the GRSEI Academy in Giharo.',
+    media_type: 'photo',
+    file_path: GENERATED_IMAGES.educationLeadership,
+    youtube_url: null,
+    category: 'Peacebuilding and Community Action',
+    published: true,
+    created_at: '2025-02-12T00:00:00Z',
+  },
+  {
+    id: 'curated-arts',
+    title: 'Traditional Youth Dance & Cultural Expression',
+    description: 'Young performers leading community cultural expression and celebration in Giharo.',
+    media_type: 'photo',
+    file_path: GENERATED_IMAGES.culturalDance,
+    youtube_url: null,
+    category: 'Talent Development and Creative Arts',
+    published: true,
+    created_at: '2025-02-05T00:00:00Z',
+  },
+  {
+    id: 'curated-women-tailoring',
+    title: 'Women-Led Tailoring & Livelihood Skills Workshop',
+    description: 'Refugee and host-community women building vocational tailoring skills for household resilience.',
+    media_type: 'photo',
+    file_path: GENERATED_IMAGES.womensLivelihoods,
+    youtube_url: null,
+    category: "Women's Skills and Livelihoods",
+    published: true,
+    created_at: '2025-01-25T00:00:00Z',
+  },
+  {
+    id: 'curated-youth-pitch',
+    title: 'Weekly Football Coaching & Teamwork Session',
+    description: 'Coaches and young players building confidence and teamwork through regular sport sessions.',
+    media_type: 'photo',
+    file_path: GENERATED_IMAGES.sportTraining,
+    youtube_url: null,
+    category: 'Sport for Development',
+    published: true,
+    created_at: '2025-01-18T00:00:00Z',
+  },
+];
 
 export function GalleryPage() {
   const { media, mediaLoading, mediaError, refreshMedia, globalSearchQuery, setGlobalSearchQuery } = useCms();
@@ -63,7 +132,8 @@ export function GalleryPage() {
     const hasOfficialAlready = media.some(
       (item) => extractYouTubeId(item.youtube_url) === officialId
     );
-    return hasOfficialAlready ? media : [OFFICIAL_VIDEO_ENTRY, ...media];
+    const base = hasOfficialAlready ? media : [OFFICIAL_VIDEO_ENTRY, ...media];
+    return [...base, ...CURATED_ARCHIVE_PHOTOS];
   }, [media]);
 
   const categories = useMemo(() => {
@@ -85,10 +155,11 @@ export function GalleryPage() {
         const targetCat = categoryFilter.toLowerCase();
         const matchesDirect = itemCat === targetCat;
         const matchesAlias =
-          (targetCat.includes('sport') && itemCat === 'sports') ||
-          (targetCat.includes('talent') && itemCat === 'talent development') ||
-          (targetCat.includes('education') && itemCat === 'education') ||
-          (targetCat.includes('peacebuilding') && itemCat === 'community');
+          (targetCat.includes('sport') && itemCat.includes('sport')) ||
+          (targetCat.includes('talent') && itemCat.includes('talent')) ||
+          (targetCat.includes('education') && itemCat.includes('education')) ||
+          (targetCat.includes('peacebuilding') && itemCat.includes('community')) ||
+          (targetCat.includes('women') && itemCat.includes('women'));
         if (!matchesDirect && !matchesAlias) {
           return false;
         }
@@ -118,32 +189,32 @@ export function GalleryPage() {
     <>
       <SeoHead
         title="Media Gallery – Photos & Videos | GRSEI"
-        description="Browse published photos and YouTube videos from GRSEI's community sports, creative arts, digital skills, and peacebuilding initiatives in Burundi."
+        description="Browse field photographs and videos from GRSEI's community sports, creative arts, education, women's livelihoods, and peacebuilding initiatives in Burundi."
       />
 
       {/* Page Header */}
-      <section className="bg-gradient-to-br from-[#040914] via-[#071429] to-[#0D2140] text-white py-16 sm:py-20 border-b border-white/10">
+      <section className="bg-[#0A2240] text-white py-16 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl space-y-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
-              Visual Archive
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#F59E0B]">
+              Visual Field Archive
             </p>
             <h1 className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight text-white">
               GRSEI Media Gallery
             </h1>
-            <p className="text-base sm:text-lg text-slate-300 leading-relaxed">
-              Published photographs, field clips, and official videos showcasing community activities across Giharo, Burundi.
+            <p className="text-base sm:text-lg text-slate-200 leading-relaxed">
+              Field photographs, community clips, and official documentaries from Giharo, Burundi.
             </p>
           </div>
         </div>
       </section>
 
       {/* Featured Official Video */}
-      <section className="bg-[#071122] border-b border-white/10 py-12">
+      <section className="grsei-wash-warm border-b border-slate-200 py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center grsei-card-3d rounded-2xl p-6 sm:p-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs">
             <div className="lg:col-span-7">
-              <div className="aspect-video rounded-xl overflow-hidden bg-black border border-white/10">
+              <div className="aspect-video rounded-xl overflow-hidden bg-slate-950 border border-slate-200">
                 {officialEmbed && (
                   <iframe
                     src={officialEmbed}
@@ -156,20 +227,20 @@ export function GalleryPage() {
               </div>
             </div>
             <div className="lg:col-span-5 space-y-4">
-              <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
-                Featured Official Video
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#15803D]">
+                Featured Documentary
               </p>
-              <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-white">
+              <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2240]">
                 {OFFICIAL_VIDEO_ENTRY.title}
               </h2>
-              <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
                 {OFFICIAL_VIDEO_ENTRY.description}
               </p>
               <a
                 href={ORGANIZATION_INFO.officialYoutubeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-sm font-semibold text-[#38BDF8] hover:text-white underline underline-offset-4"
+                className="inline-flex items-center gap-2 text-sm font-semibold text-[#0072CE] hover:text-[#0A2240] underline underline-offset-4"
               >
                 Watch directly on YouTube
               </a>
@@ -178,20 +249,19 @@ export function GalleryPage() {
         </div>
       </section>
 
-      {/* Filter & Search Toolbar */}
-      <section className="py-12 sm:py-16 bg-[#050B14]">
+      {/* Filter & Search Toolbar + Grid */}
+      <section className="py-12 sm:py-16 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-white/10">
-            {/* Media Type Segmented Filter */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-slate-200">
             <div className="flex flex-wrap items-center gap-3">
-              <div className="inline-flex items-center p-1 bg-[#0B172C] border border-white/12 rounded-lg">
+              <div className="inline-flex items-center p-1 bg-slate-100 border border-slate-200 rounded-lg">
                 <button
                   type="button"
                   onClick={() => setTypeFilter('all')}
-                  className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap ${
+                  className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                     typeFilter === 'all'
-                      ? 'bg-[#0072CE] text-white shadow-sm'
-                      : 'text-slate-300 hover:text-white'
+                      ? 'bg-[#0A2240] text-white shadow-xs'
+                      : 'text-slate-600 hover:text-[#0A2240]'
                   }`}
                 >
                   All Media
@@ -199,10 +269,10 @@ export function GalleryPage() {
                 <button
                   type="button"
                   onClick={() => setTypeFilter('photo')}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                     typeFilter === 'photo'
-                      ? 'bg-[#0072CE] text-white shadow-sm'
-                      : 'text-slate-300 hover:text-white'
+                      ? 'bg-[#0A2240] text-white shadow-xs'
+                      : 'text-slate-600 hover:text-[#0A2240]'
                   }`}
                 >
                   <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
@@ -211,10 +281,10 @@ export function GalleryPage() {
                 <button
                   type="button"
                   onClick={() => setTypeFilter('video')}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                     typeFilter === 'video'
-                      ? 'bg-[#0072CE] text-white shadow-sm'
-                      : 'text-slate-300 hover:text-white'
+                      ? 'bg-[#0A2240] text-white shadow-xs'
+                      : 'text-slate-600 hover:text-[#0A2240]'
                   }`}
                 >
                   <Film className="w-3.5 h-3.5" aria-hidden="true" />
@@ -226,7 +296,7 @@ export function GalleryPage() {
                 aria-label="Filter gallery by programme category"
                 value={categoryFilter}
                 onChange={(e) => handleCategoryChange(e.target.value)}
-                className="px-3.5 py-2.5 text-sm bg-[#0D1B33] border border-white/15 rounded-lg text-slate-100 focus:border-[#38BDF8]"
+                className="px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-[#0A2240] focus:border-[#0072CE]"
               >
                 {categories.map((cat) => (
                   <option key={cat} value={cat}>
@@ -236,7 +306,6 @@ export function GalleryPage() {
               </select>
             </div>
 
-            {/* Search Input */}
             <div className="relative w-full lg:w-80">
               <Search
                 className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"
@@ -248,21 +317,20 @@ export function GalleryPage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search title, description, or topic..."
                 aria-label="Search media gallery"
-                className="w-full pl-10 pr-4 py-2.5 text-sm bg-[#0D1B33] border border-white/15 rounded-lg text-slate-100 placeholder:text-slate-400 focus:border-[#38BDF8]"
+                className="w-full pl-10 pr-4 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-[#0A2240] placeholder:text-slate-400 focus:border-[#0072CE]"
               />
             </div>
           </div>
 
-          {/* Connection Error Banner (if Supabase query returns an error) */}
           {mediaError && (
-            <div className="p-4 rounded-xl border border-amber-500/40 bg-amber-950/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm text-amber-200">
+            <div className="p-4 rounded-xl border border-amber-200 bg-[#FAF8F5] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm text-[#0A2240]">
               <span>
-                Unable to load additional archive entries right now ({mediaError}). Showing featured official media.
+                Unable to load additional archive entries right now ({mediaError}). Showing curated field archive.
               </span>
               <button
                 type="button"
                 onClick={() => void refreshMedia()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0D1B33] border border-amber-400/40 rounded-lg text-xs font-semibold text-amber-200 hover:bg-amber-900/40 shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-[#0A2240] hover:bg-slate-50 shrink-0"
               >
                 <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Retry</span>
@@ -270,19 +338,18 @@ export function GalleryPage() {
             </div>
           )}
 
-          {/* Media Grid */}
-          {mediaLoading ? (
+          {mediaLoading && media.length === 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {[1, 2, 3, 4, 5, 6].map((n) => (
-                <div key={n} className="h-72 bg-[#0D1B33] border border-white/10 rounded-xl" />
+                <div key={n} className="h-72 bg-slate-100 border border-slate-200 rounded-2xl" />
               ))}
             </div>
           ) : filteredMedia.length === 0 ? (
-            <div className="py-16 text-center border border-white/12 rounded-xl bg-[#0B172C] space-y-3">
-              <p className="font-serif text-xl font-semibold text-white">
+            <div className="py-16 text-center border border-slate-200 rounded-2xl bg-[#F8FAFC] space-y-3">
+              <p className="font-serif text-xl font-semibold text-[#0A2240]">
                 No matching media found
               </p>
-              <p className="text-sm text-slate-300">
+              <p className="text-sm text-slate-600">
                 Try clearing your search or switching back to all programme categories.
               </p>
               <button
@@ -292,7 +359,7 @@ export function GalleryPage() {
                   handleCategoryChange('All');
                   setSearchQuery('');
                 }}
-                className="px-4 py-2 text-sm font-semibold text-white bg-[#0072CE] rounded-lg hover:bg-[#005CA8]"
+                className="px-4 py-2 text-sm font-semibold text-white bg-[#0A2240] rounded-lg hover:bg-[#12335D]"
               >
                 Reset Filters
               </button>
@@ -311,11 +378,11 @@ export function GalleryPage() {
                     key={item.id}
                     type="button"
                     onClick={() => setSelectedMedia(item)}
-                    className="grsei-card-3d group text-left rounded-xl overflow-hidden flex flex-col"
+                    className="grsei-card-editorial group text-left rounded-2xl overflow-hidden flex flex-col cursor-pointer"
                   >
-                    <div className="relative aspect-[4/3] w-full bg-[#081224] overflow-hidden">
+                    <div className="relative aspect-[4/3] w-full bg-slate-100 overflow-hidden">
                       {kind === 'video' ? (
-                        <div className="w-full h-full bg-[#061326] relative flex flex-col items-center justify-center text-white">
+                        <div className="w-full h-full bg-[#0A2240] relative flex flex-col items-center justify-center text-white">
                           {thumbUrl ? (
                             <video
                               src={`${thumbUrl}#t=0.5`}
@@ -327,7 +394,7 @@ export function GalleryPage() {
                           ) : (
                             <>
                               <Play className="w-10 h-10 text-[#F59E0B] mb-2" aria-hidden="true" />
-                              <span className="text-xs font-medium text-slate-300">
+                              <span className="text-xs font-medium text-slate-200">
                                 Uploaded Video Clip
                               </span>
                             </>
@@ -344,7 +411,7 @@ export function GalleryPage() {
 
                       {(kind === 'youtube' || kind === 'video') && (
                         <span
-                          className="absolute bottom-3 right-3 w-10 h-10 rounded-full bg-[#040914]/90 border border-white/25 text-white flex items-center justify-center shadow"
+                          className="absolute bottom-3 right-3 w-10 h-10 rounded-full bg-[#0A2240]/90 border border-white/25 text-white flex items-center justify-center shadow"
                           aria-hidden="true"
                         >
                           <Play className="w-4 h-4 ml-0.5" />
@@ -354,15 +421,15 @@ export function GalleryPage() {
 
                     <div className="p-5 flex-1 flex flex-col justify-between space-y-2">
                       <div className="space-y-1.5">
-                        <p className="text-xs text-slate-400">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                           {item.category || 'Community Media'} <span aria-hidden="true">·</span>{' '}
                           {kind === 'youtube' ? 'YouTube' : kind === 'video' ? 'Video' : 'Photo'}
                         </p>
-                        <h3 className="font-serif text-lg font-semibold text-white line-clamp-2">
+                        <h3 className="font-serif text-lg font-semibold text-[#0A2240] line-clamp-2">
                           {item.title}
                         </h3>
                         {item.description && (
-                          <p className="text-sm text-slate-300 line-clamp-2 leading-relaxed">
+                          <p className="text-sm text-slate-600 line-clamp-2 leading-relaxed">
                             {item.description}
                           </p>
                         )}

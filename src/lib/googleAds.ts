@@ -356,7 +356,12 @@ export function trackGooglePageView(
     });
   }
 
-  if (routeKey === '/programmes' || routeKey.startsWith('/programmes?')) {
+  if (
+    routeKey === '/programmes' ||
+    routeKey.startsWith('/programmes?') ||
+    routeKey === '/our-work' ||
+    routeKey.startsWith('/our-work?')
+  ) {
     trackProgrammePageView(routeKey, pageTitle);
   }
 }

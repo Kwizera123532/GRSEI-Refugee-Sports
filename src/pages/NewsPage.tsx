@@ -1,9 +1,17 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Calendar, Newspaper, Search, User, X, ExternalLink } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import {
+  ArrowRight,
+  Calendar,
+  Newspaper,
+  Search,
+  User,
+  X,
+  ExternalLink,
+} from 'lucide-react';
 import { useCms } from '../context/CmsContext';
 import { isSafeHttpUrl } from '../lib/supabase';
-import { ORGANIZATION_INFO } from '../data/defaults';
+import { GENERATED_IMAGES, ORGANIZATION_INFO } from '../data/defaults';
 import { trackDonationCheckoutInitiated } from '../lib/googleAds';
 import type { StoryItem } from '../types';
 import { SeoHead } from '../components/SeoHead';
@@ -19,7 +27,6 @@ export function NewsPage() {
     [cms.stories]
   );
 
-  // Support deep link ?post=<id> or ?q=<query>
   useEffect(() => {
     const postId = searchParams.get('post');
     if (postId) {
@@ -92,29 +99,29 @@ export function NewsPage() {
   return (
     <>
       <SeoHead
-        title="Latest News & Field Blog – Stories from Giharo, Burundi | GRSEI"
-        description="Read the latest news, youth sports highlights, community announcements, and field stories from GRSEI in Giharo, Burundi."
+        title="News & Stories – Voices From Giharo, Burundi | GRSEI"
+        description="Read stories, events, youth sports updates, Talent Unbound creative highlights, and community achievements from GRSEI in Giharo, Burundi."
       />
 
       {/* Page Header */}
-      <section className="bg-gradient-to-br from-[#040914] via-[#071429] to-[#0D2140] text-white py-16 sm:py-24 border-b border-white/10">
+      <section className="bg-[#0A2240] text-white py-16 sm:py-24 border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl space-y-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
-              GRSEI Newsroom &amp; Field Blog
+          <div className="max-w-3xl space-y-4 grsei-reveal">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#F59E0B]">
+              News &amp; Stories
             </p>
             <h1 className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight text-white">
-              Latest News &amp; Community Updates
+              Dispatches From Our Community
             </h1>
-            <p className="text-base sm:text-lg text-slate-300 leading-relaxed">
-              Stories from the pitch, programme announcements, partnership milestones, and voices of resilience from Giharo, Burundi.
+            <p className="text-base sm:text-lg text-slate-200 leading-relaxed max-w-2xl">
+              Field updates, youth achievements, Talent Unbound creative milestones, and reflections from Giharo, Burundi.
             </p>
           </div>
         </div>
       </section>
 
       {/* Filter & Search Toolbar */}
-      <section className="bg-[#071122] border-b border-white/10 py-5">
+      <section className="bg-[#F8FAFC] border-b border-slate-200 py-4 sticky top-16 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
             {categories.map((cat) => (
@@ -124,40 +131,40 @@ export function NewsPage() {
                 onClick={() => setSelectedCategory(cat)}
                 className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                   selectedCategory === cat
-                    ? 'bg-[#0072CE] text-white shadow-sm'
-                    : 'bg-[#0D1B33] text-slate-300 border border-white/12 hover:border-[#38BDF8] hover:text-white'
+                    ? 'bg-[#0A2240] text-white'
+                    : 'bg-white text-slate-700 border border-slate-300 hover:border-[#0A2240]'
                 }`}
               >
-                {cat === 'All' ? 'All News' : cat}
+                {cat === 'All' ? 'All Stories' : cat}
               </button>
             ))}
           </div>
 
-          <div className="relative w-full lg:w-80">
+          <div className="relative w-full lg:w-72">
             <Search
-              className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"
+              className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
               type="search"
               value={globalSearchQuery}
               onChange={(e) => setGlobalSearchQuery(e.target.value)}
-              placeholder="Search news & blog posts..."
-              aria-label="Search news and blog posts"
-              className="w-full pl-10 pr-4 py-2 text-sm bg-[#0D1B33] border border-white/15 rounded-lg text-slate-100 placeholder:text-slate-400 focus:border-[#38BDF8]"
+              placeholder="Search news & stories..."
+              aria-label="Search news and stories"
+              className="w-full pl-10 pr-4 py-2 text-sm bg-white border border-slate-300 rounded-lg text-[#0B1F3A] placeholder:text-slate-400 focus:border-[#0A2240]"
             />
           </div>
         </div>
       </section>
 
-      {/* Main Blog / News Feed */}
-      <section className="py-16 sm:py-20 bg-[#050B14]">
+      {/* Main Feed */}
+      <section className="py-16 sm:py-24 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
           {filteredPosts.length === 0 ? (
-            <div className="py-16 text-center border border-white/12 rounded-2xl bg-[#0B172C] space-y-3">
-              <Newspaper className="w-8 h-8 text-[#38BDF8] mx-auto" aria-hidden="true" />
-              <p className="font-serif text-xl font-semibold text-white">
-                No news articles matched your filter
+            <div className="py-16 text-center border border-slate-200 rounded-2xl bg-[#F8FAFC] space-y-3">
+              <Newspaper className="w-8 h-8 text-[#0A2240] mx-auto" aria-hidden="true" />
+              <p className="font-serif text-xl font-semibold text-[#0A2240]">
+                No stories matched your filter
               </p>
               <button
                 type="button"
@@ -165,72 +172,49 @@ export function NewsPage() {
                   setSelectedCategory('All');
                   setGlobalSearchQuery('');
                 }}
-                className="px-4 py-2 text-sm font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] rounded-lg"
+                className="px-4 py-2 text-sm font-semibold text-white bg-[#0A2240] hover:bg-[#12335D] rounded-lg"
               >
-                Show All News Posts
+                Show All Stories
               </button>
             </div>
           ) : (
             <>
-              {/* Featured Latest Post */}
               {featuredPost && (
-                <article className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center grsei-card-3d rounded-2xl overflow-hidden">
-                  {resolveSafeImage(featuredPost.image) ? (
-                    <div className="lg:col-span-6 aspect-[16/10] lg:aspect-auto lg:h-full bg-[#081224] overflow-hidden">
-                      <img
-                        src={resolveSafeImage(featuredPost.image)!}
-                        alt={featuredPost.title}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                  ) : (
-                    <div className="lg:col-span-5 bg-gradient-to-br from-[#0B2247] to-[#005CA8] text-white p-10 flex flex-col justify-between min-h-[260px]">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
-                        Featured Story
-                      </p>
-                      <span className="inline-flex items-center justify-center w-24 h-24 rounded-xl bg-white/95 p-2 my-6">
-                        <img
-                          src={ORGANIZATION_INFO.logoUrl}
-                          alt="GRSEI Official Logo"
-                          className="w-full h-full object-contain"
-                        />
-                      </span>
-                      <p className="text-xs text-slate-200">
-                        {ORGANIZATION_INFO.fullName}
-                      </p>
-                    </div>
-                  )}
+                <article className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center bg-[#FAF8F5] border border-slate-200 rounded-2xl overflow-hidden">
+                  <div className="lg:col-span-6 aspect-[16/10] lg:aspect-auto lg:h-full min-h-[260px] bg-slate-100 overflow-hidden">
+                    <img
+                      src={resolveSafeImage(featuredPost.image) || GENERATED_IMAGES.heroPitchUnity}
+                      alt={featuredPost.title}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
 
-                  <div
-                    className={`${
-                      resolveSafeImage(featuredPost.image) ? 'lg:col-span-6' : 'lg:col-span-7'
-                    } p-6 sm:p-10 space-y-4`}
-                  >
-                    <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
-                      <span className="font-semibold text-[#38BDF8] uppercase tracking-wider">
+                  <div className="lg:col-span-6 p-6 sm:p-10 space-y-4">
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+                      <span className="font-semibold text-[#15803D] uppercase tracking-wider">
                         {featuredPost.category}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span className="inline-flex items-center gap-1">
-                        <Calendar className="w-3.5 h-3.5 text-[#F59E0B]" aria-hidden="true" />
+                        <Calendar className="w-3.5 h-3.5 text-[#D97706]" aria-hidden="true" />
                         {featuredPost.date}
                       </span>
                       {featuredPost.author && (
                         <>
                           <span aria-hidden="true">·</span>
                           <span className="inline-flex items-center gap-1">
-                            <User className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+                            <User className="w-3.5 h-3.5 text-[#0A2240]" aria-hidden="true" />
                             {featuredPost.author}
                           </span>
                         </>
                       )}
                     </div>
 
-                    <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-white leading-snug">
+                    <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2240] leading-snug">
                       {featuredPost.title}
                     </h2>
 
-                    <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+                    <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-prose">
                       {featuredPost.summary}
                     </p>
 
@@ -238,9 +222,9 @@ export function NewsPage() {
                       <button
                         type="button"
                         onClick={() => openArticle(featuredPost)}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] rounded-lg transition-colors"
+                        className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#0A2240] hover:bg-[#12335D] rounded-lg transition-colors"
                       >
-                        <span>Read Full Article</span>
+                        <span>Read Story</span>
                         <ArrowRight className="w-4 h-4" aria-hidden="true" />
                       </button>
                     </div>
@@ -248,48 +232,47 @@ export function NewsPage() {
                 </article>
               )}
 
-              {/* Remaining Articles Grid */}
               {remainingPosts.length > 0 && (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                   {remainingPosts.map((post) => {
-                    const safeImg = resolveSafeImage(post.image);
+                    const safeImg = resolveSafeImage(post.image) || GENERATED_IMAGES.childrenNotebooks;
                     return (
                       <article
                         key={post.id}
-                        className="grsei-card-3d rounded-xl overflow-hidden flex flex-col justify-between"
+                        className="grsei-card-editorial group rounded-xl overflow-hidden flex flex-col justify-between"
                       >
                         <div>
-                          {safeImg && (
-                            <div className="aspect-[16/10] bg-[#081224] overflow-hidden">
-                              <img
-                                src={safeImg}
-                                alt={post.title}
-                                className="w-full h-full object-cover"
-                                loading="lazy"
-                              />
-                            </div>
-                          )}
+                          <div className="aspect-[16/10] bg-slate-100 overflow-hidden">
+                            <img
+                              src={safeImg}
+                              alt={post.title}
+                              className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
+                              loading="lazy"
+                            />
+                          </div>
                           <div className="p-6 space-y-3">
-                            <p className="text-xs text-slate-400">
-                              <span className="font-semibold text-[#38BDF8]">{post.category}</span>{' '}
+                            <p className="text-xs text-slate-500">
+                              <span className="font-semibold uppercase tracking-wider text-[#15803D]">
+                                {post.category}
+                              </span>{' '}
                               <span aria-hidden="true">·</span> {post.date}
                             </p>
-                            <h3 className="font-serif text-xl font-semibold text-white leading-snug">
+                            <h3 className="font-serif text-xl font-semibold text-[#0A2240] leading-snug">
                               {post.title}
                             </h3>
-                            <p className="text-sm text-slate-300 leading-relaxed line-clamp-3">
+                            <p className="text-sm text-slate-600 leading-relaxed line-clamp-3">
                               {post.summary}
                             </p>
                           </div>
                         </div>
 
-                        <div className="px-6 pb-6 pt-2">
+                        <div className="px-6 pb-6 pt-3 border-t border-slate-100">
                           <button
                             type="button"
                             onClick={() => openArticle(post)}
-                            className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-400 hover:underline"
+                            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0A2240] hover:text-[#15803D]"
                           >
-                            <span>Read full story</span>
+                            <span>Read Story</span>
                             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
                         </div>
@@ -303,21 +286,21 @@ export function NewsPage() {
         </div>
       </section>
 
-      {/* Full Article Modal */}
+      {/* Editorial Reader Modal */}
       {activePost && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#030712]/90 backdrop-blur-sm overflow-y-auto"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#06152B]/75 backdrop-blur-sm overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-labelledby="news-modal-title"
           onClick={closeArticle}
         >
           <article
-            className="w-full max-w-3xl bg-[#0B172C] border border-white/15 rounded-2xl overflow-hidden shadow-2xl my-8"
+            className="w-full max-w-3xl bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xl my-8"
             onClick={(e) => e.stopPropagation()}
           >
             {resolveSafeImage(activePost.image) && (
-              <div className="aspect-[16/9] w-full bg-[#081224] overflow-hidden">
+              <div className="aspect-[16/9] w-full bg-slate-100 overflow-hidden">
                 <img
                   src={resolveSafeImage(activePost.image)!}
                   alt={activePost.title}
@@ -328,14 +311,14 @@ export function NewsPage() {
 
             <div className="p-6 sm:p-10 space-y-5 max-h-[75vh] overflow-y-auto">
               <div className="flex items-start justify-between gap-4">
-                <div className="space-y-1">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#38BDF8]">
+                <div className="space-y-1.5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#15803D]">
                     {activePost.category} · {activePost.date}
                     {activePost.author ? ` · By ${activePost.author}` : ''}
                   </p>
                   <h2
                     id="news-modal-title"
-                    className="font-serif text-2xl sm:text-3xl font-semibold text-white"
+                    className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2240]"
                   >
                     {activePost.title}
                   </h2>
@@ -344,21 +327,21 @@ export function NewsPage() {
                   type="button"
                   onClick={closeArticle}
                   aria-label="Close article"
-                  className="p-2 text-slate-300 hover:text-white rounded-lg hover:bg-white/10 shrink-0"
+                  className="p-2 text-slate-500 hover:text-[#0A2240] rounded-lg hover:bg-slate-100 shrink-0"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              <p className="text-base font-medium text-slate-200 leading-relaxed">
+              <p className="text-base font-medium text-slate-700 leading-relaxed max-w-prose">
                 {activePost.summary}
               </p>
 
-              <div className="pt-2 border-t border-white/10 text-sm sm:text-base text-slate-300 leading-relaxed whitespace-pre-line">
+              <div className="pt-4 border-t border-slate-200 text-sm sm:text-base text-slate-600 leading-relaxed whitespace-pre-line max-w-prose">
                 {activePost.content}
               </div>
 
-              <div className="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+              <div className="pt-5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
                 <a
                   href={ORGANIZATION_INFO.globalGivingUrl}
                   target="_blank"
@@ -366,15 +349,15 @@ export function NewsPage() {
                   onClick={() =>
                     trackDonationCheckoutInitiated(cms.googleAds, { source: 'news_modal' })
                   }
-                  className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors"
                 >
-                  <span>Support Our Youth Programmes (Donate)</span>
-                  <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                  <span>Support These Youth Programmes</span>
+                  <ExternalLink className="w-4 h-4 text-amber-200" aria-hidden="true" />
                 </a>
                 <button
                   type="button"
                   onClick={closeArticle}
-                  className="px-4 py-2 text-sm font-medium text-slate-200 border border-white/20 rounded-lg hover:bg-white/10"
+                  className="px-4 py-2 text-sm font-medium text-slate-600 border border-slate-300 rounded-lg hover:bg-slate-100"
                 >
                   Close
                 </button>

@@ -22,6 +22,8 @@ export interface ProgrammeItem {
   imageCaption: string;
   secondaryImage?: string;
   secondaryImageCaption?: string;
+  audience?: string;
+  outcomes?: string[];
   objectives: string[];
   activities: string[];
 }

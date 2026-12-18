@@ -33,11 +33,13 @@ export default function App() {
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/about" element={<AboutPage />} />
+            <Route path="/our-work" element={<ProgrammesPage />} />
             <Route path="/programmes" element={<ProgrammesPage />} />
             <Route path="/impact" element={<ImpactPage />} />
             <Route path="/news" element={<NewsPage />} />
             <Route path="/talent-unbound" element={<TalentUnboundPage />} />
             <Route path="/gallery" element={<GalleryPage />} />
+            <Route path="/partners" element={<PartnerPage />} />
             <Route path="/partner" element={<PartnerPage />} />
             <Route path="/donate" element={<DonatePage />} />
             <Route path="/transparency" element={<TransparencyPage />} />
