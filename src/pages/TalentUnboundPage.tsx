@@ -15,6 +15,7 @@ import type { TalentPost } from '../types';
 import { ResilientImage } from '../components/ResilientImage';
 import { SeoHead } from '../components/SeoHead';
 import { TalentUnboundHistory } from '../components/TalentUnboundHistory';
+import { FestiveLights } from '../components/FestiveLights';
 
 export function TalentUnboundPage() {
   const { cms } = useCms();
@@ -80,12 +81,13 @@ export function TalentUnboundPage() {
         description="Discover GRSEI's creative youth showcase within our Talent Development & Creative Arts pillar, featuring Milcash, Black Comedy, and community dance and art in Giharo, Burundi."
       />
 
-      {/* Editorial Hero */}
-      <section className="relative overflow-hidden bg-[#0A2240] text-white py-16 sm:py-24">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* Editorial Hero with Subtle Festive Lights */}
+      <section className="relative overflow-hidden grsei-wash-seasonal text-white">
+        <div className="grsei-light-bokeh pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 grsei-3d-stage">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-7 space-y-5">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#F59E0B]">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#FDE68A]">
                 GRSEI Talent Development &amp; Creative Arts · {talentConfig.slogan}
               </p>
               <h1 className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight leading-[1.08] text-white">
@@ -97,14 +99,14 @@ export function TalentUnboundPage() {
               <div className="pt-2 flex flex-wrap items-center gap-3.5">
                 <Link
                   to="/our-work#talent-development-creative-arts"
-                  className="inline-flex items-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors"
+                  className="inline-flex items-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white bg-[#15803D] hover:bg-[#166534] border border-[#FDE68A]/35 rounded-xl transition-colors"
                 >
                   <span>Explore Our Work Pillar</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
                 <Link
                   to="/news"
-                  className="inline-flex items-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white border border-white/25 hover:bg-white/10 rounded-lg transition-colors"
+                  className="inline-flex items-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white border border-white/25 hover:bg-white/10 rounded-xl transition-colors"
                 >
                   <span>Read Stories in News</span>
                 </Link>
@@ -112,7 +114,7 @@ export function TalentUnboundPage() {
             </div>
 
             <div className="lg:col-span-5">
-              <div className="rounded-2xl overflow-hidden border border-white/15 aspect-[4/3] shadow-2xl">
+              <div className="grsei-3d-media rounded-2xl overflow-hidden border border-white/15 aspect-[4/3]">
                 <ResilientImage
                   src={GENERATED_IMAGES.creativeArts}
                   alt="Youth traditional dance and creative expression in Giharo"
@@ -123,6 +125,7 @@ export function TalentUnboundPage() {
             </div>
           </div>
         </div>
+        <FestiveLights variant="section" className="relative z-10 pb-1" />
       </section>
 
       {/* Editorial Creative Showcase History */}

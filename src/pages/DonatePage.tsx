@@ -1,12 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, ShieldCheck, Globe, HeartHandshake, Repeat } from 'lucide-react';
+import { ExternalLink, ShieldCheck, Globe, HeartHandshake, Repeat, UtensilsCrossed } from 'lucide-react';
 import { useCms } from '../context/CmsContext';
-import { ORGANIZATION_INFO } from '../data/defaults';
+import { GENERATED_IMAGES, ORGANIZATION_INFO } from '../data/defaults';
 import { SeoHead } from '../components/SeoHead';
 import { trackDonationCheckoutInitiated } from '../lib/googleAds';
 import { GlobalGivingDonationForm } from '../components/GlobalGivingDonationForm';
 import { GlobalGivingWidget } from '../components/GlobalGivingWidget';
+import { FestiveLights } from '../components/FestiveLights';
+import { ResilientImage } from '../components/ResilientImage';
 
 export function DonatePage() {
   const { cms } = useCms();
@@ -18,49 +20,65 @@ export function DonatePage() {
   return (
     <>
       <SeoHead
-        title="Donate Through GlobalGiving – Support Refugee Children | GRSEI"
-        description="Support GRSEI – Giharo Refugee Sports & Entertainment Initiative through our official GlobalGiving project Hope Through Sports Empower Refugee Children (Project ID: 80457)."
+        title="Christmas & New Year Meal Appeal – Donate Through GlobalGiving | GRSEI"
+        description="Help refugee and vulnerable children in Giharo, Burundi share a warm Christmas and New Year meal and support youth sports, education, and peacebuilding via GlobalGiving (Project ID: 80457)."
       />
 
-      {/* Hero with Subtle Seasonal Warm Light Accent */}
-      <section className="grsei-wash-seasonal text-white py-16 sm:py-24">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl space-y-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#F59E0B]">
-              Official GlobalGiving Campaign · Project ID: {ORGANIZATION_INFO.globalGivingProjectId}
-            </p>
-            <h1 className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight text-white leading-[1.08]">
-              Invest in Refugee &amp; Vulnerable Children Through Sport &amp; Learning
-            </h1>
-            <p className="text-base sm:text-lg text-slate-200 leading-relaxed">
-              Every contribution supports community sports sessions, school notebooks and education access, creative youth expression, women&apos;s livelihoods, and peacebuilding in Giharo, Burundi.
-            </p>
-            <div className="flex flex-wrap items-center gap-3.5 pt-2">
-              <a
-                href={ORGANIZATION_INFO.globalGivingUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={handleDonateClick}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors shadow-sm"
-              >
-                <HeartHandshake className="w-4 h-4" aria-hidden="true" />
-                <span>Donate Now on GlobalGiving</span>
-                <ExternalLink className="w-4 h-4" aria-hidden="true" />
-              </a>
-              <a
-                href={ORGANIZATION_INFO.globalGivingMonthlyUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={handleDonateClick}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-[#06152B] bg-[#F59E0B] hover:bg-[#D97706] hover:text-white rounded-lg transition-colors"
-              >
-                <Repeat className="w-4 h-4" aria-hidden="true" />
-                <span>Give Monthly</span>
-                <ExternalLink className="w-4 h-4" aria-hidden="true" />
-              </a>
+      {/* Hero with Subtle Seasonal Warm Light Accent & Real Dining Hall Photo */}
+      <section className="grsei-wash-seasonal text-white overflow-hidden">
+        <div className="grsei-light-bokeh pointer-events-none absolute inset-0 opacity-65" aria-hidden="true" />
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-22 grsei-3d-stage">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-7 space-y-5">
+              <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#FDE68A]">
+                <UtensilsCrossed className="w-4 h-4 text-[#F59E0B]" aria-hidden="true" />
+                <span>Noël &amp; Bonne Année Appeal · Project ID: {ORGANIZATION_INFO.globalGivingProjectId}</span>
+              </p>
+              <h1 className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight text-white leading-[1.08]">
+                Share a Warm Christmas &amp; New Year Meal With Vulnerable Children
+              </h1>
+              <p className="text-base sm:text-lg text-slate-200 leading-relaxed max-w-2xl">
+                This festive season, your generosity helps vulnerable and refugee children and families in Giharo celebrate Christmas and welcome the New Year with nourishing food, dignity, and year-round support through sport, learning, and peacebuilding.
+              </p>
+              <div className="flex flex-wrap items-center gap-3.5 pt-2">
+                <a
+                  href={ORGANIZATION_INFO.globalGivingUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={handleDonateClick}
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white bg-[#15803D] hover:bg-[#166534] border border-[#FDE68A]/40 rounded-xl transition-colors shadow-lg"
+                >
+                  <HeartHandshake className="w-4 h-4 text-amber-200" aria-hidden="true" />
+                  <span>Donate Now on GlobalGiving</span>
+                  <ExternalLink className="w-4 h-4 text-amber-200" aria-hidden="true" />
+                </a>
+                <a
+                  href={ORGANIZATION_INFO.globalGivingMonthlyUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={handleDonateClick}
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-[#041022] bg-gradient-to-r from-[#FDE68A] to-[#F59E0B] hover:brightness-105 rounded-xl transition-all"
+                >
+                  <Repeat className="w-4 h-4" aria-hidden="true" />
+                  <span>Give Monthly</span>
+                  <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5">
+              <div className="grsei-3d-media rounded-2xl overflow-hidden bg-[#06152B] aspect-[16/11]">
+                <ResilientImage
+                  src={GENERATED_IMAGES.academyCare}
+                  alt="Youth sharing a community meal at the GRSEI Academy dining hall in Giharo"
+                  className="w-full h-full object-cover"
+                  fallbackTitle="GRSEI Academy Dining Hall"
+                />
+              </div>
             </div>
           </div>
         </div>
+        <FestiveLights variant="section" className="relative z-10 pb-1" />
       </section>
 
       {/* Main GlobalGiving Donation Experience */}

@@ -17,6 +17,7 @@ import {
   trackNewsletterSignup,
   trackWhatsAppClick,
 } from '../lib/googleAds';
+import { FestiveLights } from './FestiveLights';
 
 export function Footer() {
   const { cms } = useCms();
@@ -117,8 +118,10 @@ export function Footer() {
   };
 
   return (
-    <footer className="bg-[#06152B] text-slate-200 border-t border-[#12335D]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-10 lg:pt-16">
+    <footer className="relative bg-[#041022] text-slate-200 border-t border-amber-200/20 overflow-hidden">
+      <FestiveLights variant="footer" className="pt-0.5" />
+      <div className="grsei-light-bokeh pointer-events-none absolute inset-0 opacity-40" aria-hidden="true" />
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-10 lg:pt-14">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-10">
           {/* Organization Identity */}
           <div className="lg:col-span-4 space-y-4">
@@ -196,6 +199,7 @@ export function Footer() {
               <li><Link to="/about" className="text-slate-300 hover:text-white transition-colors">About Us</Link></li>
               <li><Link to="/our-work" className="text-slate-300 hover:text-white transition-colors">Our Work</Link></li>
               <li><Link to="/impact" className="text-slate-300 hover:text-white transition-colors">Our Impact</Link></li>
+              <li><Link to="/talent-unbound" className="text-slate-300 hover:text-white transition-colors">Talent Unbound</Link></li>
               <li><Link to="/news" className="text-slate-300 hover:text-white transition-colors">News &amp; Stories</Link></li>
               <li><Link to="/partners" className="text-slate-300 hover:text-white transition-colors">Our Partners</Link></li>
               <li><Link to="/contact" className="text-slate-300 hover:text-white transition-colors">Contact</Link></li>

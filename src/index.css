@@ -5,7 +5,7 @@
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-navy-950: #06152B;
+  --color-navy-950: #041022;
   --color-navy-900: #0A2240;
   --color-navy-800: #12335D;
   --color-navy-700: #1D4B83;
@@ -14,6 +14,7 @@
   --color-emerald-hover: #166534;
   --color-gold-brand: #D97706;
   --color-gold-warm: #F59E0B;
+  --color-champagne: #FDE68A;
   --color-alabaster: #F8FAFC;
   --color-ivory: #FAF8F5;
 }
@@ -42,43 +43,140 @@
   }
 }
 
-/* Soft editorial Instagram-inspired gradients & subtle seasonal warm light */
+/* Soft warm champagne & festive ambient glows across the site */
 .grsei-wash-warm {
   background:
-    radial-gradient(circle at 12% 18%, rgba(245, 158, 11, 0.10), transparent 46%),
-    radial-gradient(circle at 88% 82%, rgba(21, 128, 61, 0.07), transparent 48%),
+    radial-gradient(circle at 10% 15%, rgba(245, 158, 11, 0.13), transparent 45%),
+    radial-gradient(circle at 92% 20%, rgba(220, 38, 38, 0.045), transparent 42%),
+    radial-gradient(circle at 82% 88%, rgba(21, 128, 61, 0.09), transparent 48%),
     linear-gradient(180deg, #FAF8F5 0%, #FFFFFF 100%);
 }
 
 .grsei-wash-seasonal {
+  position: relative;
   background:
-    radial-gradient(circle at 15% 15%, rgba(251, 191, 36, 0.16), transparent 42%),
-    radial-gradient(circle at 85% 20%, rgba(244, 114, 182, 0.08), transparent 44%),
-    radial-gradient(circle at 50% 95%, rgba(21, 128, 61, 0.14), transparent 55%),
-    linear-gradient(135deg, #06152B 0%, #0A2240 52%, #0F2E54 100%);
+    radial-gradient(circle at 12% 14%, rgba(253, 224, 71, 0.20), transparent 38%),
+    radial-gradient(circle at 88% 18%, rgba(244, 63, 94, 0.10), transparent 40%),
+    radial-gradient(circle at 50% 96%, rgba(22, 163, 74, 0.20), transparent 52%),
+    linear-gradient(140deg, #041022 0%, #09203E 48%, #0C2B4D 100%);
+}
+
+/* Soft glowing ambient bokeh specks for festive Christmas light feel */
+.grsei-light-bokeh {
+  background-image:
+    radial-gradient(2px 2px at 14% 28%, rgba(253, 230, 138, 0.85), transparent 100%),
+    radial-gradient(2.5px 2.5px at 26% 68%, rgba(251, 191, 36, 0.55), transparent 100%),
+    radial-gradient(2px 2px at 41% 22%, rgba(255, 255, 255, 0.6), transparent 100%),
+    radial-gradient(3px 3px at 62% 76%, rgba(74, 222, 128, 0.45), transparent 100%),
+    radial-gradient(2px 2px at 78% 30%, rgba(253, 224, 71, 0.75), transparent 100%),
+    radial-gradient(2.5px 2.5px at 90% 62%, rgba(252, 165, 165, 0.48), transparent 100%);
+}
+
+/* 3D depth stage & crisp award-winning card elevation */
+.grsei-3d-stage {
+  perspective: 1400px;
+}
+
+.grsei-3d-card {
+  position: relative;
+  background: linear-gradient(165deg, #FFFFFF 0%, #F8FAFC 100%);
+  border: 1px solid rgba(10, 34, 64, 0.09);
+  box-shadow:
+    0 2px 4px rgba(10, 34, 64, 0.04),
+    0 18px 38px -18px rgba(10, 34, 64, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transform-style: preserve-3d;
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease;
+}
+
+.grsei-3d-card:hover {
+  transform: translate3d(0, -6px, 14px) rotateX(1.2deg);
+  border-color: rgba(217, 119, 6, 0.38);
+  box-shadow:
+    0 6px 12px rgba(10, 34, 64, 0.06),
+    0 28px 56px -18px rgba(10, 34, 64, 0.24),
+    0 0 0 1px rgba(245, 158, 11, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+.grsei-3d-glass {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.05) 100%);
+  border: 1px solid rgba(253, 230, 138, 0.28);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow:
+    0 28px 64px -20px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 rgba(245, 158, 11, 0.18);
+  transform: perspective(1200px) rotateY(-2.5deg) rotateX(1deg);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 280ms ease;
+}
+
+.grsei-3d-glass:hover {
+  transform: perspective(1200px) rotateY(0deg) rotateX(0deg) translateY(-3px);
+  box-shadow:
+    0 34px 72px -18px rgba(0, 0, 0, 0.72),
+    0 0 28px -8px rgba(253, 224, 71, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.grsei-3d-media {
+  transform: perspective(1300px) rotateY(1.8deg) rotateX(0.8deg);
+  box-shadow:
+    0 32px 68px -20px rgba(6, 21, 43, 0.36),
+    0 0 0 1px rgba(253, 230, 138, 0.28);
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 300ms ease;
+}
+
+.grsei-3d-media:hover {
+  transform: perspective(1300px) rotateY(0deg) rotateX(0deg) translateY(-4px);
+  box-shadow:
+    0 40px 78px -18px rgba(6, 21, 43, 0.42),
+    0 0 28px -10px rgba(245, 158, 11, 0.28);
 }
 
 .grsei-card-editorial {
   background-color: #FFFFFF;
   border: 1px solid #E2E8F0;
-  box-shadow: 0 1px 2px rgba(10, 34, 64, 0.04);
+  box-shadow:
+    0 2px 4px rgba(10, 34, 64, 0.03),
+    0 12px 26px -16px rgba(10, 34, 64, 0.14);
   transition:
-    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 180ms ease,
-    box-shadow 180ms ease;
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease,
+    box-shadow 200ms ease;
 }
 
 .grsei-card-editorial:hover {
-  transform: translateY(-3px);
-  border-color: #CBD5E1;
-  box-shadow: 0 16px 36px -14px rgba(10, 34, 64, 0.14);
+  transform: translateY(-4px);
+  border-color: rgba(217, 119, 6, 0.35);
+  box-shadow: 0 22px 42px -16px rgba(10, 34, 64, 0.18);
 }
 
-/* Smooth TikTok-inspired kinetic entry & underline polish */
+/* Gentle Christmas light bulb shimmer */
+@keyframes grsei-bulb-twinkle {
+  0%, 100% {
+    opacity: 0.96;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.48;
+    transform: scale(0.84);
+  }
+}
+
+.grsei-light-bulb {
+  animation: grsei-bulb-twinkle 3.2s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+
 @keyframes grsei-fade-lift {
   from {
     opacity: 0;
-    transform: translate3d(0, 12px, 0);
+    transform: translate3d(0, 14px, 0);
   }
   to {
     opacity: 1;
@@ -87,7 +185,7 @@
 }
 
 .grsei-reveal {
-  animation: grsei-fade-lift 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: grsei-fade-lift 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Preserved dark surface helper for private /admin workspace */
@@ -103,5 +201,9 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .grsei-3d-glass,
+  .grsei-3d-media {
+    transform: none !important;
   }
 }
