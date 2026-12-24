@@ -104,3 +104,50 @@ SELECT media_type, published, count(*) AS post_count
 FROM public.talent_posts
 GROUP BY media_type, published
 ORDER BY media_type, published;
+
+
+-- 10) Inspect table grants for public/client roles versus server-only roles.
+SELECT
+  grantee,
+  table_name,
+  privilege_type,
+  is_grantable
+FROM information_schema.role_table_grants
+WHERE table_schema = 'public'
+  AND table_name IN ('talent_creators', 'talent_posts')
+  AND grantee IN ('anon', 'authenticated', 'service_role')
+ORDER BY table_name, grantee, privilege_type;
+
+-- 11) Inspect Storage object policies. These determine who can read, insert,
+-- update, or delete files in grsei-media; bucket settings alone are not enough.
+SELECT
+  schemaname,
+  tablename,
+  policyname,
+  permissive,
+  roles,
+  cmd,
+  qual,
+  with_check
+FROM pg_policies
+WHERE schemaname = 'storage'
+  AND tablename = 'objects'
+ORDER BY policyname;
+
+-- 12) Inspect triggers attached to the creator and post tables. Review any
+-- trigger function that can alter creator status or post publication fields.
+SELECT
+  n.nspname AS schema_name,
+  c.relname AS table_name,
+  t.tgname AS trigger_name,
+  pg_get_triggerdef(t.oid, true) AS trigger_definition,
+  p.proname AS function_name,
+  pg_get_functiondef(p.oid) AS function_definition
+FROM pg_trigger t
+JOIN pg_class c ON c.oid = t.tgrelid
+JOIN pg_namespace n ON n.oid = c.relnamespace
+JOIN pg_proc p ON p.oid = t.tgfoid
+WHERE NOT t.tgisinternal
+  AND n.nspname = 'public'
+  AND c.relname IN ('talent_creators', 'talent_posts')
+ORDER BY c.relname, t.tgname;
