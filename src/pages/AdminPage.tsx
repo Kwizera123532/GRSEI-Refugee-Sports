@@ -53,10 +53,7 @@ import {
 } from '../lib/supabase';
 import {
   fetchAuthProviderStatus,
-  isBackendUnavailableStatus,
   fetchAllTalentAdminFromSupabase,
-  toggleTalentPostInSupabase,
-  deleteTalentPostInSupabase,
   type AuthProviderStatus,
 } from '../lib/talentSupabase';
 import { DEFAULT_CMS_STATE, ORGANIZATION_INFO, PROGRAMME_CATEGORIES } from '../data/defaults';
@@ -3990,10 +3987,8 @@ export function AdminPage() {
                                   body: JSON.stringify({ published: !post.published }),
                                 }
                               );
-                              if (
-                                isBackendUnavailableStatus(res.status) &&
-                                !(await toggleTalentPostInSupabase(post.id, !post.published))
-                              ) {
+                              if (!res.ok) {
+                                showNotice('err', 'Secure moderation service is unavailable. The post was not changed.');
                                 return;
                               }
                               void loadTalentAdmin(session.access_token);
@@ -4012,8 +4007,9 @@ export function AdminPage() {
                                   headers: { Authorization: `Bearer ${session.access_token}` },
                                 }
                               );
-                              if (isBackendUnavailableStatus(res.status)) {
-                                await deleteTalentPostInSupabase(post.id);
+                              if (!res.ok) {
+                                showNotice('err', 'Secure moderation service is unavailable. The post was not deleted.');
+                                return;
                               }
                               void loadTalentAdmin(session.access_token);
                             }}
