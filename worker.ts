@@ -853,6 +853,12 @@ function jsonResponse(payload: unknown, status = 200): Response {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
+      // Talent Unbound's native Capacitor shell calls this API with bearer tokens.
+      // No cookie credentials are used by these endpoints.
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+      'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-File-Name',
+      'Access-Control-Max-Age': '86400',
     },
   });
 }
@@ -1367,6 +1373,18 @@ export default {
   ): Promise<Response> {
     const url = new URL(request.url);
 
+    if (url.pathname.startsWith('/api/') && request.method === 'OPTIONS') {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+          'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-File-Name',
+          'Access-Control-Max-Age': '86400',
+        },
+      });
+    }
+
     if (
       url.pathname.startsWith('/api/') ||
       url.pathname.startsWith('/talent-uploads/')
@@ -1377,10 +1395,20 @@ export default {
         env.BACKEND_URL.trim().startsWith('http')
       ) {
         try {
-          return await proxyToBackend(
+          const proxied = await proxyToBackend(
             request,
             env.BACKEND_URL.trim()
           );
+          const headers = new Headers(proxied.headers);
+          headers.set('Access-Control-Allow-Origin', '*');
+          headers.set('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
+          headers.set('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-File-Name');
+          headers.set('Access-Control-Max-Age', '86400');
+          return new Response(proxied.body, {
+            status: proxied.status,
+            statusText: proxied.statusText,
+            headers,
+          });
         } catch {
           return jsonResponse(
             {
@@ -1413,7 +1441,12 @@ export default {
       ) {
         return new Response(null, {
           status: 204,
-          headers: { 'Cache-Control': 'no-store' },
+          headers: {
+            'Cache-Control': 'no-store',
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+            'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-File-Name',
+          },
         });
       }
 
