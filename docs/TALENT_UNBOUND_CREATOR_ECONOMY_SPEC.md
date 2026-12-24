@@ -13,7 +13,7 @@ Last updated: 2026-12-24
 - Creator withdrawal minimum: USD 100 in settled, withdrawable earnings.
 - Payout schedule: monthly on the 25th. Creators must have at least USD 100 in settled earnings by the published monthly cut-off, complete required KYC, and have a supported verified payout destination. Failed/held payments roll forward; no payout is promised where the payment provider or local law does not support it.
 - Creator gifts/Cadeaux: show the gift/support action on a creator's videos only when the creator has at least 1,000 genuine followers. Do not treat virtual coin purchases as cash revenue until a real payment provider confirms settlement and the accounting ledger records it.
-- Onboarding: a new creator can register, complete a basic profile, publish and use standard creator features immediately after account/email security checks. GRSEI must not manually approve every new creator.
+- Onboarding: a new creator can register, complete a basic profile, publish and use standard creator features immediately after account/email security checks. GRSEI must not manually approve every new creator. The current branch now permits any creator who is not explicitly rejected to publish and appear in the public feed/directory; the legacy status enum is still present and needs a clean state-model migration after the Supabase audit.
 - KYC: required when applying for monetization/payouts, and separately when requesting the verified badge. KYC approval is distinct from ordinary creator account access and content moderation.
 - Verification tick: a separate application and human/provider review; it is not automatic merely because KYC for payouts passed.
 
@@ -90,7 +90,7 @@ Required design:
 
 ## Current repository findings
 
-- Existing app and Worker currently require creator status `approved` for upload and publishing. New registrations are set to `pending`; the portal blocks publishing until manual approval. This directly conflicts with the newly approved instant-onboarding requirement and must be refactored across the Worker, Express fallback, feed, portal and admin tools.
+- The latest branch changes the Worker, Express fallback, creator portal, public feed/directory and Supabase feed fallback so `pending` creators can publish and appear immediately; only `rejected` creators are blocked. The legacy `pending/approved/rejected` status vocabulary remains and should be replaced by separate account/moderation/KYC/verification/monetization states after the live schema audit.
 - Existing creator-economy endpoints store verification/monetization requests in the general submissions table. They are not a complete KYC, ad-revenue, payout or financial-ledger implementation.
 - Existing gifts use an internal coin/diamond ledger and live-room events. This is not yet a compliant cash gift/payout system and the 1,000-follower video gift gate is not enforced end-to-end.
 - Existing view endpoint increments a shared count without unique-viewer deduplication. It must be replaced before views can determine monetization or earnings.
