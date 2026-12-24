@@ -2170,13 +2170,13 @@ async function startServer() {
         `Hello ${fullName},`,
         '',
         'Welcome to GRSEI Talent Unbound! We have received your creator application.',
-        'Your application is pending review by the GRSEI team. You may sign in and use Live Team Chat while we review your profile.',
-        'Uploading photos/videos and publishing posts will become available only after GRSEI approves your creator account.',
+        'Your creator account is ready to use. You can publish immediately.',
+        'Monetization and the verified badge require separate identity checks and review.',
         `Portal: ${GRSEI_WEBSITE_BASE}/talent-unbound#creator-portal`,
         '',
         'This automated message was sent from no-reply GRSEI.',
       ].join('\n'),
-      html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #E2E8F0;border-radius:12px;overflow:hidden;"><div style="background:#0A2240;color:#fff;padding:22px;"><p style="margin:0 0 4px;font-size:11px;color:#FDE68A;text-transform:uppercase;letter-spacing:0.08em;">no-reply GRSEI · Talent Unbound</p><h2 style="margin:0;font-size:20px;">Welcome, ${escapeHtml(fullName)}!</h2></div><div style="padding:22px;color:#0F172A;font-size:14px;line-height:1.6;"><p>We have received your Talent Unbound creator application. Your application is <strong>pending review</strong>. You may sign in and contact our team through <strong>Live Team Chat</strong>. Uploading media and publishing posts will be enabled only after GRSEI approves your account.</p><p><a href="${GRSEI_WEBSITE_BASE}/talent-unbound#creator-portal" style="display:inline-block;padding:10px 18px;background:#15803D;color:#fff;text-decoration:none;border-radius:8px;font-weight:600;">Open My Dashboard</a></p><p style="font-size:12px;color:#64748B;">Automated email from no-reply GRSEI.</p></div></div>`,
+      html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #E2E8F0;border-radius:12px;overflow:hidden;"><div style="background:#0A2240;color:#fff;padding:22px;"><p style="margin:0 0 4px;font-size:11px;color:#FDE68A;text-transform:uppercase;letter-spacing:0.08em;">no-reply GRSEI · Talent Unbound</p><h2 style="margin:0;font-size:20px;">Welcome, ${escapeHtml(fullName)}!</h2></div><div style="padding:22px;color:#0F172A;font-size:14px;line-height:1.6;"><p>Your Talent Unbound creator account is ready to use. You can publish immediately. Monetization and the verified badge require separate identity checks and review.</p><p><a href="${GRSEI_WEBSITE_BASE}/talent-unbound#creator-portal" style="display:inline-block;padding:10px 18px;background:#15803D;color:#fff;text-decoration:none;border-radius:8px;font-weight:600;">Open My Dashboard</a></p><p style="font-size:12px;color:#64748B;">Automated email from no-reply GRSEI.</p></div></div>`,
     });
 
     const updatedCreator = enriched.find((c) => c.id === userId) || savedCreator;
@@ -2298,9 +2298,9 @@ async function startServer() {
             ? [`Invited By Referral Code: ${savedCreator.referredByCode}`]
             : []),
           `Creator Invite Code: ${savedCreator.referralCode}`,
-          `Status: Pending Review (15 minutes to 4 hours)`,
+          `Status: Active — creator can publish immediately`,
           ``,
-          `Open GRSEI Admin Dashboard -> Talent Unbound to approve or reject this creator.`,
+          `Open GRSEI Admin Dashboard -> Talent Unbound to monitor this creator and take moderation action if needed.`,
         ].join('\n'),
         html: `
           <div style="font-family: Arial, sans-serif; color: #0F172A; max-width: 640px; margin: 0 auto; border: 1px solid #E2E8F0; border-radius: 10px; overflow: hidden;">
@@ -2308,7 +2308,7 @@ async function startServer() {
               <p style="margin: 0 0 4px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #F59E0B; font-weight: 700;">
                 GRSEI Talent Unbound · Official Creator Verification
               </p>
-              <h2 style="margin: 0; font-size: 20px; font-weight: 600;">New Creator Registration Pending Approval</h2>
+              <h2 style="margin: 0; font-size: 20px; font-weight: 600;">New Talent Unbound Creator Signup</h2>
             </div>
             <div style="padding: 24px; background: #FFFFFF;">
               <table style="width: 100%; border-collapse: collapse; margin-bottom: 18px; font-size: 14px;">
@@ -2319,10 +2319,10 @@ async function startServer() {
                 <tr><td style="padding: 6px 0; color: #64748B;"><strong>Social Link 1:</strong></td><td style="padding: 6px 0;"><a href="${escapeHtml(socialLink1)}">${escapeHtml(socialLink1)}</a></td></tr>
                 <tr><td style="padding: 6px 0; color: #64748B;"><strong>Social Link 2:</strong></td><td style="padding: 6px 0;"><a href="${escapeHtml(socialLink2)}">${escapeHtml(socialLink2)}</a></td></tr>
                 ${savedCreator.referredByCode ? `<tr><td style="padding: 6px 0; color: #64748B;"><strong>Referred By:</strong></td><td style="padding: 6px 0;">${escapeHtml(savedCreator.referredByCode)}</td></tr>` : ''}
-                <tr><td style="padding: 6px 0; color: #64748B;"><strong>Review SLA:</strong></td><td style="padding: 6px 0; color: #D97706; font-weight: 600;">15 minutes – 4 hours</td></tr>
+                <tr><td style="padding: 6px 0; color: #64748B;"><strong>Account status:</strong></td><td style="padding: 6px 0; color: #15803D; font-weight: 600;">Active — immediate publishing</td></tr>
               </table>
               <p style="margin: 0; font-size: 13px; color: #475569;">
-                Log in to <strong>/admin</strong> → <strong>Talent Unbound</strong> to review both social media links and verify this creator.
+                Log in to <strong>/admin</strong> → <strong>Talent Unbound</strong> to monitor this creator and take moderation action if required.
               </p>
             </div>
           </div>
@@ -2442,7 +2442,7 @@ async function startServer() {
         error:
           creator?.status === 'rejected'
             ? 'Your creator account is currently suspended. Contact GRSEI via Live Team Chat.'
-            : 'Your creator account must be approved by GRSEI before publishing posts.',
+            : 'Your creator account must be active to publish posts.',
       });
       return;
     }
@@ -2704,7 +2704,7 @@ async function startServer() {
     const viewerId = await resolveOptionalCreatorId(req);
     const rawCreators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
     const creators = enrichCreatorsWithLevels(rawCreators).filter(
-      (c) => c.status === 'approved'
+      (c) => c.status !== 'rejected'
     );
     const approvedCreatorIds = new Set(creators.map((creator) => creator.id));
     const posts = readJsonSafe<TalentPostRecord[]>(TALENT_POSTS_FILE, []).filter(
