@@ -2436,20 +2436,17 @@ async function startServer() {
     const creators = enrichCreatorsWithLevels(rawCreators);
     const creator = creators.find((c) => c.id === authUser.id);
 
-    if (creator && creator.status === 'rejected') {
+    if (!creator || creator.status !== 'approved') {
       res.status(403).json({
-        error: 'Your creator account is currently suspended. Contact GRSEI via Live Team Chat.',
+        error:
+          creator?.status === 'rejected'
+            ? 'Your creator account is currently suspended. Contact GRSEI via Live Team Chat.'
+            : 'Your creator account must be approved by GRSEI before publishing posts.',
       });
       return;
     }
 
-    const effectiveCreator = creator || {
-      id: authUser.id,
-      fullName: authUser.email.split('@')[0] || 'Creator',
-      stageName: undefined,
-      category: 'Creator',
-      level: 'Starter' as TalentLevel,
-    };
+    const effectiveCreator = creator;
 
     const body = (req.body || {}) as Record<string, unknown>;
     const title = typeof body.title === 'string' ? body.title.trim() : '';
