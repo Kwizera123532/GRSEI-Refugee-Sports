@@ -251,7 +251,7 @@ function mapCreatorRow(row: DbCreatorRow): TalentCreator {
     authProvider,
     socialLink1: row.social_link_1 || undefined,
     socialLink2: row.social_link_2 || undefined,
-    status: row.status || 'approved',
+    status: row.status || 'pending',
     submittedAt: row.submitted_at,
     reviewedAt: row.reviewed_at || undefined,
     referralCode: row.referral_code,
