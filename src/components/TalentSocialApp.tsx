@@ -36,7 +36,6 @@ import {
   addPostComment,
   compressImageToDataUrl,
   deletePostComment,
-  deleteTalentPostInSupabase,
   fetchMyTalentFromSupabase,
   fetchPeerDmThreads,
   fetchPostComments,
@@ -1024,16 +1023,21 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
 
   const handleDeletePost = async (postId: string) => {
     if (!session) return;
-    const ok = await deleteTalentPostInSupabase(postId);
-    if (!ok) {
-      await fetch(`/api/talent/posts/${encodeURIComponent(postId)}`, {
+    try {
+      const res = await fetch(`/api/talent/posts/${encodeURIComponent(postId)}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${session.access_token}` },
-      }).catch(() => null);
+      });
+      if (!res.ok) {
+        flash('err', 'Secure service could not delete this post. No changes were made.');
+        return;
+      }
+      setPosts((prev) => prev.filter((p) => p.id !== postId));
+      flash('ok', 'Post deleted.');
+      onFeedUpdated?.();
+    } catch {
+      flash('err', 'Secure delete service is unavailable. Please try again later.');
     }
-    setPosts((prev) => prev.filter((p) => p.id !== postId));
-    flash('ok', 'Post deleted.');
-    onFeedUpdated?.();
   };
 
   const openCreatorProfile = (id: string) => {
