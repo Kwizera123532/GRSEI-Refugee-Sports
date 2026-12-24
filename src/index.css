@@ -871,3 +871,153 @@
 @media (max-width:380px) {
   .native-app-shell .tu-native-post .tu-native-actions { right:7px !important; bottom:130px !important; }
 }
+
+
+/* Talent Unbound — native mobile screen system aligned to the approved 8-screen reference.
+   All rules are scoped to the Capacitor app; the public GRSEI website is untouched. */
+.native-app-shell {
+  background: #08060f !important;
+  color: #fbf8ff !important;
+  color-scheme: dark;
+}
+.native-app-shell #creator-portal {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.native-app-shell .tu-native-app-inner {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.native-app-shell .tu-native-app-inner > :not(.tu-native-quickbar):not(.tu-native-topbar) {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 70px 12px calc(84px + env(safe-area-inset-bottom));
+}
+.native-app-shell .tu-native-app-inner > :not(.tu-native-quickbar):not(.tu-native-topbar)::-webkit-scrollbar { display:none; }
+.native-app-shell .tu-native-quickbar {
+  min-height: 62px;
+  padding: 7px 10px;
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  gap: 8px;
+  align-items: center;
+  background: rgba(8,6,15,.98);
+  border-bottom: 1px solid rgba(192,132,252,.22);
+}
+.native-app-shell .tu-quickbar-brand {
+  position: static;
+  left: auto;
+  transform: none;
+  justify-self: center;
+  font-size: clamp(13px,3.8vw,17px);
+  letter-spacing: -.05em;
+}
+.native-app-shell .tu-quickbar-actions { display:flex; align-items:center; gap:6px; }
+.native-app-shell .tu-quickbar-actions > button:first-child { display:none !important; }
+.native-app-shell .tu-quick-action,
+.native-app-shell .tu-icon-action {
+  min-width: 42px;
+  min-height: 42px;
+  border: 1px solid rgba(196,181,253,.18);
+  border-radius: 14px;
+  background: #171121;
+  color: #f7eaff;
+}
+.native-app-shell .tu-quick-action.is-live {
+  min-width: 76px;
+  padding: 0 10px;
+  color: #f9a8d4;
+  border-color: rgba(244,114,182,.3);
+  background: rgba(236,72,153,.1);
+}
+.native-app-shell .tu-native-topbar {
+  height: calc(68px + env(safe-area-inset-bottom));
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  background: rgba(8,6,15,.98);
+  border-top: 1px solid rgba(192,132,252,.22);
+}
+.native-app-shell .tu-native-topbar nav { gap: 3px; }
+.native-app-shell .tu-native-topbar nav button {
+  min-width: 0;
+  padding: 6px 4px;
+  border-radius: 15px;
+  color: #bdb3cb;
+  font-size: 10px;
+}
+.native-app-shell .tu-native-topbar nav button[aria-current="page"],
+.native-app-shell .tu-native-topbar nav button[aria-pressed="true"],
+.native-app-shell .tu-native-topbar nav button.bg-\\[\\#0A2240\\] {
+  color: #fff;
+  background: linear-gradient(120deg,#ec4899,#8b5cf6) !important;
+  box-shadow: 0 5px 20px rgba(168,85,247,.22);
+}
+.native-app-shell #creator-portal :is(.bg-white,.bg-slate-50,.bg-slate-100,.bg-\\[\\#F8FAFC\\]) {
+  background: #151020 !important;
+  color: #fbf8ff !important;
+  border-color: rgba(196,181,253,.19) !important;
+}
+.native-app-shell #creator-portal :is(.border-slate-100,.border-slate-200,.border-slate-300) {
+  border-color: rgba(196,181,253,.18) !important;
+}
+.native-app-shell #creator-portal :is(.text-\\[\\#0A2240\\],.text-slate-800,.text-slate-700,.text-slate-600,.text-slate-500,.text-slate-400) {
+  color: #c9bfd7 !important;
+}
+.native-app-shell #creator-portal :is(h1,h2,h3) { color: #fff8ff !important; }
+.native-app-shell #creator-portal :is(.text-\\[\\#0072CE\\],.text-\\[\\#15803D\\]) { color: #c4b5fd !important; }
+.native-app-shell #creator-portal :is(input,textarea,select) {
+  background: #1a1424 !important;
+  color: #fff8ff !important;
+  border-color: rgba(196,181,253,.24) !important;
+}
+.native-app-shell #creator-portal :is(input,textarea,select)::placeholder { color:#8f829f !important; }
+.native-app-shell #creator-portal button[class*="bg-[#15803D]"],
+.native-app-shell #creator-portal button[class*="bg-[#0A2240]"],
+.native-app-shell #creator-portal button[class*="bg-[#0072CE]"] {
+  background: linear-gradient(115deg,#ec4899,#8b5cf6) !important;
+  color: white !important;
+}
+.native-app-shell .tu-settings-page { max-width: 760px; width:100%; margin:0 auto; color:#fff8ff; }
+.native-app-shell .tu-settings-group,
+.native-app-shell .tu-settings-account,
+.native-app-shell .tu-settings-security-card,
+.native-app-shell .tu-notification-screen-card {
+  background: #151020;
+  border: 1px solid rgba(196,181,253,.19);
+  border-radius: 20px;
+  overflow: hidden;
+}
+.native-app-shell .tu-settings-group { margin: 14px 0; padding: 8px 14px; }
+.native-app-shell .tu-settings-group h2 { color:#d8b4fe; letter-spacing:.14em; font-size:10px; font-weight:800; padding:10px 2px; }
+.native-app-shell .tu-settings-row { min-height:66px; color:#fff8ff; border-top:1px solid rgba(196,181,253,.12); }
+.native-app-shell .tu-settings-row small { color:#a99bb8; }
+.native-app-shell .tu-settings-icon { color:#d879f2; }
+.native-app-shell .tu-settings-status { color:#d8b4fe; }
+.native-app-shell .tu-settings-logout { background:linear-gradient(110deg,#ec4899,#8b5cf6); color:#fff; border-radius:14px; }
+.native-app-shell .tu-settings-back { color:#f0abfc; }
+.native-app-shell .tu-native-feed-wrap { min-height:0; padding:0 !important; overflow:hidden !important; }
+.native-app-shell .tu-native-feed { height:100%; }
+.native-app-shell .tu-native-feed:has(.tu-native-post) { padding-bottom:0; }
+.native-app-shell .tu-native-post { background:#08060f; }
+.native-app-shell .tu-native-post video,
+.native-app-shell .tu-native-post img { background:#08060f; }
+.native-app-shell .tu-native-app-inner > .tu-settings-page { padding-top:70px; }
+.native-app-shell .tu-native-app-inner > .tu-settings-page .tu-settings-group { margin-top:12px; }
+.native-app-shell .tu-native-app-inner > .space-y-6,
+.native-app-shell .tu-native-app-inner > .space-y-5 { width:100%; max-width:900px; margin-left:auto; margin-right:auto; }
+.native-app-shell .tu-native-app-inner .rounded-2xl,
+.native-app-shell .tu-native-app-inner .rounded-3xl { border-color:rgba(196,181,253,.19); }
+@media (max-width:380px) {
+  .native-app-shell .tu-native-quickbar { grid-template-columns:auto minmax(0,1fr) auto; gap:5px; padding-left:7px; padding-right:7px; }
+  .native-app-shell .tu-icon-action { min-width:38px; min-height:40px; }
+  .native-app-shell .tu-quick-action.is-live { min-width:68px; }
+  .native-app-shell .tu-quickbar-brand { font-size:13px; }
+}
