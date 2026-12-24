@@ -89,6 +89,55 @@ Required design:
 - Display the server-confirmed count and label estimates/updates honestly. Never fabricate or increment optimistically on refresh.
 - Exclude creator self-views and suspicious/invalid traffic from monetization eligibility and ad revenue attribution. Retain privacy-safe audit data under a published retention policy.
 
+
+## Creator Program eligibility and live progress (founder-approved 2026-12-24)
+
+### Entry requirements
+
+A creator becomes **eligible to apply** for the Talent Unbound Creator Program only when both thresholds are met:
+- At least **10,000 genuine followers** on the creator's account.
+- At least **150,000 qualified genuine views during the preceding rolling 60 days** (the product's two-month qualification window).
+
+Both thresholds must be satisfied at the same eligibility check. The view threshold counts only videos whose uploaded/processed duration is **60 seconds or longer**. A qualifying view is a unique, server-validated view event under the genuine-view rules below; the video does not need to be watched to completion, but the viewer must meet the qualified-view threshold and anti-abuse checks. Shorter videos do not contribute to the 150,000-view Creator Program threshold. Replays, refreshes, creator self-views, bot traffic, purchased/farmed engagement and duplicate events do not count.
+
+The 60-day window is rolling, not a lifetime total or a calendar-month reset. The server calculates the eligible view total from timestamps in the current window. The creator must keep meeting the thresholds until the application is submitted and reviewed; progress can decrease when older views leave the rolling window or invalid traffic is removed.
+
+### Creator Studio live progress counter
+
+Show an always-accessible Creator Program progress panel in Creator Studio with:
+- Genuine followers: current verified count / 10,000.
+- Qualified views on videos at least 60 seconds long: rolling 60-day verified count / 150,000.
+- Remaining amount for each threshold, eligibility state, and the 60-day window dates / countdown context.
+- Last server verification/update time and a clear pending-review state when fraud checks are still running.
+- A clear explanation that estimated or under-review activity is not yet included in the verified total.
+
+The counter must use server-authoritative aggregates and update near-real-time through the app's realtime channel or a safe refresh fallback. Do not increment it optimistically from client events. It must not promise a fixed second-by-second update if the backend/provider has not confirmed the event.
+
+### After thresholds are reached
+
+Reaching the two numerical thresholds changes the state to **Eligible to apply**; it does not automatically bypass identity, legal, policy or payment checks. The creator can submit the Creator Program application, accept the current Creator Monetization Agreement, complete KYC, and provide a supported verified payout destination. GRSEI's authorized review team can approve, reject or request more information for the monetization program. This review is separate from ordinary account signup and publishing, which remain open to creators who are not restricted or suspended.
+
+### Genuine engagement and likes
+
+- Likes are genuine only when created by an authenticated, non-suspended account through the authorized server endpoint and pass rate-limit, duplicate and abuse checks.
+- Enforce one active like per account per post (toggle/unlike must be an auditable state change); do not allow clients to submit arbitrary like totals.
+- Exclude bot/farm/compromised accounts and suspicious coordinated activity from trust and monetization analytics. Likes do not substitute for the 10,000-follower or 150,000-qualified-view requirements.
+- Follower relationships must be real account-to-account follow records. Do not create fake user accounts or fake follow relationships to inflate any creator's eligibility.
+
+### GRSEI official-account-only follower adjustment
+
+The founder authorizes a narrowly scoped admin function to set or reconcile the displayed follower total for the **single verified official GRSEI account only**. Implement this as a server-side, role-protected action with an immutable audit record (admin identity, official account ID, previous value, new value, timestamp and reason). The target account ID must be pinned in server configuration/database ownership records; the client must not choose an arbitrary target. Reject the operation for every other account, including other GRSEI staff/creator accounts. Never create fake user accounts or fake follow relationships through this adjustment. Admin-adjusted display totals must be separately identified in analytics and **must not count as genuine followers for Creator Program eligibility, gifts, monetization, ranking or fraud scoring**. Genuine follower counts remain based on real follow relationships. This tool is not exposed to creators and is not a general follower-editing permission.
+
+### Data model and security requirements
+
+- Store qualifying view events with post ID, creator ID, viewer identity/token, event timestamp, video duration snapshot, qualification decision and fraud/risk outcome.
+- Enforce deduplication and rate limits server-side and aggregate only valid events from videos with duration >= 60 seconds.
+- Store follower relationships as unique authenticated edges and derive genuine counts from those edges or reconciled server-side aggregates.
+- Record likes as unique account/post state, with server-side authorization and anti-abuse checks.
+- Add append-only audit events for admin-only official GRSEI follower adjustments; use least-privilege role checks and server-side allowlisting.
+- Keep pending, valid, invalidated and appealed engagement states distinct so fraud review can remove invalid activity and the progress counter can recalculate safely.
+- Do not use client-supplied counts, user-editable metadata, IP-only identity or admin-adjusted display totals as proof of eligibility.
+
 ## Launch dependencies / release gates
 
 1. Run and review `docs/TALENT_UNBOUND_SUPABASE_AUDIT.sql` against the real Supabase project. Confirm schema, RLS, grants, Storage policies and triggers before any migration.
