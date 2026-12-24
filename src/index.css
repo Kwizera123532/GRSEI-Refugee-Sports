@@ -507,3 +507,24 @@
   .native-app-shell .tu-native-quickbar { padding-left:8px; padding-right:8px; }
   .native-app-shell .tu-quick-action { padding:0 7px; }
 }
+
+
+/* Talent Unbound settings and account security */
+.native-app-shell .tu-settings-page { min-height:calc(100dvh - 120px); padding:10px 15px 24px; color:#fffaff; background:#090711; }
+.native-app-shell .tu-settings-back { width:38px; height:38px; flex:none; border-radius:12px; background:#1b1425; color:#fff; font-size:27px; line-height:1; }
+.native-app-shell .tu-settings-account { display:flex; align-items:center; gap:13px; padding:16px; margin:4px 0 17px; border:1px solid rgba(196,181,253,.18); border-radius:19px; background:linear-gradient(120deg,#1c1428,#171020 65%,#24132a); }
+.native-app-shell .tu-settings-small { flex:none; padding:8px 11px; border:1px solid rgba(244,114,182,.35); border-radius:11px; color:#f9a8d4; font-size:11px; font-weight:700; }
+.native-app-shell .tu-settings-group { margin:0 0 15px; padding:14px 14px 5px; border:1px solid rgba(196,181,253,.13); border-radius:17px; background:#151020; }
+.native-app-shell .tu-settings-group h2 { margin:0 0 6px; color:#d5a5d0; font-size:10px; font-weight:800; letter-spacing:.14em; }
+.native-app-shell .tu-settings-row { display:flex; align-items:center; gap:12px; width:100%; min-height:62px; padding:11px 1px; border-bottom:1px solid rgba(255,255,255,.07); color:#fffaff; text-align:left; }
+.native-app-shell .tu-settings-row:last-child { border-bottom:0; }
+.native-app-shell .tu-settings-row > svg:last-child:not(.tu-settings-icon) { width:16px; height:16px; margin-left:auto; color:#82758f; flex:none; }
+.native-app-shell .tu-settings-icon { width:19px; height:19px; color:#f472b6; flex:none; }
+.native-app-shell .tu-settings-row span { display:flex; flex:1; min-width:0; flex-direction:column; gap:3px; }
+.native-app-shell .tu-settings-row b { font-size:13px; font-weight:700; }
+.native-app-shell .tu-settings-row small { color:#b9adc9; font-size:10px; line-height:1.4; }
+.native-app-shell .tu-settings-static { cursor:default; }
+.native-app-shell .tu-settings-status { flex:none; padding:5px 7px; border-radius:7px; background:rgba(167,139,250,.13); color:#c4b5fd; font-size:9px; font-weight:700; }
+.native-app-shell .tu-settings-footnote { margin:7px 0 10px; padding:9px 2px; color:#9f93ad; font-size:10px; line-height:1.5; }
+.native-app-shell .tu-settings-logout { display:flex; align-items:center; justify-content:center; gap:9px; width:100%; margin:8px 0 13px; padding:14px; border:1px solid rgba(248,113,113,.35); border-radius:14px; background:rgba(127,29,29,.16); color:#fca5a5; font-size:13px; font-weight:800; }
+@media (min-width:700px) { .native-app-shell .tu-settings-page { max-width:760px; margin:0 auto; padding:22px 24px 40px; } }
