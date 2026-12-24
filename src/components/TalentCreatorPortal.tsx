@@ -280,7 +280,7 @@ export function TalentCreatorPortal({
         });
         if (signInError) {
           setAuthSuccess(
-            'Account created. Your creator application is pending GRSEI review. Please sign in below to check its status.'
+            'Account created. Your Talent Unbound creator account is ready to use. Please sign in to start publishing.'
           );
           setAuthMode('login');
         } else {
@@ -288,7 +288,7 @@ export function TalentCreatorPortal({
           setConfirmPassword('');
           setDashNotice({
             type: 'ok',
-            text: 'Welcome to Talent Unbound! Your creator application has been submitted and is awaiting GRSEI approval.',
+            text: 'Welcome to Talent Unbound! Your creator account is ready. You can start publishing now.',
           });
         }
         return;
