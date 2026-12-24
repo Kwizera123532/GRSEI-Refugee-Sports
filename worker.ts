@@ -286,8 +286,8 @@ async function sendTalentCreatorWelcomeEmail(
       '',
       'Welcome to GRSEI Talent Unbound! We have received your creator application.',
       '',
-      'Your application is pending review by the GRSEI team. You can sign in and use Live Team Chat while we review your profile.',
-      'Uploading photos/videos and publishing posts will become available only after GRSEI approves your creator account.',
+      'Your creator account is ready. You can start publishing immediately. Monetization and the verified badge require separate identity checks and review.',
+      'Please follow the community rules. GRSEI may restrict or suspend accounts that violate them.',
       '',
       `Your personal invite code: ${referralCode}`,
       `Open your dashboard: ${GRSEI_WEBSITE_BASE}/talent-unbound`,
@@ -304,7 +304,7 @@ async function sendTalentCreatorWelcomeEmail(
           <h2 style="margin: 0; font-size: 22px; font-weight: 600;">Welcome, ${escapeHtml(fullName)}!</h2>
         </div>
         <div style="padding: 24px; background: #FFFFFF; font-size: 14px; line-height: 1.7;">
-          <p>We have received your <strong>GRSEI Talent Unbound</strong> creator application. Your application is now <strong>pending review</strong> by the GRSEI team.</p>
+          <p>We have received your <strong>GRSEI Talent Unbound</strong> creator application. Your creator account is <strong>ready to use</strong>.</p>
           <p>You may sign in and contact our team through <strong>Live Team Chat</strong> while your profile is reviewed. Uploading media and publishing posts will be enabled only after GRSEI approves your account.</p>
           <p style="margin-top: 16px;">Your personal invite code: <strong style="color:#0A2240;">${escapeHtml(referralCode)}</strong></p>
           <p style="margin: 20px 0;">
@@ -3160,7 +3160,7 @@ export default {
           ? ((await creatorRes.json()) as Array<{ id?: string; status?: string }>)
           : [];
         const creatorRow = creatorRows[0];
-        if (!creatorRow || creatorRow.status !== 'approved') {
+        if (!creatorRow || creatorRow.status === 'rejected') {
           return jsonResponse(
             {
               error:
@@ -3312,7 +3312,7 @@ export default {
           ? mapWorkerCreatorRow(creatorRows[0])
           : null;
 
-        if (!creator || creator.status !== 'approved') {
+        if (!creator || creator.status === 'rejected') {
           return jsonResponse(
             {
               error:
@@ -3990,7 +3990,7 @@ export default {
             ? ((await postsRes.json()) as Array<Record<string, unknown>>)
             : [];
           const approvedCreators = rawCreators.filter(
-            (creator) => String(creator.status || 'pending') === 'approved'
+            (creator) => String(creator.status || 'pending') !== 'rejected'
           );
           const approvedCreatorIds = new Set(
             approvedCreators.map((creator) => String(creator.id || ''))
