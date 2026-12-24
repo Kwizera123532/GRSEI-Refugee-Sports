@@ -3989,14 +3989,22 @@ export default {
           const rawPosts = postsRes.ok
             ? ((await postsRes.json()) as Array<Record<string, unknown>>)
             : [];
+          const approvedCreators = rawCreators.filter(
+            (creator) => String(creator.status || 'pending') === 'approved'
+          );
+          const approvedCreatorIds = new Set(
+            approvedCreators.map((creator) => String(creator.id || ''))
+          );
+          const approvedPosts = rawPosts.filter((post) =>
+            approvedCreatorIds.has(String(post.creator_id || ''))
+          );
           const postCounts = new Map<string, number>();
-          for (const p of rawPosts) {
+          for (const p of approvedPosts) {
             const cid = String(p.creator_id || '');
             if (cid) postCounts.set(cid, (postCounts.get(cid) || 0) + 1);
           }
 
-          const creators = rawCreators
-            .filter((c) => String(c.status || 'approved') !== 'rejected')
+          const creators = approvedCreators
             .map((c) => {
               const id = String(c.id || '');
               const meta = metaMap.get(id);
