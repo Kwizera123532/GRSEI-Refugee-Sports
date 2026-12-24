@@ -2704,10 +2704,11 @@ async function startServer() {
     const viewerId = await resolveOptionalCreatorId(req);
     const rawCreators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
     const creators = enrichCreatorsWithLevels(rawCreators).filter(
-      (c) => c.status !== 'rejected'
+      (c) => c.status === 'approved'
     );
+    const approvedCreatorIds = new Set(creators.map((creator) => creator.id));
     const posts = readJsonSafe<TalentPostRecord[]>(TALENT_POSTS_FILE, []).filter(
-      (p) => p.published
+      (p) => p.published && approvedCreatorIds.has(p.creatorId)
     );
     const social = buildServerSocialSummary(readSocialStore(), viewerId);
     const postCounts = new Map<string, number>();
