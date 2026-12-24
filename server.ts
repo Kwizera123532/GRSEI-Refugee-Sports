@@ -1861,7 +1861,7 @@ async function startServer() {
     const viewerId = await resolveOptionalCreatorId(req);
     const rawCreators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
     const creators = enrichCreatorsWithLevels(rawCreators);
-    const approvedIds = new Set(creators.filter((c) => c.status === 'approved').map((c) => c.id));
+    const approvedIds = new Set(creators.filter((c) => c.status !== 'rejected').map((c) => c.id));
     const creatorMap = new Map(creators.map((c) => [c.id, c]));
     const social = buildServerSocialSummary(readSocialStore(), viewerId);
 
@@ -1886,7 +1886,7 @@ async function startServer() {
       });
 
     const featuredCreators = creators
-      .filter((c) => c.status === 'approved')
+      .filter((c) => c.status !== 'rejected')
       .map((c) => ({
         id: c.id,
         displayName: c.stageName?.trim() || c.fullName,
@@ -2362,7 +2362,7 @@ async function startServer() {
       const authUser = (req as AuthenticatedCreatorRequest).authUser!;
       const rawCreators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
       const creator = rawCreators.find((c) => c.id === authUser.id);
-      if (!creator || creator.status !== 'approved') {
+      if (!creator || creator.status === 'rejected') {
         res.status(403).json({
           error: 'Only verified Talent Unbound creators can upload photos or videos.',
         });
@@ -2437,7 +2437,7 @@ async function startServer() {
     const creators = enrichCreatorsWithLevels(rawCreators);
     const creator = creators.find((c) => c.id === authUser.id);
 
-    if (!creator || creator.status !== 'approved') {
+    if (!creator || creator.status === 'rejected') {
       res.status(403).json({
         error:
           creator?.status === 'rejected'
