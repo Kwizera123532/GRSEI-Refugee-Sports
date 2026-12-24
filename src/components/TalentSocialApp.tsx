@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { Capacitor } from '@capacitor/core';
 import type { Session } from '@supabase/supabase-js';
 import {
   BadgeCheck,
@@ -1194,9 +1195,9 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
       <article
         key={post.id}
         id={`post-${post.id}`}
-        className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs"
+        className={nativeApp ? "tu-native-post relative bg-black overflow-hidden" : "bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs"}
       >
-        <div className="px-4 py-3 flex items-center justify-between gap-3">
+        <div className={nativeApp ? "tu-native-author px-4 py-3 flex items-center justify-between gap-3" : "px-4 py-3 flex items-center justify-between gap-3"}>
           <button
             type="button"
             onClick={() => openCreatorProfile(post.creatorId)}
@@ -1230,7 +1231,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
           )}
         </div>
 
-        <div className="bg-slate-950 relative">
+        <div className={nativeApp ? "tu-native-media bg-black relative" : "bg-slate-950 relative"}>
           {isVideo ? (
             <video
               src={post.mediaUrl}
@@ -1238,7 +1239,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
               playsInline
               preload="metadata"
               onPlay={() => void handleRecordView(post.id)}
-              className="w-full max-h-[520px] object-contain bg-black"
+              className={nativeApp ? "tu-native-video w-full h-full object-cover bg-black" : "w-full max-h-[520px] object-contain bg-black"}
             />
           ) : isYoutube ? (
             <button
@@ -1268,21 +1269,21 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
                 setActiveVideoPost(post);
                 void handleRecordView(post.id);
               }}
-              className="w-full max-h-[520px] overflow-hidden block cursor-pointer"
+              className={nativeApp ? "tu-native-image w-full h-full overflow-hidden block cursor-pointer" : "w-full max-h-[520px] overflow-hidden block cursor-pointer"}
             >
               <ResilientImage
                 src={post.mediaUrl}
                 alt={post.title}
-                className="w-full max-h-[520px] object-cover"
+                className={nativeApp ? "w-full h-full object-cover" : "w-full max-h-[520px] object-cover"}
                 fallbackTitle={post.title}
               />
             </button>
           )}
         </div>
 
-        <div className="p-4 space-y-3">
+        <div className={nativeApp ? "tu-native-details p-4 space-y-3" : "p-4 space-y-3"}>
           {/* Action bar */}
-          <div className="flex items-center justify-between gap-2">
+          <div className={nativeApp ? "tu-native-actions flex items-center justify-between gap-2" : "flex items-center justify-between gap-2"}>
             <div className="flex items-center gap-4">
               <button
                 type="button"
@@ -1413,8 +1414,8 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
   };
 
   return (
-    <section id="creator-portal" className="scroll-mt-24 py-10 sm:py-14 bg-[#F4F6F9]">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-6">
+    <section id="creator-portal" className={nativeApp ? "tu-native-app scroll-mt-0 bg-black text-white" : "scroll-mt-24 py-10 sm:py-14 bg-[#F4F6F9]"}>
+      <div className={nativeApp ? "tu-native-app-inner mx-auto space-y-0" : "max-w-5xl mx-auto px-4 sm:px-6 space-y-6"}>
         {/* Toast */}
         {toast && (
           <div
@@ -1427,14 +1428,14 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
         )}
 
         {/* Top Bar */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div className={nativeApp ? "tu-native-topbar bg-black text-white flex items-center justify-between gap-2" : "bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 shadow-xs flex flex-wrap items-center justify-between gap-3"}>
           <div className="flex items-center gap-2.5">
             <img
               src="/talent-unbound-icon.png"
               alt="Talent Unbound"
               className="w-9 h-9 rounded-xl shadow-xs shrink-0 hidden sm:block"
             />
-            <nav className="flex flex-wrap items-center gap-1">
+            <nav className={nativeApp ? "tu-native-nav flex items-center justify-around gap-1" : "flex flex-wrap items-center gap-1"}>
               {(
                 [
                   { id: 'feed', label: 'Feed', icon: Home },
@@ -1552,7 +1553,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
 
         {/* FEED TAB */}
         {tab === 'feed' && (
-          <div className="space-y-5">
+          <div className={nativeApp ? "tu-native-feed-wrap" : "space-y-5"}>
             <div className="flex items-center justify-between gap-3">
               <div className="inline-flex bg-white border border-slate-200 rounded-xl p-1">
                 {(['all', 'video', 'photo'] as const).map((f) => (
@@ -1603,7 +1604,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
                 </button>
               </div>
             ) : (
-              <div className="max-w-2xl mx-auto space-y-6">
+              <div className={nativeApp ? "tu-native-feed mx-auto" : "max-w-2xl mx-auto space-y-6"}>
                 {visibleFeedPosts.map(renderPostCard)}
               </div>
             )}
