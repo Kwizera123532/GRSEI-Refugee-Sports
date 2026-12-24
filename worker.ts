@@ -3128,10 +3128,14 @@ export default {
           ? ((await creatorRes.json()) as Array<{ id?: string; status?: string }>)
           : [];
         const creatorRow = creatorRows[0];
-        if (creatorRow && creatorRow.status === 'rejected') {
+        if (!creatorRow || creatorRow.status !== 'approved') {
           return jsonResponse(
             {
-              error: 'Your creator account is currently suspended. Contact GRSEI via Live Team Chat.',
+              error:
+                creatorRow?.status === 'rejected'
+                  ? 'Your creator account is currently suspended. Contact GRSEI via Live Team Chat.'
+                  : 'Your creator account must be approved by GRSEI before uploading media.',
+              code: 'CREATOR_NOT_APPROVED',
             },
             403
           );
@@ -3276,23 +3280,20 @@ export default {
           ? mapWorkerCreatorRow(creatorRows[0])
           : null;
 
-        if (creator && creator.status === 'rejected') {
+        if (!creator || creator.status !== 'approved') {
           return jsonResponse(
             {
               error:
-                'Your creator account is currently suspended. Please contact GRSEI through Live Team Chat.',
+                creator?.status === 'rejected'
+                  ? 'Your creator account is currently suspended. Please contact GRSEI through Live Team Chat.'
+                  : 'Your creator account must be approved by GRSEI before publishing posts.',
+              code: 'CREATOR_NOT_APPROVED',
             },
             403
           );
         }
 
-        const effectiveCreator = creator || {
-          id: authUser.id,
-          fullName: authUser.email.split('@')[0] || 'Creator',
-          stageName: undefined,
-          category: 'Creator',
-          level: 'Starter',
-        };
+        const effectiveCreator = creator;
 
         let body: Record<string, unknown> = {};
         try {
