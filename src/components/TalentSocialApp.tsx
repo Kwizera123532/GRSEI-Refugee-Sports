@@ -357,7 +357,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
             coverUrl:
               typeof tp.coverUrl === 'string' && tp.coverUrl ? tp.coverUrl : undefined,
             authProvider: mine?.creator?.authProvider || 'email',
-            status: mine?.creator?.status || 'approved',
+            status: mine?.creator?.status || 'pending',
             submittedAt: mine?.creator?.submittedAt || activeSession.user.created_at,
             referralCode: mine?.creator?.referralCode || '',
             referralCount: mine?.creator?.referralCount || 0,
