@@ -144,7 +144,7 @@ export function TalentCreatorPortal({
       phone: user.user_metadata?.phone ? String(user.user_metadata.phone) : undefined,
       category: 'Creator',
       authProvider: 'email',
-      status: 'approved',
+      status: 'pending',
       submittedAt: user.created_at || new Date().toISOString(),
       referralCode: `TU-${user.id.slice(0, 5).toUpperCase()}`,
       referralCount: 0,
