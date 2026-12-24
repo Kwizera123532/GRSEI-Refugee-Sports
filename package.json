@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "android:sync": "bun run build && bunx cap sync android"
+    "android:sync": "bun run build && bunx cap sync android",
+    "android:build": "bun run android:sync && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
