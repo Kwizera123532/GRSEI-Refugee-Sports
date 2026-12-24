@@ -315,7 +315,10 @@ export async function fetchTalentFeedFromSupabase(): Promise<{
     }
 
     const creators = ((creatorsRes.data as DbCreatorRow[]) || []).map(mapCreatorRow);
-    const posts = ((postsRes.data as DbPostRow[]) || []).map(mapPostRow);
+    const approvedCreatorIds = new Set(creators.map((creator) => creator.id));
+    const posts = ((postsRes.data as DbPostRow[]) || [])
+      .filter((post) => approvedCreatorIds.has(post.creator_id))
+      .map(mapPostRow);
 
     const featuredCreators: FeaturedCreatorSummary[] = creators.map((c) => ({
       id: c.id,
