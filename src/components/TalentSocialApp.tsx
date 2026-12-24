@@ -84,7 +84,7 @@ import { TalentLiveHub } from './TalentLiveHub';
 import { TalentCreatorStudio } from './TalentCreatorStudio';
 import { TalentAdsManager } from './TalentAdsManager';
 
-type AppTab = 'feed' | 'live' | 'creators' | 'post' | 'studio' | 'messages' | 'saved' | 'profile' | 'settings' | 'ads';
+type AppTab = 'feed' | 'live' | 'creators' | 'post' | 'studio' | 'messages' | 'saved' | 'profile' | 'settings' | 'security' | 'notifications' | 'ads';
 type AuthMode = 'login' | 'signup' | 'forgot';
 
 const CATEGORIES = [
@@ -1453,7 +1453,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
                 {peerThreads.length > 0 && <span className="tu-action-dot" />}
               </button>
               <button type="button" className={tab === 'settings' ? 'tu-icon-action active' : 'tu-icon-action'} aria-label="Settings" onClick={() => { if (!requireSignIn()) return; setShowActivityPanel(false); setTab('settings'); }}><Settings className="w-5 h-5" /></button>
-              <button type="button" className={showActivityPanel ? 'tu-icon-action active' : 'tu-icon-action'} aria-label="Activity and notifications" onClick={() => { if (!requireSignIn()) return; setShowActivityPanel((v) => !v); void loadMessages(); }}>
+              <button type="button" className={showActivityPanel ? 'tu-icon-action active' : 'tu-icon-action'} aria-label="Activity and notifications" onClick={() => { if (!requireSignIn()) return; setShowActivityPanel(false); setTab('notifications'); }}>
                 <Bell className="w-5 h-5" />
                 {(peerThreads.length + teamMessages.length) > 0 && <span className="tu-action-dot" />}
               </button>
@@ -1595,6 +1595,60 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
           </div>
         </div>
 
+        {/* SECURITY SCREEN — visual destination matching the approved reference; backend controls remain accurately labelled. */}
+        {tab === 'security' && (
+          <div className="tu-settings-page">
+            <div className="flex items-center gap-3 px-1 py-4">
+              <button type="button" onClick={() => setTab('settings')} className="tu-settings-back" aria-label="Back to settings">‹</button>
+              <div><h1 className="text-2xl font-extrabold">Security</h1><p className="text-sm opacity-65">Protect your Talent Unbound account.</p></div>
+            </div>
+            <section className="tu-settings-group">
+              <h2>PASSWORD</h2>
+              <button type="button" className="tu-settings-row" onClick={() => { setAuthMode('forgot'); setAuthMsg(null); setShowAuthModal(true); }}>
+                <LockKeyhole className="tu-settings-icon" /><span><b>Password</b><small>Request a secure password reset link by email</small></span><span className="tu-settings-status">Change</span>
+              </button>
+            </section>
+            <section className="tu-settings-group">
+              <h2>ACCOUNT PROTECTION</h2>
+              <div className="tu-settings-row tu-settings-static"><ShieldCheck className="tu-settings-icon" /><span><b>Two-step verification</b><small>Additional sign-in verification</small></span><span className="tu-settings-status">Coming soon</span></div>
+              <div className="tu-settings-row tu-settings-static"><Eye className="tu-settings-icon" /><span><b>Login activity</b><small>Recent account access history</small></span><span className="tu-settings-status">Coming soon</span></div>
+              <div className="tu-settings-row tu-settings-static"><LockKeyhole className="tu-settings-icon" /><span><b>Device management</b><small>Manage signed-in devices</small></span><span className="tu-settings-status">Coming soon</span></div>
+            </section>
+            <section className="tu-settings-group">
+              <h2>SESSIONS</h2>
+              <button type="button" className="tu-settings-row" onClick={async () => { const { error } = await supabase.auth.signOut({ scope: 'global' }); if (error) flash('err', error.message); else { setTab('feed'); setViewingProfileId(null); flash('ok', 'Signed out from all active sessions.'); } }}>
+                <LogOut className="tu-settings-icon" /><span><b>Log out of all devices</b><small>End active sessions for this account</small></span><ChevronRight />
+              </button>
+            </section>
+            <div className="tu-settings-security-card p-4 text-sm text-violet-100">Your account is protected by your sign-in credentials. Two-step verification and device history are not active yet.</div>
+          </div>
+        )}
+
+        {/* NOTIFICATIONS SCREEN — activity information only; push delivery is not represented as enabled. */}
+        {tab === 'notifications' && (
+          <div className="tu-settings-page">
+            <div className="flex items-center gap-3 px-1 py-4">
+              <button type="button" onClick={() => setTab('settings')} className="tu-settings-back" aria-label="Back to settings">‹</button>
+              <div><h1 className="text-2xl font-extrabold">Notifications</h1><p className="text-sm opacity-65">Your activity and account updates.</p></div>
+            </div>
+            <section className="tu-settings-group">
+              <h2>ACTIVITY</h2>
+              <div className="tu-settings-row tu-settings-static"><Heart className="tu-settings-icon" /><span><b>Likes</b><small>When someone likes your content</small></span><span className="tu-settings-status">Coming soon</span></div>
+              <div className="tu-settings-row tu-settings-static"><MessageCircle className="tu-settings-icon" /><span><b>Comments</b><small>Comments on your posts</small></span><span className="tu-settings-status">Coming soon</span></div>
+              <div className="tu-settings-row tu-settings-static"><Users className="tu-settings-icon" /><span><b>New followers</b><small>When someone follows your profile</small></span><span className="tu-settings-status">Coming soon</span></div>
+              <div className="tu-settings-row tu-settings-static"><MessageCircle className="tu-settings-icon" /><span><b>Messages</b><small>New creator and support messages</small></span><span className="tu-settings-status">Open Chats</span></div>
+              <div className="tu-settings-row tu-settings-static"><Radio className="tu-settings-icon" /><span><b>LIVE</b><small>Live sessions and creator activity</small></span><span className="tu-settings-status">Coming soon</span></div>
+            </section>
+            <section className="tu-settings-group">
+              <h2>SYSTEM UPDATES</h2>
+              <div className="tu-settings-row tu-settings-static"><BellRing className="tu-settings-icon" /><span><b>Platform updates</b><small>Important Talent Unbound announcements</small></span><span className="tu-settings-status">Coming soon</span></div>
+              <div className="tu-settings-row tu-settings-static"><Megaphone className="tu-settings-icon" /><span><b>Promotions</b><small>Creator opportunities and promotions</small></span><span className="tu-settings-status">Coming soon</span></div>
+            </section>
+            <button type="button" className="tu-settings-logout" onClick={() => { if (requireSignIn()) setTab('messages'); }}>Open Chats</button>
+            <p className="text-center text-[11px] opacity-50 py-4">Push notifications are not enabled in this release.</p>
+          </div>
+        )}
+
         {/* SETTINGS TAB */}
         {tab === 'settings' && (
           <div className={nativeApp ? "tu-settings-page" : "max-w-3xl mx-auto space-y-5"}>
@@ -1631,7 +1685,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
 
             <section className="tu-settings-group">
               <h2>SECURITY</h2>
-              <button type="button" className="tu-settings-row" onClick={() => { setAuthMode('forgot'); setAuthMsg(null); setShowAuthModal(true); }}>
+              <button type="button" className="tu-settings-row" onClick={() => setTab('security')}>
                 <ShieldCheck className="tu-settings-icon" /><span><b>Security checkup</b><small>Reset your password if you suspect account access is unsafe</small></span><ChevronRight />
               </button>
               <button type="button" className="tu-settings-row" onClick={async () => { const { error } = await supabase.auth.signOut({ scope: 'global' }); if (error) flash('err', error.message); else { setTab('feed'); setViewingProfileId(null); setShowActivityPanel(false); flash('ok', 'Signed out from all active sessions.'); } }}>
@@ -1655,9 +1709,9 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
 
             <section className="tu-settings-group">
               <h2>PREFERENCES</h2>
-              <div className="tu-settings-row tu-settings-static">
-                <BellRing className="tu-settings-icon" /><span><b>Notifications</b><small>Push, email and activity notification preferences</small></span><span className="tu-settings-status">Coming soon</span>
-              </div>
+              <button type="button" className="tu-settings-row" onClick={() => setTab('notifications')}>
+                <BellRing className="tu-settings-icon" /><span><b>Notifications</b><small>Push, email and activity notification preferences</small></span><ChevronRight />
+              </button>
               <div className="tu-settings-row tu-settings-static">
                 <Clock3 className="tu-settings-icon" /><span><b>Screen time</b><small>Daily usage reminders and wellbeing tools</small></span><span className="tu-settings-status">Coming soon</span>
               </div>
