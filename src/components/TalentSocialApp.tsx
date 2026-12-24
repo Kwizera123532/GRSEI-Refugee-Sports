@@ -81,8 +81,9 @@ import { ResilientImage } from './ResilientImage';
 import { PWAInstallButton } from './PWAInstallButton';
 import { TalentLiveHub } from './TalentLiveHub';
 import { TalentCreatorStudio } from './TalentCreatorStudio';
+import { TalentAdsManager } from './TalentAdsManager';
 
-type AppTab = 'feed' | 'live' | 'creators' | 'post' | 'studio' | 'messages' | 'saved' | 'profile' | 'settings';
+type AppTab = 'feed' | 'live' | 'creators' | 'post' | 'studio' | 'messages' | 'saved' | 'profile' | 'settings' | 'ads';
 type AuthMode = 'login' | 'signup' | 'forgot';
 
 const CATEGORIES = [
@@ -1665,6 +1666,13 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
             </section>
 
             <section className="tu-settings-group">
+              <h2>BUSINESS & PARTNERSHIPS</h2>
+              <button type="button" className="tu-settings-row" onClick={() => setTab('ads')}>
+                <Globe2 className="tu-settings-icon" /><span><b>Advertise with Talent Unbound</b><small>Reach global audiences through sponsored videos and creator partnerships</small></span><ChevronRight />
+              </button>
+            </section>
+
+            <section className="tu-settings-group">
               <h2>SUPPORT & ABOUT</h2>
               <div className="tu-settings-row tu-settings-static">
                 <CircleHelp className="tu-settings-icon" /><span><b>Help centre</b><small>Guides, safety information and contact support</small></span>
@@ -1680,6 +1688,9 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
             <p className="text-center text-[11px] opacity-45 pb-8">Talent Unbound · Owned by GRSEI · v1.0</p>
           </div>
         )}
+
+        {/* TALENT UNBOUND ADS / ADVERTISER INQUIRIES */}
+        {tab === 'ads' && <TalentAdsManager />}
 
         {/* FEED TAB */}
         {tab === 'feed' && (
