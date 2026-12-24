@@ -301,7 +301,7 @@ export async function fetchTalentFeedFromSupabase(): Promise<{
       supabase
         .from(TALENT_CREATORS_TABLE)
         .select('*')
-        .eq('status', 'approved')
+        .neq('status', 'rejected')
         .order('submitted_at', { ascending: false }),
       supabase
         .from(TALENT_POSTS_TABLE)
