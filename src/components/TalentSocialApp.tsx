@@ -1644,23 +1644,23 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
             <section className="tu-settings-group">
               <h2>PRIVACY</h2>
               <div className="tu-settings-row tu-settings-static">
-                <Eye className="tu-settings-icon" /><span><b>Private account</b><small>Private-account approval controls are not connected yet.</small></span><badge className="tu-settings-status">Coming soon</badge>
+                <Eye className="tu-settings-icon" /><span><b>Private account</b><small>Private-account approval controls are not connected yet.</small></span><span className="tu-settings-status">Coming soon</span>
               </div>
               <div className="tu-settings-row tu-settings-static">
-                <Users className="tu-settings-icon" /><span><b>Interactions and comments</b><small>Comment, mention and message permissions need server-side privacy controls.</small></span><badge className="tu-settings-status">Coming soon</badge>
+                <Users className="tu-settings-icon" /><span><b>Interactions and comments</b><small>Comment, mention and message permissions need server-side privacy controls.</small></span><span className="tu-settings-status">Coming soon</span>
               </div>
               <div className="tu-settings-row tu-settings-static">
-                <ShieldCheck className="tu-settings-icon" /><span><b>Blocked accounts</b><small>Block and report management is not connected yet.</small></span><badge className="tu-settings-status">Coming soon</badge>
+                <ShieldCheck className="tu-settings-icon" /><span><b>Blocked accounts</b><small>Block and report management is not connected yet.</small></span><span className="tu-settings-status">Coming soon</span>
               </div>
             </section>
 
             <section className="tu-settings-group">
               <h2>PREFERENCES</h2>
               <div className="tu-settings-row tu-settings-static">
-                <BellRing className="tu-settings-icon" /><span><b>Notifications</b><small>Push, email and activity notification preferences</small></span><badge className="tu-settings-status">Coming soon</badge>
+                <BellRing className="tu-settings-icon" /><span><b>Notifications</b><small>Push, email and activity notification preferences</small></span><span className="tu-settings-status">Coming soon</span>
               </div>
               <div className="tu-settings-row tu-settings-static">
-                <Clock3 className="tu-settings-icon" /><span><b>Screen time</b><small>Daily usage reminders and wellbeing tools</small></span><badge className="tu-settings-status">Coming soon</badge>
+                <Clock3 className="tu-settings-icon" /><span><b>Screen time</b><small>Daily usage reminders and wellbeing tools</small></span><span className="tu-settings-status">Coming soon</span>
               </div>
             </section>
 
