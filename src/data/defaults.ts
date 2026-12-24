@@ -147,6 +147,7 @@ export const DEFAULT_CMS_STATE: CmsState = {
     donateCardDescription:
       'Online contributions are securely processed through our official GlobalGiving campaign (Project ID: 80457). Every gift strengthens safe youth programmes on the ground.',
   },
+  homeUpdates: [],
   about: {
     headerEyebrow: 'About GRSEI',
     headerHeadline: 'Who We Are: Rooted in Giharo, Driven by Dignity.',

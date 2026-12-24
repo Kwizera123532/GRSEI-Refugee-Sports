@@ -28,6 +28,7 @@ const UNSUB_SECRET_FILE = path.resolve(DATA_DIR, 'unsub-secret.key');
 const SUBMISSIONS_FILE = path.resolve(DATA_DIR, 'submissions.json');
 const TALENT_CREATORS_FILE = path.resolve(DATA_DIR, 'talent-creators.json');
 const TALENT_POSTS_FILE = path.resolve(DATA_DIR, 'talent-posts.json');
+const TALENT_CHAT_FILE = path.resolve(DATA_DIR, 'talent-chat.json');
 const TALENT_UPLOADS_DIR = path.resolve(DATA_DIR, 'talent-uploads');
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -486,12 +487,13 @@ interface TalentCreatorRecord {
   id: string;
   email: string;
   fullName: string;
+  phone?: string;
   stageName?: string;
   category: string;
   bio?: string;
   authProvider: 'google' | 'facebook' | 'email';
-  socialLink1: string;
-  socialLink2: string;
+  socialLink1?: string;
+  socialLink2?: string;
   status: 'pending' | 'approved' | 'rejected';
   submittedAt: string;
   reviewedAt?: string;
@@ -512,7 +514,21 @@ interface TalentPostRecord {
   mediaType: 'photo' | 'video' | 'youtube';
   mediaUrl: string;
   youtubeUrl?: string;
+  durationSeconds?: number;
   published: boolean;
+  createdAt: string;
+}
+
+interface TalentChatRecord {
+  id: string;
+  creatorId: string;
+  creatorName: string;
+  creatorEmail: string;
+  senderRole: 'creator' | 'admin';
+  senderName: string;
+  message: string;
+  readByAdmin: boolean;
+  readByCreator: boolean;
   createdAt: string;
 }
 
@@ -588,6 +604,7 @@ function generateReferralCode(fullName: string, existingCodes: Set<string>): str
 async function sendDirectEmail(params: {
   to: string[];
   replyTo?: string;
+  fromOverride?: string;
   subject: string;
   text: string;
   html: string;
@@ -618,6 +635,7 @@ async function sendDirectEmail(params: {
       });
 
       const fromAddress =
+        params.fromOverride ||
         process.env.SMTP_FROM?.trim() ||
         `GRSEI Website <${process.env.SMTP_USER?.trim()}>`;
 
@@ -640,24 +658,35 @@ async function sendDirectEmail(params: {
   if (status.channel === 'resend') {
     try {
       const apiKey = process.env.RESEND_API_KEY?.trim() || '';
-      const fromAddress =
-        process.env.SMTP_FROM?.trim() || 'GRSEI Website <onboarding@resend.dev>';
+      const fallbackFrom =
+        process.env.RESEND_FROM?.trim() ||
+        process.env.SMTP_FROM?.trim() ||
+        'no-reply GRSEI <onboarding@resend.dev>';
+      const fromAddress = params.fromOverride || fallbackFrom;
 
-      const response = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from: fromAddress,
-          to: params.to,
-          ...(params.replyTo ? { reply_to: stripHeaderNewlines(params.replyTo) } : {}),
+      const sendReq = (sender: string) =>
+        fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            from: sender,
+            to: params.to,
+            ...(params.replyTo ? { reply_to: stripHeaderNewlines(params.replyTo) } : {}),
           subject: cleanSubject,
           text: params.text,
           html: params.html,
         }),
       });
+
+      let response = await sendReq(fromAddress);
+      if (!response.ok && params.fromOverride && fallbackFrom !== fromAddress) {
+        const angleMatch = fallbackFrom.match(/<([^>]+)>/);
+        const fallbackAddr = angleMatch ? angleMatch[1].trim() : fallbackFrom;
+        response = await sendReq(`no-reply GRSEI <${fallbackAddr}>`);
+      }
 
       if (!response.ok) {
         return { emailDelivered: false, emailChannel: 'error' };
@@ -1768,6 +1797,10 @@ async function startServer() {
     const body = (req.body || {}) as Record<string, unknown>;
     const fullName =
       typeof body.fullName === 'string' ? stripHeaderNewlines(body.fullName) : '';
+    const phone =
+      typeof body.phone === 'string'
+        ? stripHeaderNewlines(body.phone).replace(/[^0-9+\-()\s]/g, '').trim().slice(0, 40)
+        : '';
     const stageName =
       typeof body.stageName === 'string' ? stripHeaderNewlines(body.stageName) : '';
     const email =
@@ -1776,7 +1809,9 @@ async function startServer() {
         : '';
     const password = typeof body.password === 'string' ? body.password : '';
     const category =
-      typeof body.category === 'string' ? stripHeaderNewlines(body.category) : '';
+      typeof body.category === 'string' && body.category.trim()
+        ? stripHeaderNewlines(body.category).slice(0, 80)
+        : 'Creator';
     const bio = typeof body.bio === 'string' ? body.bio.trim().slice(0, 600) : '';
     const socialLink1 = normalizeSocialHttpUrl(body.socialLink1);
     const socialLink2 = normalizeSocialHttpUrl(body.socialLink2);
@@ -1793,25 +1828,12 @@ async function startServer() {
       res.status(400).json({ error: 'Please enter a valid email address.' });
       return;
     }
+    if (phone.replace(/\D/g, '').length < 6) {
+      res.status(400).json({ error: 'Please enter a valid phone number.' });
+      return;
+    }
     if (password.length < 8 || password.length > 128) {
       res.status(400).json({ error: 'Password must be between 8 and 128 characters.' });
-      return;
-    }
-    if (!category || category.length > 80) {
-      res.status(400).json({ error: 'Please select your talent category.' });
-      return;
-    }
-    if (!socialLink1 || !socialLink2) {
-      res.status(400).json({
-        error:
-          'Please enter two valid social media links (for example: facebook.com/yourname and tiktok.com/@yourname).',
-      });
-      return;
-    }
-    if (socialLink1.toLowerCase() === socialLink2.toLowerCase()) {
-      res.status(400).json({
-        error: 'Your two social media links must be different profiles.',
-      });
       return;
     }
 
@@ -1832,6 +1854,7 @@ async function startServer() {
           email_confirm: true,
           user_metadata: {
             full_name: fullName,
+            phone,
             stage_name: stageName || null,
           },
         }),
@@ -1890,13 +1913,14 @@ async function startServer() {
       id: userId,
       email,
       fullName,
+      phone: phone || undefined,
       stageName: stageName || undefined,
       category,
       bio: bio || undefined,
       authProvider: 'email',
-      socialLink1,
-      socialLink2,
-      status: 'pending',
+      socialLink1: socialLink1 || undefined,
+      socialLink2: socialLink2 || undefined,
+      status: 'approved',
       submittedAt: new Date().toISOString(),
       referralCode,
       referredByCode: validReferrer ? validReferrer.referralCode : undefined,
@@ -1922,9 +1946,9 @@ async function startServer() {
         category: savedCreator.category,
         bio: savedCreator.bio || null,
         auth_provider: 'email',
-        social_link_1: savedCreator.socialLink1,
-        social_link_2: savedCreator.socialLink2,
-        status: 'pending',
+        social_link_1: savedCreator.socialLink1 || '',
+        social_link_2: savedCreator.socialLink2 || '',
+        status: 'approved',
         submitted_at: savedCreator.submittedAt,
         referral_code: savedCreator.referralCode,
         referred_by_code: savedCreator.referredByCode || null,
@@ -1939,6 +1963,7 @@ async function startServer() {
       body: JSON.stringify({
         user_metadata: {
           full_name: fullName,
+          phone: phone || null,
           stage_name: stageName || null,
           talent_profile: savedCreator,
         },
@@ -1949,18 +1974,34 @@ async function startServer() {
     const emailRes = await sendDirectEmail({
       to: recipients,
       replyTo: email,
-      subject: `[GRSEI Talent Unbound] New Creator Registration: ${fullName} (${category})`,
+      subject: `[GRSEI Talent Unbound] New Member: ${fullName}`,
       text: [
         `New Talent Unbound Creator Registration on www.grseirefugeesports.org`,
         `Full Name: ${fullName}`,
         `Email: ${email}`,
+        `Phone Number: ${phone || 'Not provided'}`,
         `Category: ${category}`,
-        `Social Link 1: ${socialLink1}`,
-        `Social Link 2: ${socialLink2}`,
         `Creator Invite Code: ${referralCode}`,
-        `Open GRSEI Admin Dashboard -> Talent Unbound to verify.`,
+        `Open GRSEI Admin Dashboard to view creators & Live Team Chat.`,
       ].join('\n'),
-      html: `<p>New Talent Unbound registration from <strong>${escapeHtml(fullName)}</strong> (${escapeHtml(email)}). Review in /admin.</p>`,
+      html: `<p>New Talent Unbound registration from <strong>${escapeHtml(fullName)}</strong> (${escapeHtml(email)}, Phone: ${escapeHtml(phone || 'Not provided')}). View in /admin.</p>`,
+    });
+
+    const welcomeRes = await sendDirectEmail({
+      to: [email],
+      fromOverride: 'no-reply GRSEI <noreply@grseirefugeesports.org>',
+      replyTo: 'noreply@grseirefugeesports.org',
+      subject: 'Welcome to GRSEI Talent Unbound — Your Account Is Ready!',
+      text: [
+        `Hello ${fullName},`,
+        '',
+        'Welcome to GRSEI Talent Unbound! Your creator account is now active.',
+        'You can upload Shorts videos (15s minimum, 60s / 1 minute maximum), share photos, and chat live with our team.',
+        `Portal: ${GRSEI_WEBSITE_BASE}/talent-unbound#creator-portal`,
+        '',
+        'This automated message was sent from no-reply GRSEI.',
+      ].join('\n'),
+      html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #E2E8F0;border-radius:12px;overflow:hidden;"><div style="background:#0A2240;color:#fff;padding:22px;"><p style="margin:0 0 4px;font-size:11px;color:#FDE68A;text-transform:uppercase;letter-spacing:0.08em;">no-reply GRSEI · Talent Unbound</p><h2 style="margin:0;font-size:20px;">Welcome, ${escapeHtml(fullName)}!</h2></div><div style="padding:22px;color:#0F172A;font-size:14px;line-height:1.6;"><p>Your Talent Unbound account is now active. Upload <strong>Shorts videos (15s – 60s)</strong>, share photos, or talk to our team using <strong>Live Team Chat</strong>.</p><p><a href="${GRSEI_WEBSITE_BASE}/talent-unbound#creator-portal" style="display:inline-block;padding:10px 18px;background:#15803D;color:#fff;text-decoration:none;border-radius:8px;font-weight:600;">Open My Dashboard</a></p><p style="font-size:12px;color:#64748B;">Automated email from no-reply GRSEI.</p></div></div>`,
     });
 
     const updatedCreator = enriched.find((c) => c.id === userId) || savedCreator;
@@ -1969,6 +2010,7 @@ async function startServer() {
       creator: updatedCreator,
       autoConfirmed: true,
       emailDelivered: emailRes.emailDelivered,
+      welcomeEmailDelivered: welcomeRes.emailDelivered,
     });
   });
 
@@ -2213,19 +2255,27 @@ async function startServer() {
     }
   );
 
-  // Create a Talent Unbound photo/video post (verified creators only)
+  // Create a Talent Unbound photo/short-video/youtube post
   app.post('/api/talent/posts', requireCreatorUser, (req, res) => {
     const authUser = (req as AuthenticatedCreatorRequest).authUser!;
     const rawCreators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
     const creators = enrichCreatorsWithLevels(rawCreators);
     const creator = creators.find((c) => c.id === authUser.id);
 
-    if (!creator || creator.status !== 'approved') {
+    if (creator && creator.status === 'rejected') {
       res.status(403).json({
-        error: 'Your Talent Unbound account is pending verification (15 minutes – 4 hours).',
+        error: 'Your creator account is currently suspended. Contact GRSEI via Live Team Chat.',
       });
       return;
     }
+
+    const effectiveCreator = creator || {
+      id: authUser.id,
+      fullName: authUser.email.split('@')[0] || 'Creator',
+      stageName: undefined,
+      category: 'Creator',
+      level: 'Starter' as TalentLevel,
+    };
 
     const body = (req.body || {}) as Record<string, unknown>;
     const title = typeof body.title === 'string' ? body.title.trim() : '';
@@ -2233,6 +2283,10 @@ async function startServer() {
     const mediaTypeRaw = typeof body.mediaType === 'string' ? body.mediaType.trim() : '';
     const mediaUrl = typeof body.mediaUrl === 'string' ? body.mediaUrl.trim() : '';
     const youtubeUrl = typeof body.youtubeUrl === 'string' ? body.youtubeUrl.trim() : '';
+    const rawDuration =
+      body.durationSeconds !== undefined && body.durationSeconds !== null
+        ? Number(body.durationSeconds)
+        : undefined;
 
     if (!title || title.length > 140) {
       res.status(400).json({ error: 'Please provide a post title (max 140 characters).' });
@@ -2245,6 +2299,15 @@ async function startServer() {
     if (mediaTypeRaw !== 'photo' && mediaTypeRaw !== 'video' && mediaTypeRaw !== 'youtube') {
       res.status(400).json({ error: 'Invalid media type.' });
       return;
+    }
+    if (mediaTypeRaw === 'video' && rawDuration !== undefined) {
+      if (!Number.isFinite(rawDuration) || rawDuration < 15 || rawDuration > 60) {
+        res.status(400).json({
+          error:
+            'Shorts videos must be at least 15 seconds and at most 60 seconds (1 minute).',
+        });
+        return;
+      }
     }
 
     const isLocalTalentUpload = mediaUrl.startsWith('/talent-uploads/');
@@ -2261,15 +2324,18 @@ async function startServer() {
     const posts = readJsonSafe<TalentPostRecord[]>(TALENT_POSTS_FILE, []);
     const newPost: TalentPostRecord = {
       id: crypto.randomUUID(),
-      creatorId: creator.id,
-      creatorName: creator.stageName?.trim() || creator.fullName,
-      creatorCategory: creator.category,
-      creatorLevel: creator.level,
+      creatorId: effectiveCreator.id,
+      creatorName: effectiveCreator.stageName?.trim() || effectiveCreator.fullName,
+      creatorCategory: effectiveCreator.category,
+      creatorLevel: effectiveCreator.level,
       title,
       caption,
       mediaType: mediaTypeRaw,
       mediaUrl: mediaTypeRaw === 'youtube' ? youtubeUrl : mediaUrl,
       ...(mediaTypeRaw === 'youtube' ? { youtubeUrl } : {}),
+      ...(mediaTypeRaw === 'video' && rawDuration !== undefined
+        ? { durationSeconds: Math.round(rawDuration) }
+        : {}),
       published: true,
       createdAt: new Date().toISOString(),
     };
@@ -2297,6 +2363,123 @@ async function startServer() {
       posts.filter((p) => p.id !== id)
     );
     res.json({ ok: true });
+  });
+
+  // Live Team Chat (Creator endpoints)
+  app.get('/api/talent/chat', requireCreatorUser, (req, res) => {
+    const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    const messages = readJsonSafe<TalentChatRecord[]>(TALENT_CHAT_FILE, []).filter(
+      (m) => m.creatorId === authUser.id
+    );
+    res.json({ messages });
+  });
+
+  app.post('/api/talent/chat', requireCreatorUser, (req, res) => {
+    const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    const body = (req.body || {}) as Record<string, unknown>;
+    const text = typeof body.message === 'string' ? body.message.trim().slice(0, 1500) : '';
+    if (!text) {
+      res.status(400).json({ error: 'Please enter a message.' });
+      return;
+    }
+    const creatorName =
+      typeof body.creatorName === 'string' && body.creatorName.trim()
+        ? stripHeaderNewlines(body.creatorName).slice(0, 120)
+        : authUser.email.split('@')[0] || 'Creator';
+
+    const msg: TalentChatRecord = {
+      id: crypto.randomUUID(),
+      creatorId: authUser.id,
+      creatorName,
+      creatorEmail: authUser.email,
+      senderRole: 'creator',
+      senderName: creatorName,
+      message: text,
+      readByAdmin: false,
+      readByCreator: true,
+      createdAt: new Date().toISOString(),
+    };
+    const existing = readJsonSafe<TalentChatRecord[]>(TALENT_CHAT_FILE, []);
+    writeJsonSafe(TALENT_CHAT_FILE, [...existing, msg]);
+    res.status(201).json({ ok: true, message: msg });
+  });
+
+  // Live Team Chat (Admin endpoints)
+  app.get('/api/admin/chat', requireAdmin, (_req, res) => {
+    const all = readJsonSafe<TalentChatRecord[]>(TALENT_CHAT_FILE, []);
+    const byCreator = new Map<
+      string,
+      {
+        creatorId: string;
+        creatorName: string;
+        creatorEmail: string;
+        lastMessage: string;
+        lastSenderRole: 'creator' | 'admin';
+        lastAt: string;
+        unreadCount: number;
+        messages: TalentChatRecord[];
+      }
+    >();
+    for (const m of all) {
+      const existing = byCreator.get(m.creatorId);
+      if (!existing) {
+        byCreator.set(m.creatorId, {
+          creatorId: m.creatorId,
+          creatorName: m.creatorName,
+          creatorEmail: m.creatorEmail,
+          lastMessage: m.message,
+          lastSenderRole: m.senderRole,
+          lastAt: m.createdAt,
+          unreadCount: m.senderRole === 'creator' && !m.readByAdmin ? 1 : 0,
+          messages: [m],
+        });
+      } else {
+        existing.messages.push(m);
+        existing.lastMessage = m.message;
+        existing.lastSenderRole = m.senderRole;
+        existing.lastAt = m.createdAt;
+        if (m.senderRole === 'creator' && !m.readByAdmin) existing.unreadCount += 1;
+      }
+    }
+    const threads = Array.from(byCreator.values()).sort((a, b) =>
+      b.lastAt.localeCompare(a.lastAt)
+    );
+    res.json({ threads });
+  });
+
+  app.post('/api/admin/chat', requireAdmin, (req, res) => {
+    const body = (req.body || {}) as Record<string, unknown>;
+    const creatorId = typeof body.creatorId === 'string' ? body.creatorId.trim() : '';
+    const creatorName =
+      typeof body.creatorName === 'string' && body.creatorName.trim()
+        ? stripHeaderNewlines(body.creatorName).slice(0, 120)
+        : 'Creator';
+    const creatorEmail =
+      typeof body.creatorEmail === 'string'
+        ? stripHeaderNewlines(body.creatorEmail).toLowerCase()
+        : '';
+    const text = typeof body.message === 'string' ? body.message.trim().slice(0, 1500) : '';
+    if (!creatorId || !text) {
+      res.status(400).json({ error: 'Creator ID and message are required.' });
+      return;
+    }
+    const existing = readJsonSafe<TalentChatRecord[]>(TALENT_CHAT_FILE, []).map((m) =>
+      m.creatorId === creatorId ? { ...m, readByAdmin: true } : m
+    );
+    const reply: TalentChatRecord = {
+      id: crypto.randomUUID(),
+      creatorId,
+      creatorName,
+      creatorEmail,
+      senderRole: 'admin',
+      senderName: 'GRSEI Team',
+      message: text,
+      readByAdmin: true,
+      readByCreator: false,
+      createdAt: new Date().toISOString(),
+    };
+    writeJsonSafe(TALENT_CHAT_FILE, [...existing, reply]);
+    res.status(201).json({ ok: true, message: reply });
   });
 
   // Admin: List all Talent Unbound creators and posts

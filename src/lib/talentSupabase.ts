@@ -7,7 +7,13 @@ import {
   getMediaPublicUrl,
   isSafeHttpUrl,
 } from './supabase';
-import type { TalentCreator, TalentLevel, TalentPost } from '../types';
+import type {
+  TalentChatMessage,
+  TalentChatThread,
+  TalentCreator,
+  TalentLevel,
+  TalentPost,
+} from '../types';
 
 export const TALENT_CREATORS_TABLE = 'talent_creators';
 export const TALENT_POSTS_TABLE = 'talent_posts';
@@ -58,14 +64,15 @@ export function normalizeSocialUrl(raw: string): string {
 
 export interface TalentSignupPayload {
   fullName: string;
-  stageName: string;
+  phone: string;
+  stageName?: string;
   email: string;
   password: string;
-  category: string;
-  bio: string;
-  socialLink1: string;
-  socialLink2: string;
-  referredByCode: string;
+  category?: string;
+  bio?: string;
+  socialLink1?: string;
+  socialLink2?: string;
+  referredByCode?: string;
 }
 
 export interface TalentSignupApiResult {
@@ -186,12 +193,13 @@ interface DbCreatorRow {
   id: string;
   email: string;
   full_name: string;
+  phone?: string | null;
   stage_name?: string | null;
   category: string;
   bio?: string | null;
   auth_provider?: string | null;
-  social_link_1: string;
-  social_link_2: string;
+  social_link_1?: string | null;
+  social_link_2?: string | null;
   status: 'pending' | 'approved' | 'rejected';
   submitted_at: string;
   reviewed_at?: string | null;
@@ -212,6 +220,7 @@ interface DbPostRow {
   media_type: 'photo' | 'video' | 'youtube';
   media_url: string;
   youtube_url?: string | null;
+  duration_seconds?: number | null;
   published: boolean;
   created_at: string;
 }
@@ -225,13 +234,14 @@ function mapCreatorRow(row: DbCreatorRow): TalentCreator {
     id: row.id,
     email: row.email,
     fullName: row.full_name,
+    phone: row.phone || undefined,
     stageName: row.stage_name || undefined,
-    category: row.category,
+    category: row.category || 'Creator',
     bio: row.bio || undefined,
     authProvider,
-    socialLink1: row.social_link_1,
-    socialLink2: row.social_link_2,
-    status: row.status,
+    socialLink1: row.social_link_1 || undefined,
+    socialLink2: row.social_link_2 || undefined,
+    status: row.status || 'approved',
     submittedAt: row.submitted_at,
     reviewedAt: row.reviewed_at || undefined,
     referralCode: row.referral_code,
@@ -253,6 +263,10 @@ function mapPostRow(row: DbPostRow): TalentPost {
     mediaType: row.media_type,
     mediaUrl: row.media_url,
     youtubeUrl: row.youtube_url || undefined,
+    durationSeconds:
+      row.duration_seconds !== null && row.duration_seconds !== undefined
+        ? Number(row.duration_seconds)
+        : undefined,
     published: Boolean(row.published),
     createdAt: row.created_at,
   };
@@ -299,8 +313,8 @@ export async function fetchTalentFeedFromSupabase(): Promise<{
       category: c.category,
       level: c.level,
       referralCount: c.referralCount,
-      socialLink1: c.socialLink1,
-      socialLink2: c.socialLink2,
+      socialLink1: c.socialLink1 || '',
+      socialLink2: c.socialLink2 || '',
     }));
 
     return { posts, featuredCreators };
@@ -402,12 +416,13 @@ export async function saveTalentProfileToSupabase(
   user: User,
   payload: {
     fullName: string;
-    stageName: string;
-    category: string;
-    bio: string;
-    socialLink1: string;
-    socialLink2: string;
-    referredByCode: string;
+    phone?: string;
+    stageName?: string;
+    category?: string;
+    bio?: string;
+    socialLink1?: string;
+    socialLink2?: string;
+    referredByCode?: string;
   },
   existingCreator: TalentCreator | null
 ): Promise<{
@@ -428,13 +443,14 @@ export async function saveTalentProfileToSupabase(
     id: user.id,
     email: (user.email || '').toLowerCase(),
     fullName: payload.fullName,
+    phone: payload.phone || existingCreator?.phone || undefined,
     stageName: payload.stageName || undefined,
-    category: payload.category,
+    category: payload.category || 'Creator',
     bio: payload.bio ? payload.bio.slice(0, 600) : undefined,
     authProvider,
-    socialLink1: payload.socialLink1,
-    socialLink2: payload.socialLink2,
-    status: existingCreator?.status || 'pending',
+    socialLink1: payload.socialLink1 || existingCreator?.socialLink1 || undefined,
+    socialLink2: payload.socialLink2 || existingCreator?.socialLink2 || undefined,
+    status: existingCreator?.status === 'rejected' ? 'rejected' : 'approved',
     submittedAt: existingCreator?.submittedAt || new Date().toISOString(),
     reviewedAt: existingCreator?.reviewedAt,
     referralCode,
@@ -443,10 +459,11 @@ export async function saveTalentProfileToSupabase(
     level: existingCreator?.level || 'Starter',
   };
 
-  // Always persist a backup copy in authenticated user_metadata and clear any pending draft
+  // Always persist a backup copy in authenticated user_metadata
   const { error: metaError } = await supabase.auth.updateUser({
     data: {
       full_name: payload.fullName,
+      phone: creatorObj.phone || null,
       talent_profile: creatorObj,
       talent_profile_draft: null,
     },
@@ -461,8 +478,8 @@ export async function saveTalentProfileToSupabase(
     category: creatorObj.category,
     bio: creatorObj.bio || null,
     auth_provider: creatorObj.authProvider,
-    social_link_1: creatorObj.socialLink1,
-    social_link_2: creatorObj.socialLink2,
+    social_link_1: creatorObj.socialLink1 || '',
+    social_link_2: creatorObj.socialLink2 || '',
     status: creatorObj.status,
     submitted_at: creatorObj.submittedAt,
     referral_code: creatorObj.referralCode,
@@ -480,15 +497,12 @@ export async function saveTalentProfileToSupabase(
   }
 
   if (isMissingTableError(tableError)) {
-    if (metaError) {
-      return {
-        creator: creatorObj,
-        isNew,
-        savedToTable: false,
-        error: metaError.message,
-      };
-    }
-    return { creator: creatorObj, isNew, savedToTable: false };
+    return {
+      creator: creatorObj,
+      isNew,
+      savedToTable: false,
+      error: metaError?.message,
+    };
   }
 
   return {
@@ -617,4 +631,94 @@ export async function toggleTalentPostInSupabase(
     .update({ published })
     .eq('id', postId);
   return !error;
+}
+
+export async function fetchTalentChatMessages(
+  accessToken: string
+): Promise<TalentChatMessage[]> {
+  try {
+    const res = await fetch('/api/talent/chat', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!res.ok) return [];
+    const data = (await res.json()) as { messages?: TalentChatMessage[] };
+    return Array.isArray(data.messages) ? data.messages : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function sendTalentChatMessage(
+  accessToken: string,
+  message: string,
+  creatorName: string
+): Promise<{ ok: boolean; message?: TalentChatMessage; error?: string }> {
+  try {
+    const res = await fetch('/api/talent/chat', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ message, creatorName }),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      message?: TalentChatMessage;
+      error?: string;
+    };
+    if (res.ok && data.ok) {
+      return { ok: true, message: data.message };
+    }
+    return { ok: false, error: data.error || 'Could not send message.' };
+  } catch {
+    return { ok: false, error: 'Unable to reach GRSEI team chat right now.' };
+  }
+}
+
+export async function fetchAdminChatThreads(
+  accessToken: string
+): Promise<TalentChatThread[]> {
+  try {
+    const res = await fetch('/api/admin/chat', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!res.ok) return [];
+    const data = (await res.json()) as { threads?: TalentChatThread[] };
+    return Array.isArray(data.threads) ? data.threads : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function sendAdminChatReply(
+  accessToken: string,
+  payload: {
+    creatorId: string;
+    creatorName: string;
+    creatorEmail: string;
+    message: string;
+  }
+): Promise<{ ok: boolean; message?: TalentChatMessage; error?: string }> {
+  try {
+    const res = await fetch('/api/admin/chat', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      message?: TalentChatMessage;
+      error?: string;
+    };
+    if (res.ok && data.ok) {
+      return { ok: true, message: data.message };
+    }
+    return { ok: false, error: data.error || 'Could not send reply.' };
+  } catch {
+    return { ok: false, error: 'Network error while sending reply.' };
+  }
 }

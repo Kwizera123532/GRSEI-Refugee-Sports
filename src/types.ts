@@ -193,8 +193,23 @@ export interface TalentUnboundConfig {
   creatorStories: TalentCreatorStory[];
 }
 
+export interface HomeUpdateItem {
+  id: string;
+  title: string;
+  category: string;
+  message: string;
+  personOrTag?: string;
+  imageUrl?: string;
+  linkUrl?: string;
+  linkLabel?: string;
+  pinned?: boolean;
+  published: boolean;
+  createdAt: string;
+}
+
 export interface CmsState {
   homepage: HomepageConfig;
+  homeUpdates?: HomeUpdateItem[];
   programmes: ProgrammeItem[];
   stories: StoryItem[];
   team: TeamMember[];
@@ -283,12 +298,13 @@ export interface TalentCreator {
   id: string;
   email: string;
   fullName: string;
+  phone?: string;
   stageName?: string;
   category: string;
   bio?: string;
   authProvider: 'google' | 'facebook' | 'email';
-  socialLink1: string;
-  socialLink2: string;
+  socialLink1?: string;
+  socialLink2?: string;
   status: 'pending' | 'approved' | 'rejected';
   submittedAt: string;
   reviewedAt?: string;
@@ -309,8 +325,33 @@ export interface TalentPost {
   mediaType: 'photo' | 'video' | 'youtube';
   mediaUrl: string;
   youtubeUrl?: string;
+  durationSeconds?: number;
   published: boolean;
   createdAt: string;
+}
+
+export interface TalentChatMessage {
+  id: string;
+  creatorId: string;
+  creatorName: string;
+  creatorEmail: string;
+  senderRole: 'creator' | 'admin';
+  senderName: string;
+  message: string;
+  readByAdmin: boolean;
+  readByCreator: boolean;
+  createdAt: string;
+}
+
+export interface TalentChatThread {
+  creatorId: string;
+  creatorName: string;
+  creatorEmail: string;
+  lastMessage: string;
+  lastSenderRole: 'creator' | 'admin';
+  lastAt: string;
+  unreadCount: number;
+  messages: TalentChatMessage[];
 }
 
 

@@ -5,11 +5,9 @@ import {
   ExternalLink,
   HeartHandshake,
   UtensilsCrossed,
-  Sparkles,
-  Compass,
-  Handshake,
-  BarChart3,
   ShieldCheck,
+  Handshake,
+  Pin,
 } from 'lucide-react';
 import { useCms } from '../context/CmsContext';
 import { GENERATED_IMAGES, ORGANIZATION_INFO, VERIFIED_IMPACT_STATS } from '../data/defaults';
@@ -18,37 +16,7 @@ import { trackDonationCheckoutInitiated } from '../lib/googleAds';
 import { ResilientImage } from '../components/ResilientImage';
 import { SeoHead } from '../components/SeoHead';
 import { FestiveLights } from '../components/FestiveLights';
-
-const MENU_GATEWAYS = [
-  {
-    title: 'Our Work',
-    subtitle: 'Six core pillars spanning youth sport, education, creative arts, digital skills, livelihoods, and peacebuilding.',
-    to: '/our-work',
-    cta: 'Open Our Work',
-    icon: Compass,
-  },
-  {
-    title: 'Talent Unbound',
-    subtitle: 'Celebrating young creators, dance, storytelling, and inspiring community journeys in Giharo.',
-    to: '/talent-unbound',
-    cta: 'Explore Talent Unbound',
-    icon: Sparkles,
-  },
-  {
-    title: 'Impact & Stories',
-    subtitle: 'Verified community reach, field updates, authentic documentary photos, and news.',
-    to: '/impact',
-    cta: 'View Impact',
-    icon: BarChart3,
-  },
-  {
-    title: 'Partners & Grants',
-    subtitle: 'Institutional accountability, collaboration pathways, and transparent giving stewardship.',
-    to: '/partners',
-    cta: 'Partner With Us',
-    icon: Handshake,
-  },
-];
+import { DiscoverMenuSlider } from '../components/DiscoverMenuSlider';
 
 export function HomePage() {
   const { cms } = useCms();
@@ -60,6 +28,14 @@ export function HomePage() {
       : GENERATED_IMAGES.heroPitchUnity;
 
   const primaryDonateUrl = ORGANIZATION_INFO.globalGivingUrl;
+  const publishedUpdates = (cms.homeUpdates || [])
+    .filter((item) => item.published)
+    .sort((a, b) => {
+      if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
+      return (b.createdAt || '').localeCompare(a.createdAt || '');
+    })
+    .slice(0, 6);
+  const homePartners = cms.partners || [];
 
   return (
     <>
@@ -279,49 +255,219 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 4. Explore Everything Inside Our Menu — 4 Crisp 3D Gateway Tiles */}
-      <section className="py-16 sm:py-24 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 grsei-3d-stage">
-          <div className="max-w-2xl space-y-2.5">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#15803D]">
-              Discover More
-            </p>
-            <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0A2240]">
-              Explore Our Full Work Through the Menu
-            </h2>
-          </div>
+      {/* 3b. Admin-Controlled Home Updates & Spotlight (aid received, featured people, announcements) */}
+      {publishedUpdates.length > 0 && (
+        <section
+          className="py-16 sm:py-22 bg-white border-b border-slate-200/80"
+          aria-label="Latest Updates and Spotlight"
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#15803D]">
+                  Latest From Giharo · Updates &amp; Spotlight
+                </p>
+                <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0A2240]">
+                  Recent Support, Stories &amp; Milestones
+                </h2>
+              </div>
+              <Link
+                to="/news"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0072CE] hover:text-[#0A2240] transition-colors whitespace-nowrap"
+              >
+                <span>See All News</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
+            </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {MENU_GATEWAYS.map((tile) => {
-              const Icon = tile.icon;
-              return (
-                <Link
-                  key={tile.to}
-                  to={tile.to}
-                  className="grsei-3d-card group rounded-2xl p-6 flex flex-col justify-between space-y-6"
-                >
-                  <div className="space-y-4">
-                    <span className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-gradient-to-br from-[#0A2240] to-[#12335D] text-[#FDE68A] shadow-sm">
-                      <Icon className="w-5 h-5" aria-hidden="true" />
-                    </span>
-                    <h3 className="font-serif text-xl font-semibold text-[#0A2240] group-hover:text-[#15803D] transition-colors">
-                      {tile.title}
-                    </h3>
-                    <p className="text-sm text-slate-600 leading-relaxed">
-                      {tile.subtitle}
-                    </p>
+            <div
+              className={`grid grid-cols-1 gap-6 ${
+                publishedUpdates.length === 1
+                  ? 'max-w-3xl'
+                  : publishedUpdates.length === 2
+                  ? 'md:grid-cols-2'
+                  : 'md:grid-cols-2 lg:grid-cols-3'
+              }`}
+            >
+              {publishedUpdates.map((item) => {
+                const safeImg =
+                  item.imageUrl &&
+                  (isSafeHttpUrl(item.imageUrl) || item.imageUrl.startsWith('/'))
+                    ? item.imageUrl
+                    : null;
+                const safeLink =
+                  item.linkUrl &&
+                  (isSafeHttpUrl(item.linkUrl) || item.linkUrl.startsWith('/'))
+                    ? item.linkUrl
+                    : null;
+
+                return (
+                  <article
+                    key={item.id}
+                    className="grsei-card-editorial rounded-2xl overflow-hidden flex flex-col bg-white border border-slate-200"
+                  >
+                    {safeImg && (
+                      <div className="aspect-[16/10] w-full bg-slate-100 overflow-hidden">
+                        <ResilientImage
+                          src={safeImg}
+                          alt={item.title}
+                          className="w-full h-full object-cover"
+                          fallbackTitle={item.title}
+                        />
+                      </div>
+                    )}
+                    <div className="p-6 flex-1 flex flex-col justify-between gap-4">
+                      <div className="space-y-2.5">
+                        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider">
+                          <span className="text-[#15803D]">{item.category || 'Update'}</span>
+                          {item.pinned && (
+                            <span className="inline-flex items-center gap-1 text-[#D97706]">
+                              <Pin className="w-3 h-3" aria-hidden="true" />
+                              Pinned
+                            </span>
+                          )}
+                          {item.personOrTag && (
+                            <span className="text-slate-500 normal-case tracking-normal font-medium">
+                              · {item.personOrTag}
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="font-serif text-xl font-semibold text-[#0A2240] leading-snug">
+                          {item.title}
+                        </h3>
+                        <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-wrap">
+                          {item.message}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
+                        <span className="text-slate-400">
+                          {item.createdAt ? new Date(item.createdAt).toLocaleDateString() : ''}
+                        </span>
+                        {safeLink && (
+                          safeLink.startsWith('/') ? (
+                            <Link
+                              to={safeLink}
+                              className="inline-flex items-center gap-1 font-semibold text-[#0072CE] hover:text-[#0A2240]"
+                            >
+                              <span>{item.linkLabel || 'Read More'}</span>
+                              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                            </Link>
+                          ) : (
+                            <a
+                              href={safeLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 font-semibold text-[#0072CE] hover:text-[#0A2240]"
+                            >
+                              <span>{item.linkLabel || 'Open Link'}</span>
+                              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                            </a>
+                          )
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 4. High-Quality 3D Right-to-Left Menu Slider */}
+      <DiscoverMenuSlider />
+
+      {/* 4b. Collaborating Organizations & Partners (Self-managed via Admin) */}
+      {homePartners.length > 0 && (
+        <section
+          className="py-16 sm:py-22 bg-[#FAF8F5] border-t border-slate-200/80"
+          aria-label="Partners and Collaborating Organizations"
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="space-y-2 max-w-2xl">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#D97706]">
+                  Collaboration &amp; Trust
+                </p>
+                <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0A2240]">
+                  Partners &amp; Collaborating Organizations
+                </h2>
+                <p className="text-sm sm:text-base text-slate-600">
+                  Organizations and networks standing alongside GRSEI to uplift refugee and vulnerable children, youth, and families in Giharo.
+                </p>
+              </div>
+              <Link
+                to="/partners"
+                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-[#0A2240] bg-white border border-slate-300 hover:border-[#0A2240] rounded-xl transition-colors whitespace-nowrap self-start sm:self-auto"
+              >
+                <Handshake className="w-4 h-4 text-[#15803D]" aria-hidden="true" />
+                <span>View Partners &amp; Collaborate</span>
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {homePartners.map((partner) => {
+                const safeLogo =
+                  partner.logoUrl &&
+                  (isSafeHttpUrl(partner.logoUrl) || partner.logoUrl.startsWith('/'))
+                    ? partner.logoUrl
+                    : null;
+                const safeSite =
+                  partner.website && isSafeHttpUrl(partner.website)
+                    ? partner.website
+                    : null;
+
+                return (
+                  <div
+                    key={partner.id}
+                    className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between gap-4 shadow-xs hover:shadow-md transition-shadow"
+                  >
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-4">
+                        <div className="w-14 h-14 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden p-1.5 shrink-0">
+                          {safeLogo ? (
+                            <img
+                              src={safeLogo}
+                              alt={`${partner.name} logo`}
+                              className="w-full h-full object-contain"
+                            />
+                          ) : (
+                            <Handshake className="w-6 h-6 text-[#0A2240]/60" aria-hidden="true" />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="font-serif text-lg font-semibold text-[#0A2240] truncate">
+                            {partner.name}
+                          </h3>
+                          <p className="text-xs font-medium text-[#15803D] truncate">
+                            {partner.sector}
+                          </p>
+                        </div>
+                      </div>
+                      <p className="text-sm text-slate-600 leading-relaxed line-clamp-3">
+                        {partner.relationshipNote}
+                      </p>
+                    </div>
+
+                    {safeSite && (
+                      <a
+                        href={safeSite}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0072CE] hover:text-[#0A2240] pt-2 border-t border-slate-100"
+                      >
+                        <span>Visit Website</span>
+                        <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                      </a>
+                    )}
                   </div>
-
-                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#15803D] group-hover:text-[#0A2240] transition-colors">
-                    <span>{tile.cta}</span>
-                    <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
-                  </span>
-                </Link>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* 5. Quiet, Prestigious Closing Invitation for Donors & Grantmakers */}
       <section className="relative grsei-wash-seasonal text-white overflow-hidden">

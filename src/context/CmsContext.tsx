@@ -181,9 +181,20 @@ function mergeCmsWithDefaults(loaded: CmsState): CmsState {
     ],
   };
 
+  const mergedHomeUpdates = Array.isArray(loaded.homeUpdates)
+    ? loaded.homeUpdates.filter(
+        (u) =>
+          u &&
+          typeof u.id === 'string' &&
+          typeof u.title === 'string' &&
+          !/730\/43\/P\/CAB\/2025/i.test(`${u.title} ${u.message || ''}`)
+      )
+    : [];
+
   return {
     ...loaded,
     homepage: mergedHomepage,
+    homeUpdates: mergedHomeUpdates,
     stories: finalStories,
     about: {
       ...DEFAULT_CMS_STATE.about!,

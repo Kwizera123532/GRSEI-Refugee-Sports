@@ -15,6 +15,7 @@ import type { TalentPost } from '../types';
 import { ResilientImage } from '../components/ResilientImage';
 import { SeoHead } from '../components/SeoHead';
 import { TalentUnboundHistory } from '../components/TalentUnboundHistory';
+import { TalentCreatorPortal } from '../components/TalentCreatorPortal';
 import { FestiveLights } from '../components/FestiveLights';
 
 export function TalentUnboundPage() {
@@ -97,18 +98,19 @@ export function TalentUnboundPage() {
                 Celebrating music, traditional dance, visual arts, and storytelling created by refugee and host-community youth in Giharo, Burundi.
               </p>
               <div className="pt-2 flex flex-wrap items-center gap-3.5">
+                <button
+                  type="button"
+                  onClick={() => scrollToSection('creator-portal')}
+                  className="inline-flex items-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-[#041022] bg-gradient-to-r from-[#FDE68A] via-[#F59E0B] to-[#D97706] hover:brightness-105 rounded-xl transition-all cursor-pointer"
+                >
+                  <span>Join / Login · Post Shorts</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </button>
                 <Link
                   to="/our-work#talent-development-creative-arts"
                   className="inline-flex items-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white bg-[#15803D] hover:bg-[#166534] border border-[#FDE68A]/35 rounded-xl transition-colors"
                 >
                   <span>Explore Our Work Pillar</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </Link>
-                <Link
-                  to="/news"
-                  className="inline-flex items-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white border border-white/25 hover:bg-white/10 rounded-xl transition-colors"
-                >
-                  <span>Read Stories in News</span>
                 </Link>
               </div>
             </div>
@@ -127,6 +129,9 @@ export function TalentUnboundPage() {
         </div>
         <FestiveLights variant="section" className="relative z-10 pb-1" />
       </section>
+
+      {/* Open Creator Registration, Login, 15s-60s Shorts Dashboard & Live Team Chat */}
+      <TalentCreatorPortal onFeedUpdated={() => void loadPublicFeed()} />
 
       {/* Editorial Creative Showcase History */}
       <TalentUnboundHistory

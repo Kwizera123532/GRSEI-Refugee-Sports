@@ -30,6 +30,9 @@ import {
   AlertCircle,
   Camera,
   Lock,
+  Home,
+  MessageSquare,
+  Menu,
 } from 'lucide-react';
 import {
   AUTHORIZED_ADMIN_EMAIL,
@@ -72,6 +75,8 @@ import { ResilientImage } from '../components/ResilientImage';
 import { SeoHead } from '../components/SeoHead';
 import { AdminSiteEditor } from '../components/AdminSiteEditor';
 import { NewsletterStudioPanel } from '../components/NewsletterStudioPanel';
+import { AdminHomeUpdatesPanel } from '../components/AdminHomeUpdatesPanel';
+import { AdminTeamChatPanel } from '../components/AdminTeamChatPanel';
 import {
   isValidGaMeasurementId,
   isValidGoogleAdsId,
@@ -79,12 +84,15 @@ import {
 } from '../lib/googleAds';
 
 type AdminTab =
+  | 'home_updates'
+  | 'partners'
   | 'media'
   | 'content'
   | 'stories_team'
   | 'submissions'
   | 'newsletter'
   | 'talent'
+  | 'chat'
   | 'payments_export';
 
 const NEWS_CATEGORIES = [
@@ -112,7 +120,9 @@ export function AdminPage() {
   const [newAdminPassword, setNewAdminPassword] = useState('');
   const [updatingPassword, setUpdatingPassword] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<AdminTab>('media');
+  const [activeTab, setActiveTab] = useState<AdminTab>('home_updates');
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [statusNotice, setStatusNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   // Media manager state
@@ -1346,15 +1356,25 @@ export function AdminPage() {
                     {sendingReset ? 'Sending reset...' : 'Forgot password?'}
                   </button>
                 </div>
-                <input
-                  id="admin-password"
-                  type="password"
-                  required
-                  value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
-                  placeholder="Enter your Supabase password"
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
-                />
+                <div className="relative">
+                  <input
+                    id="admin-password"
+                    type={showLoginPassword ? 'text' : 'password'}
+                    required
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder="Enter your Supabase password"
+                    className="w-full px-3.5 py-2.5 pr-10 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg focus:border-[#38BDF8]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowLoginPassword((v) => !v)}
+                    aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
+                  >
+                    {showLoginPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
 
               <button
@@ -1380,119 +1400,240 @@ export function AdminPage() {
     );
   }
 
-  // Authenticated Admin Workspace
+  // Authenticated Admin Workspace (Clean Grouped Sidebar + Main Content)
+  const navGroups: Array<{
+    title: string;
+    items: Array<{ id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number }>;
+  }> = [
+    {
+      title: 'Home & Growth',
+      items: [
+        {
+          id: 'home_updates',
+          label: 'Home Updates & Posts',
+          icon: Home,
+          badge: (cmsDraft.homeUpdates || []).length || undefined,
+        },
+        {
+          id: 'partners',
+          label: 'Partners & Collaborators',
+          icon: Handshake,
+          badge: cmsDraft.partners.length || undefined,
+        },
+      ],
+    },
+    {
+      title: 'Content & Community',
+      items: [
+        { id: 'media', label: 'Media & Gallery', icon: Upload },
+        { id: 'content', label: 'Site Editor', icon: FileText },
+        { id: 'stories_team', label: 'News & Team', icon: Newspaper },
+        {
+          id: 'talent',
+          label: 'Talent Unbound',
+          icon: Award,
+          badge: talentCreators.length || undefined,
+        },
+        { id: 'chat', label: 'Team Live Chat', icon: MessageSquare },
+      ],
+    },
+    {
+      title: 'Operations',
+      items: [
+        {
+          id: 'submissions',
+          label: 'Inbox & Submissions',
+          icon: Inbox,
+          badge: submissions.filter((s) => !s.reviewed && s.type !== 'newsletter').length || undefined,
+        },
+        {
+          id: 'newsletter',
+          label: 'Newsletter Studio',
+          icon: Mail,
+          badge:
+            submissions.filter(
+              (s) =>
+                s.type === 'newsletter' &&
+                s.subscriptionStatus !== 'unsubscribed' &&
+                s.organizationType !== 'unsubscribed'
+            ).length || undefined,
+        },
+        { id: 'payments_export', label: 'Payments, Ads & Export', icon: CreditCard },
+      ],
+    },
+  ];
+
+  const isDarkLegacyTab =
+    activeTab !== 'home_updates' && activeTab !== 'chat';
+
   return (
     <>
       <SeoHead
         title="Admin Dashboard | GRSEI"
-        description="Manage GRSEI gallery media, blog news, programmes, team, partners, and donation options."
+        description="Manage GRSEI Home updates, partners, gallery media, Talent Unbound, live team chat, and operations."
       />
 
-      {/* Admin Top Bar */}
-      <section className="bg-gradient-to-r from-[#040914] via-[#07152B] to-[#0B2245] text-white border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-mono text-[#F59E0B]">
-              Signed in as {session.user.email}
-            </p>
-            <h1 className="font-serif text-2xl sm:text-3xl font-semibold mt-0.5 text-white">
-              GRSEI Administration Workspace
-            </h1>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              to="/news"
-              className="px-3.5 py-2 text-xs sm:text-sm font-medium border border-white/20 bg-white/5 rounded-lg hover:bg-white/10 transition-colors"
+      {/* Clean Compact Top Header */}
+      <div className="bg-[#0A2240] text-white border-b border-white/10">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen((v) => !v)}
+              className="lg:hidden p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+              aria-label="Toggle admin menu"
             >
-              View Live Blog &amp; News
+              <Menu className="w-5 h-5" />
+            </button>
+            <div className="min-w-0">
+              <h1 className="font-serif text-lg sm:text-xl font-semibold text-white truncate">
+                GRSEI Admin Studio
+              </h1>
+              <p className="text-[11px] font-mono text-[#FDE68A] truncate hidden sm:block">
+                {session.user.email}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <Link
+              to="/"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white border border-white/20 bg-white/5 hover:bg-white/15 rounded-lg"
+            >
+              <Home className="w-3.5 h-3.5" />
+              <span>View Home</span>
             </Link>
             <Link
-              to="/gallery"
-              className="px-3.5 py-2 text-xs sm:text-sm font-medium border border-white/20 bg-white/5 rounded-lg hover:bg-white/10 transition-colors"
+              to="/partners"
+              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white border border-white/20 bg-white/5 hover:bg-white/15 rounded-lg"
             >
-              View Live Gallery
+              <Handshake className="w-3.5 h-3.5" />
+              <span>Partners</span>
             </Link>
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium bg-white/10 hover:bg-white/20 rounded-lg transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-white/10 hover:bg-white/20 rounded-lg cursor-pointer"
             >
-              <LogOut className="w-4 h-4" aria-hidden="true" />
+              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Sign Out</span>
             </button>
           </div>
         </div>
+      </div>
 
-        {/* Navigation Tabs */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 overflow-x-auto">
-          <div className="flex items-center gap-1 min-w-max border-t border-white/10 pt-2">
-            {[
-              { id: 'media', label: 'Media & Gallery', icon: Upload },
-              { id: 'content', label: 'Site Editor (Home, Media & Pages)', icon: FileText },
-              { id: 'stories_team', label: 'Blog & News, Team & Partners', icon: Newspaper },
-              { id: 'submissions', label: `Submissions (${submissions.length})`, icon: Inbox },
-              {
-                id: 'newsletter',
-                label: `Newsletter Studio (${submissions.filter((s) => s.type === 'newsletter' && s.subscriptionStatus !== 'unsubscribed' && s.organizationType !== 'unsubscribed').length})`,
-                icon: Mail,
-              },
-              {
-                id: 'talent',
-                label: `Talent Unbound (${talentCreators.filter((c) => c.status === 'pending').length} pending)`,
-                icon: Award,
-              },
-              { id: 'payments_export', label: 'Payments, Ads & Export', icon: CreditCard },
-            ].map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id as AdminTab)}
-                  className={`inline-flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
-                    active
-                      ? 'border-[#F59E0B] text-white'
-                      : 'border-transparent text-slate-300 hover:text-white'
-                  }`}
-                >
-                  <Icon className="w-4 h-4" aria-hidden="true" />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      <section className="py-10 bg-[#050B14] min-h-[70vh]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          {statusNotice && (
-            <div
-              className={`p-4 rounded-xl border flex items-center justify-between gap-4 text-sm ${
-                statusNotice.type === 'ok'
-                  ? 'bg-emerald-950/70 border-emerald-500/35 text-emerald-200'
-                  : 'bg-red-950/70 border-red-500/35 text-red-200'
-              }`}
-              role="status"
+      {/* Main Sidebar + Content Shell */}
+      <div className="min-h-[80vh] bg-[#F1F5F9]">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <div className="flex flex-col lg:flex-row gap-6 items-start">
+            {/* Sidebar Navigation */}
+            <aside
+              className={`${
+                mobileNavOpen ? 'block' : 'hidden'
+              } lg:block w-full lg:w-64 shrink-0 bg-[#0A2240] text-white rounded-2xl p-4 shadow-lg lg:sticky lg:top-24`}
             >
-              <span className="flex items-center gap-2">
-                {statusNotice.type === 'ok' && <CheckCircle2 className="w-4 h-4 text-emerald-400" />}
-                <span>{statusNotice.text}</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => setStatusNotice(null)}
-                aria-label="Dismiss notification"
-                className="p-1 hover:opacity-70"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          )}
+              <nav className="space-y-5" aria-label="Admin navigation">
+                {navGroups.map((group) => (
+                  <div key={group.title} className="space-y-1.5">
+                    <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#FDE68A]/85">
+                      {group.title}
+                    </p>
+                    <div className="space-y-1">
+                      {group.items.map((item) => {
+                        const Icon = item.icon;
+                        const active = activeTab === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                              setActiveTab(item.id);
+                              setMobileNavOpen(false);
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                            }}
+                            className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 text-xs sm:text-sm font-medium rounded-xl transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-[#15803D] text-white shadow-sm'
+                                : 'text-slate-200 hover:bg-white/10 hover:text-white'
+                            }`}
+                          >
+                            <span className="flex items-center gap-2.5 min-w-0">
+                              <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                              <span className="truncate">{item.label}</span>
+                            </span>
+                            {item.badge !== undefined && (
+                              <span
+                                className={`px-2 py-0.5 text-[10px] font-bold rounded-full tabular-nums ${
+                                  active
+                                    ? 'bg-white/20 text-white'
+                                    : 'bg-white/10 text-[#FDE68A]'
+                                }`}
+                              >
+                                {item.badge}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </nav>
+            </aside>
 
-          {/* TAB 1: MEDIA & GALLERY (SUPABASE) */}
-          {activeTab === 'media' && (
+            {/* Active Workspace Area */}
+            <main
+              className={`flex-1 min-w-0 w-full rounded-2xl ${
+                isDarkLegacyTab ? 'bg-[#050B14] p-4 sm:p-6 lg:p-7 shadow-lg' : ''
+              } space-y-6`}
+            >
+              {statusNotice && (
+                <div
+                  className={`p-4 rounded-xl border flex items-center justify-between gap-4 text-sm ${
+                    statusNotice.type === 'ok'
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                      : 'bg-red-50 border-red-200 text-red-800'
+                  }`}
+                  role="status"
+                >
+                  <span className="flex items-center gap-2">
+                    {statusNotice.type === 'ok' && (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    )}
+                    <span>{statusNotice.text}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setStatusNotice(null)}
+                    aria-label="Dismiss notification"
+                    className="p-1 hover:opacity-70 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+
+              {/* NEW TAB: HOME UPDATES & SPOTLIGHT */}
+              {activeTab === 'home_updates' && (
+                <AdminHomeUpdatesPanel
+                  cmsDraft={cmsDraft}
+                  setCmsDraft={setCmsDraft}
+                  savingCms={savingCms}
+                  onSave={saveCmsToServer}
+                  showNotice={showNotice}
+                />
+              )}
+
+              {/* NEW TAB: LIVE TEAM CHAT */}
+              {activeTab === 'chat' && (
+                <AdminTeamChatPanel
+                  accessToken={session.access_token}
+                  showNotice={showNotice}
+                />
+              )}
+
+              {/* TAB 1: MEDIA & GALLERY (SUPABASE) */}
+              {activeTab === 'media' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               {/* Upload / Add YouTube Panel */}
               <div className="lg:col-span-5 grsei-card-3d rounded-2xl p-6 space-y-6">
@@ -2236,7 +2377,12 @@ export function AdminPage() {
                   ))}
                 </div>
               </div>
+            </div>
+          )}
 
+          {/* DEDICATED TAB: PARTNERS & COLLABORATORS */}
+          {activeTab === 'partners' && (
+            <div className="space-y-6">
               {/* Partners & Collaborators Management */}
               <div className="grsei-card-3d rounded-2xl p-6 sm:p-8 space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
@@ -3847,8 +3993,10 @@ export function AdminPage() {
               </div>
             </div>
           )}
+            </main>
+          </div>
         </div>
-      </section>
+      </div>
 
       {/* Edit Media Modal */}
       {editingMedia && (
