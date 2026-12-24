@@ -686,3 +686,188 @@
   .native-app-shell .tu-quickbar-brand { font-size:14px !important; }
   .native-app-shell .tu-native-quickbar { gap:6px !important; }
 }
+
+
+/* === Native vertical short-video feed: real touch scrolling + snap === */
+.native-app-shell #creator-portal.tu-native-app {
+  position:relative !important;
+  width:100% !important;
+  height:100dvh !important;
+  min-height:100dvh !important;
+  max-height:100dvh !important;
+  overflow:hidden !important;
+  overscroll-behavior:none !important;
+}
+.native-app-shell .tu-native-app-inner {
+  display:flex !important;
+  flex-direction:column !important;
+  width:100% !important;
+  height:100dvh !important;
+  min-height:0 !important;
+  max-height:100dvh !important;
+  overflow:hidden !important;
+  padding-top:calc(54px + env(safe-area-inset-top)) !important;
+  padding-bottom:calc(66px + env(safe-area-inset-bottom)) !important;
+}
+.native-app-shell .tu-native-quickbar {
+  top:env(safe-area-inset-top) !important;
+  bottom:auto !important;
+  height:54px !important;
+  min-height:54px !important;
+}
+.native-app-shell .tu-native-topbar {
+  position:fixed !important;
+  top:auto !important;
+  bottom:0 !important;
+  left:0 !important;
+  right:0 !important;
+  z-index:80 !important;
+  height:calc(66px + env(safe-area-inset-bottom)) !important;
+  min-height:calc(66px + env(safe-area-inset-bottom)) !important;
+}
+.native-app-shell .tu-native-topbar > div:first-child {
+  width:100% !important;
+  flex:1 1 100% !important;
+}
+.native-app-shell .tu-native-topbar nav {
+  display:flex !important;
+  width:100% !important;
+  justify-content:space-around !important;
+  gap:2px !important;
+}
+.native-app-shell .tu-native-topbar nav button {
+  display:flex !important;
+  flex:1 1 0 !important;
+  min-width:0 !important;
+  flex-direction:column !important;
+  justify-content:center !important;
+  align-items:center !important;
+  gap:3px !important;
+}
+.native-app-shell .tu-native-topbar > div:last-child { display:none !important; }
+
+/* Remove the legacy filter/action strip from the full-screen native feed. */
+.native-app-shell .tu-native-feed-wrap {
+  display:flex !important;
+  flex:1 1 auto !important;
+  flex-direction:column !important;
+  width:100% !important;
+  min-height:0 !important;
+  height:100% !important;
+  overflow:hidden !important;
+  padding:0 !important;
+}
+.native-app-shell .tu-native-feed-wrap > .flex.items-center.justify-between {
+  display:none !important;
+}
+.native-app-shell .tu-native-feed {
+  display:flex !important;
+  flex:1 1 auto !important;
+  flex-direction:column !important;
+  width:100% !important;
+  max-width:none !important;
+  height:100% !important;
+  min-height:0 !important;
+  max-height:none !important;
+  overflow-x:hidden !important;
+  overflow-y:auto !important;
+  overscroll-behavior-y:contain !important;
+  -webkit-overflow-scrolling:touch !important;
+  scroll-snap-type:y mandatory !important;
+  scroll-behavior:smooth !important;
+  touch-action:pan-y !important;
+  scrollbar-width:none !important;
+  padding:0 !important;
+  margin:0 !important;
+  gap:0 !important;
+}
+.native-app-shell .tu-native-feed::-webkit-scrollbar { display:none !important; }
+.native-app-shell .tu-native-feed > .tu-native-post {
+  position:relative !important;
+  display:flex !important;
+  flex:0 0 100% !important;
+  flex-direction:column !important;
+  width:100% !important;
+  height:100% !important;
+  min-height:100% !important;
+  max-height:100% !important;
+  overflow:hidden !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:#08060f !important;
+  scroll-snap-align:start !important;
+  scroll-snap-stop:always !important;
+  touch-action:pan-y !important;
+}
+.native-app-shell .tu-native-post .tu-native-author {
+  position:absolute !important;
+  z-index:4 !important;
+  top:0 !important;
+  left:0 !important;
+  right:0 !important;
+  min-height:64px !important;
+  padding:12px 14px 20px !important;
+  background:linear-gradient(180deg,rgba(0,0,0,.62),transparent) !important;
+}
+.native-app-shell .tu-native-post .tu-native-media {
+  position:absolute !important;
+  inset:0 !important;
+  width:100% !important;
+  height:100% !important;
+  min-height:100% !important;
+  background:#08060f !important;
+}
+.native-app-shell .tu-native-post .tu-native-media video,
+.native-app-shell .tu-native-post .tu-native-media img,
+.native-app-shell .tu-native-post .tu-native-video,
+.native-app-shell .tu-native-post .tu-native-image {
+  display:block !important;
+  width:100% !important;
+  height:100% !important;
+  max-height:none !important;
+  object-fit:cover !important;
+}
+.native-app-shell .tu-native-post .tu-native-details {
+  position:absolute !important;
+  z-index:5 !important;
+  left:0 !important;
+  right:0 !important;
+  bottom:0 !important;
+  padding:64px 14px calc(14px + env(safe-area-inset-bottom)) !important;
+  background:linear-gradient(0deg,rgba(0,0,0,.82),rgba(0,0,0,.12) 76%,transparent) !important;
+  color:#fff !important;
+}
+.native-app-shell .tu-native-post .tu-native-details p,
+.native-app-shell .tu-native-post .tu-native-details span { color:#fff !important; }
+.native-app-shell .tu-native-post .tu-native-actions {
+  position:absolute !important;
+  right:10px !important;
+  bottom:150px !important;
+  z-index:7 !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  gap:13px !important;
+  width:48px !important;
+}
+.native-app-shell .tu-native-post .tu-native-actions > div {
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  gap:13px !important;
+}
+.native-app-shell .tu-native-post .tu-native-actions button,
+.native-app-shell .tu-native-post .tu-native-actions span {
+  color:#fff !important;
+}
+.native-app-shell .tu-native-post .tu-native-actions button svg {
+  width:26px !important;
+  height:26px !important;
+  filter:drop-shadow(0 1px 3px rgba(0,0,0,.8));
+}
+.native-app-shell .tu-native-post .tu-native-details > :not(.tu-native-actions) {
+  max-width:calc(100% - 58px) !important;
+}
+@media (max-width:380px) {
+  .native-app-shell .tu-native-post .tu-native-actions { right:7px !important; bottom:130px !important; }
+}
