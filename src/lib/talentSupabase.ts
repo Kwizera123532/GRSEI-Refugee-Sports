@@ -460,7 +460,7 @@ export async function saveTalentProfileToSupabase(
     authProvider,
     socialLink1: payload.socialLink1 || existingCreator?.socialLink1 || undefined,
     socialLink2: payload.socialLink2 || existingCreator?.socialLink2 || undefined,
-    status: existingCreator?.status === 'rejected' ? 'rejected' : 'approved',
+    status: existingCreator?.status || 'pending',
     submittedAt: existingCreator?.submittedAt || new Date().toISOString(),
     reviewedAt: existingCreator?.reviewedAt,
     referralCode,
