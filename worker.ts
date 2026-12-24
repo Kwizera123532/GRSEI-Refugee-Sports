@@ -174,7 +174,7 @@ function mapWorkerCreatorRow(row: Record<string, unknown>) {
     authProvider,
     socialLink1: row.social_link_1 ? String(row.social_link_1) : undefined,
     socialLink2: row.social_link_2 ? String(row.social_link_2) : undefined,
-    status: (row.status as 'pending' | 'approved' | 'rejected') || 'approved',
+    status: (row.status as 'pending' | 'approved' | 'rejected') || 'pending',
     submittedAt: String(row.submitted_at || new Date().toISOString()),
     reviewedAt: row.reviewed_at ? String(row.reviewed_at) : undefined,
     referralCode: String(row.referral_code || ''),
