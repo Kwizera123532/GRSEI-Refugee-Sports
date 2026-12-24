@@ -305,7 +305,7 @@ async function sendTalentCreatorWelcomeEmail(
         </div>
         <div style="padding: 24px; background: #FFFFFF; font-size: 14px; line-height: 1.7;">
           <p>We have received your <strong>GRSEI Talent Unbound</strong> creator application. Your creator account is <strong>ready to use</strong>.</p>
-          <p>You may sign in and contact our team through <strong>Live Team Chat</strong> while your profile is reviewed. Uploading media and publishing posts will be enabled only after GRSEI approves your account.</p>
+          <p>You can publish immediately. Monetization and the verified badge require separate identity checks and review.</p>
           <p style="margin-top: 16px;">Your personal invite code: <strong style="color:#0A2240;">${escapeHtml(referralCode)}</strong></p>
           <p style="margin: 20px 0;">
             <a href="${GRSEI_WEBSITE_BASE}/talent-unbound#creator-portal" style="display:inline-block;padding:12px 20px;background:#15803D;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:600;">Go to My Creator Dashboard</a>
@@ -2431,7 +2431,7 @@ export default {
           );
           const [creatorsRes, postsRes, socialRows, metaMap] = await Promise.all([
             fetch(
-              `${SUPABASE_URL}/rest/v1/talent_creators?status=eq.approved&select=id,full_name,stage_name,category,level,referral_count,social_link_1,social_link_2&order=submitted_at.desc`,
+              `${SUPABASE_URL}/rest/v1/talent_creators?status=neq.rejected&select=id,full_name,stage_name,category,level,referral_count,social_link_1,social_link_2&order=submitted_at.desc`,
               {
                 headers: {
                   apikey: SUPABASE_PUBLISHABLE_KEY,
@@ -3166,7 +3166,7 @@ export default {
               error:
                 creatorRow?.status === 'rejected'
                   ? 'Your creator account is currently suspended. Contact GRSEI via Live Team Chat.'
-                  : 'Your creator account must be approved by GRSEI before uploading media.',
+                  : 'Your creator account must be active to upload media.',
               code: 'CREATOR_NOT_APPROVED',
             },
             403
@@ -3318,7 +3318,7 @@ export default {
               error:
                 creator?.status === 'rejected'
                   ? 'Your creator account is currently suspended. Please contact GRSEI through Live Team Chat.'
-                  : 'Your creator account must be approved by GRSEI before publishing posts.',
+                  : 'Your creator account must be active to publish posts.',
               code: 'CREATOR_NOT_APPROVED',
             },
             403
