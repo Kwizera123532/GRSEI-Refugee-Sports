@@ -53,11 +53,6 @@ import {
 } from '../lib/supabase';
 import {
   fetchAuthProviderStatus,
-  isBackendUnavailableStatus,
-  fetchAllTalentAdminFromSupabase,
-  updateCreatorStatusInSupabase,
-  toggleTalentPostInSupabase,
-  deleteTalentPostInSupabase,
   type AuthProviderStatus,
 } from '../lib/talentSupabase';
 import { DEFAULT_CMS_STATE, ORGANIZATION_INFO, PROGRAMME_CATEGORIES } from '../data/defaults';
@@ -329,19 +324,19 @@ export function AdminPage() {
         setTalentTablesReady(true);
         return;
       }
-      const supaData = await fetchAllTalentAdminFromSupabase();
-      setTalentCreators(supaData.creators);
-      setTalentPosts(supaData.posts);
-      setTalentTablesReady(supaData.tablesReady);
+      setTalentCreators([]);
+      setTalentPosts([]);
+      setTalentTablesReady(false);
+      showNotice('err', 'Secure Talent Unbound admin service is unavailable. Creator records were not loaded.');
     } catch {
-      const supaData = await fetchAllTalentAdminFromSupabase();
-      setTalentCreators(supaData.creators);
-      setTalentPosts(supaData.posts);
-      setTalentTablesReady(supaData.tablesReady);
+      setTalentCreators([]);
+      setTalentPosts([]);
+      setTalentTablesReady(false);
+      showNotice('err', 'Secure Talent Unbound admin service could not be reached. Creator records were not loaded.');
     } finally {
       setTalentLoading(false);
     }
-  }, []);
+  }, [showNotice]);
 
   useEffect(() => {
     if (session && isAuthorizedAdmin(session.user)) {
@@ -3443,24 +3438,11 @@ export function AdminPage() {
                                       `${creator.fullName} is now verified and has been notified by email.`
                                     );
                                     void loadTalentAdmin(session.access_token);
-                                  } else if (
-                                    isBackendUnavailableStatus(res.status) &&
-                                    (await updateCreatorStatusInSupabase(creator.id, 'approved'))
-                                  ) {
-                                    void fetch('/api/talent/notify-approval', {
-                                      method: 'POST',
-                                      headers: {
-                                        'Content-Type': 'application/json',
-                                        Authorization: `Bearer ${session.access_token}`,
-                                      },
-                                      body: JSON.stringify({
-                                        email: creator.email,
-                                        fullName: creator.fullName,
-                                        referralCode: creator.referralCode,
-                                      }),
-                                    }).catch(() => undefined);
-                                    showNotice('ok', `${creator.fullName} is now verified.`);
-                                    void loadTalentAdmin(session.access_token);
+                                  } else {
+                                    showNotice(
+                                      'err',
+                                      'Secure admin service is unavailable. Creator status was not changed; please try again.'
+                                    );
                                   }
                                 }}
                                 className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors"
@@ -3484,13 +3466,14 @@ export function AdminPage() {
                                       body: JSON.stringify({ status: 'rejected' }),
                                     }
                                   );
-                                  if (
-                                    res.ok ||
-                                    (isBackendUnavailableStatus(res.status) &&
-                                      (await updateCreatorStatusInSupabase(creator.id, 'rejected')))
-                                  ) {
+                                  if (res.ok) {
                                     showNotice('ok', `${creator.fullName} marked as rejected.`);
                                     void loadTalentAdmin(session.access_token);
+                                  } else {
+                                    showNotice(
+                                      'err',
+                                      'Secure admin service is unavailable. Creator status was not changed; please try again.'
+                                    );
                                   }
                                 }}
                                 className="px-3 py-1.5 text-xs font-medium text-red-300 border border-red-500/35 bg-red-950/30 hover:bg-red-950/60 rounded-lg transition-colors"
@@ -4003,10 +3986,8 @@ export function AdminPage() {
                                   body: JSON.stringify({ published: !post.published }),
                                 }
                               );
-                              if (
-                                isBackendUnavailableStatus(res.status) &&
-                                !(await toggleTalentPostInSupabase(post.id, !post.published))
-                              ) {
+                              if (!res.ok) {
+                                showNotice('err', 'Secure moderation service is unavailable. The post was not changed.');
                                 return;
                               }
                               void loadTalentAdmin(session.access_token);
@@ -4025,8 +4006,9 @@ export function AdminPage() {
                                   headers: { Authorization: `Bearer ${session.access_token}` },
                                 }
                               );
-                              if (isBackendUnavailableStatus(res.status)) {
-                                await deleteTalentPostInSupabase(post.id);
+                              if (!res.ok) {
+                                showNotice('err', 'Secure moderation service is unavailable. The post was not deleted.');
+                                return;
                               }
                               void loadTalentAdmin(session.access_token);
                             }}

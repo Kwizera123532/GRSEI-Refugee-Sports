@@ -174,7 +174,7 @@ function mapWorkerCreatorRow(row: Record<string, unknown>) {
     authProvider,
     socialLink1: row.social_link_1 ? String(row.social_link_1) : undefined,
     socialLink2: row.social_link_2 ? String(row.social_link_2) : undefined,
-    status: (row.status as 'pending' | 'approved' | 'rejected') || 'approved',
+    status: (row.status as 'pending' | 'approved' | 'rejected') || 'pending',
     submittedAt: String(row.submitted_at || new Date().toISOString()),
     reviewedAt: row.reviewed_at ? String(row.reviewed_at) : undefined,
     referralCode: String(row.referral_code || ''),
@@ -280,16 +280,14 @@ async function sendTalentCreatorWelcomeEmail(
   const emailPayloadBase = {
     to: [creatorEmail],
     reply_to: `noreply@grseirefugeesports.org`,
-    subject: 'Welcome to GRSEI Talent Unbound — Your Account Is Ready!',
+    subject: 'We received your Talent Unbound creator application',
     text: [
       `Hello ${fullName},`,
       '',
-      'Welcome to GRSEI Talent Unbound! Your creator account has been created and is now active.',
+      'Welcome to GRSEI Talent Unbound! We have received your creator application.',
       '',
-      'Inside your dashboard you can:',
-      '- Upload Shorts videos (15 seconds minimum, 1 minute / 60 seconds maximum)',
-      '- Share photos and YouTube performances',
-      '- Chat live with the GRSEI team anytime',
+      'Your creator account is ready. You can start publishing immediately. Monetization and the verified badge require separate identity checks and review.',
+      'Please follow the community rules. GRSEI may restrict or suspend accounts that violate them.',
       '',
       `Your personal invite code: ${referralCode}`,
       `Open your dashboard: ${GRSEI_WEBSITE_BASE}/talent-unbound`,
@@ -306,12 +304,8 @@ async function sendTalentCreatorWelcomeEmail(
           <h2 style="margin: 0; font-size: 22px; font-weight: 600;">Welcome, ${escapeHtml(fullName)}!</h2>
         </div>
         <div style="padding: 24px; background: #FFFFFF; font-size: 14px; line-height: 1.7;">
-          <p>Your <strong>GRSEI Talent Unbound</strong> account is now active and ready to use.</p>
-          <ul style="padding-left: 18px; color: #334155;">
-            <li>Post <strong>Shorts videos</strong> (15 seconds minimum, 60 seconds / 1 minute maximum).</li>
-            <li>Share photos or YouTube performances directly to the showcase.</li>
-            <li>Message our team directly through <strong>Live Team Chat</strong> inside your dashboard.</li>
-          </ul>
+          <p>We have received your <strong>GRSEI Talent Unbound</strong> creator application. Your creator account is <strong>ready to use</strong>.</p>
+          <p>You can publish immediately. Monetization and the verified badge require separate identity checks and review.</p>
           <p style="margin-top: 16px;">Your personal invite code: <strong style="color:#0A2240;">${escapeHtml(referralCode)}</strong></p>
           <p style="margin: 20px 0;">
             <a href="${GRSEI_WEBSITE_BASE}/talent-unbound#creator-portal" style="display:inline-block;padding:12px 20px;background:#15803D;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:600;">Go to My Creator Dashboard</a>
@@ -853,6 +847,12 @@ function jsonResponse(payload: unknown, status = 200): Response {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
+      // Talent Unbound's native Capacitor shell calls this API with bearer tokens.
+      // No cookie credentials are used by these endpoints.
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+      'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-File-Name',
+      'Access-Control-Max-Age': '86400',
     },
   });
 }
@@ -1367,6 +1367,18 @@ export default {
   ): Promise<Response> {
     const url = new URL(request.url);
 
+    if (url.pathname.startsWith('/api/') && request.method === 'OPTIONS') {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+          'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-File-Name',
+          'Access-Control-Max-Age': '86400',
+        },
+      });
+    }
+
     if (
       url.pathname.startsWith('/api/') ||
       url.pathname.startsWith('/talent-uploads/')
@@ -1377,10 +1389,20 @@ export default {
         env.BACKEND_URL.trim().startsWith('http')
       ) {
         try {
-          return await proxyToBackend(
+          const proxied = await proxyToBackend(
             request,
             env.BACKEND_URL.trim()
           );
+          const headers = new Headers(proxied.headers);
+          headers.set('Access-Control-Allow-Origin', '*');
+          headers.set('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
+          headers.set('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-File-Name');
+          headers.set('Access-Control-Max-Age', '86400');
+          return new Response(proxied.body, {
+            status: proxied.status,
+            statusText: proxied.statusText,
+            headers,
+          });
         } catch {
           return jsonResponse(
             {
@@ -1413,7 +1435,12 @@ export default {
       ) {
         return new Response(null, {
           status: 204,
-          headers: { 'Cache-Control': 'no-store' },
+          headers: {
+            'Cache-Control': 'no-store',
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+            'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-File-Name',
+          },
         });
       }
 
@@ -2404,7 +2431,7 @@ export default {
           );
           const [creatorsRes, postsRes, socialRows, metaMap] = await Promise.all([
             fetch(
-              `${SUPABASE_URL}/rest/v1/talent_creators?status=eq.approved&select=id,full_name,stage_name,category,level,referral_count,social_link_1,social_link_2&order=submitted_at.desc`,
+              `${SUPABASE_URL}/rest/v1/talent_creators?status=neq.rejected&select=id,full_name,stage_name,category,level,referral_count,social_link_1,social_link_2&order=submitted_at.desc`,
               {
                 headers: {
                   apikey: SUPABASE_PUBLISHABLE_KEY,
@@ -2436,32 +2463,37 @@ export default {
             >;
             const social = buildWorkerSocialSummary(socialRows, viewer?.id);
 
-            const posts = rawPosts.map((p) => {
-              const pid = String(p.id || '');
-              const cid = String(p.creator_id || '');
-              const meta = metaMap.get(cid);
-              const stats = social.postStats[pid];
-              return {
-                id: p.id,
-                creatorId: p.creator_id,
-                creatorName: meta?.stageName || p.creator_name,
-                creatorAvatarUrl: meta?.avatarUrl || undefined,
-                creatorCategory: meta?.category || p.creator_category,
-                creatorLevel: p.creator_level,
-                title: p.title,
-                caption: p.caption || '',
-                mediaType: p.media_type,
-                mediaUrl: p.media_url,
-                youtubeUrl: p.youtube_url || undefined,
-                published: Boolean(p.published),
-                createdAt: p.created_at,
-                viewsCount: stats?.viewsCount || 0,
-                likesCount: stats?.likesCount || 0,
-                commentsCount: stats?.commentsCount || 0,
-                likedByMe: Boolean(stats?.likedByMe),
-                savedByMe: Boolean(stats?.savedByMe),
-              };
-            });
+            const approvedCreatorIds = new Set(
+              creators.map((creator) => String(creator.id || ''))
+            );
+            const posts = rawPosts
+              .filter((post) => approvedCreatorIds.has(String(post.creator_id || '')))
+              .map((p) => {
+                const pid = String(p.id || '');
+                const cid = String(p.creator_id || '');
+                const meta = metaMap.get(cid);
+                const stats = social.postStats[pid];
+                return {
+                  id: p.id,
+                  creatorId: p.creator_id,
+                  creatorName: meta?.stageName || p.creator_name,
+                  creatorAvatarUrl: meta?.avatarUrl || undefined,
+                  creatorCategory: meta?.category || p.creator_category,
+                  creatorLevel: p.creator_level,
+                  title: p.title,
+                  caption: p.caption || '',
+                  mediaType: p.media_type,
+                  mediaUrl: p.media_url,
+                  youtubeUrl: p.youtube_url || undefined,
+                  published: Boolean(p.published),
+                  createdAt: p.created_at,
+                  viewsCount: stats?.viewsCount || 0,
+                  likesCount: stats?.likesCount || 0,
+                  commentsCount: stats?.commentsCount || 0,
+                  likedByMe: Boolean(stats?.likedByMe),
+                  savedByMe: Boolean(stats?.savedByMe),
+                };
+              });
 
             const featuredCreators = creators.map((c) => {
               const cid = String(c.id || '');
@@ -2746,7 +2778,7 @@ export default {
           auth_provider: 'email',
           social_link_1: socialLink1 || '',
           social_link_2: socialLink2 || '',
-          status: 'approved',
+          status: 'pending',
           submitted_at: submittedAt,
           referral_code: referralCode,
           referred_by_code: matchedReferredByCode,
@@ -2763,7 +2795,7 @@ export default {
         const creator = {
           ...mapWorkerCreatorRow(savedRows[0] || dbRow),
           phone: phone || undefined,
-          status: 'approved' as const,
+          status: 'pending' as const,
         };
 
         // Save backup profile copy inside auth user_metadata (always stores phone & active status)
@@ -3026,7 +3058,7 @@ export default {
           auth_provider: existing?.authProvider || authUser.provider,
           social_link_1: socialLink1 || existing?.socialLink1 || '',
           social_link_2: socialLink2 || existing?.socialLink2 || '',
-          status: existing?.status === 'rejected' ? 'rejected' : 'approved',
+          status: existing?.status || 'pending',
           submitted_at: existing?.submittedAt || new Date().toISOString(),
           referral_code: referralCode,
           referred_by_code: matchedReferredByCode,
@@ -3128,10 +3160,14 @@ export default {
           ? ((await creatorRes.json()) as Array<{ id?: string; status?: string }>)
           : [];
         const creatorRow = creatorRows[0];
-        if (creatorRow && creatorRow.status === 'rejected') {
+        if (!creatorRow || creatorRow.status === 'rejected') {
           return jsonResponse(
             {
-              error: 'Your creator account is currently suspended. Contact GRSEI via Live Team Chat.',
+              error:
+                creatorRow?.status === 'rejected'
+                  ? 'Your creator account is currently suspended. Contact GRSEI via Live Team Chat.'
+                  : 'Your creator account must be active to upload media.',
+              code: 'CREATOR_NOT_APPROVED',
             },
             403
           );
@@ -3276,23 +3312,20 @@ export default {
           ? mapWorkerCreatorRow(creatorRows[0])
           : null;
 
-        if (creator && creator.status === 'rejected') {
+        if (!creator || creator.status === 'rejected') {
           return jsonResponse(
             {
               error:
-                'Your creator account is currently suspended. Please contact GRSEI through Live Team Chat.',
+                creator?.status === 'rejected'
+                  ? 'Your creator account is currently suspended. Please contact GRSEI through Live Team Chat.'
+                  : 'Your creator account must be active to publish posts.',
+              code: 'CREATOR_NOT_APPROVED',
             },
             403
           );
         }
 
-        const effectiveCreator = creator || {
-          id: authUser.id,
-          fullName: authUser.email.split('@')[0] || 'Creator',
-          stageName: undefined,
-          category: 'Creator',
-          level: 'Starter',
-        };
+        const effectiveCreator = creator;
 
         let body: Record<string, unknown> = {};
         try {
@@ -3956,14 +3989,22 @@ export default {
           const rawPosts = postsRes.ok
             ? ((await postsRes.json()) as Array<Record<string, unknown>>)
             : [];
+          const approvedCreators = rawCreators.filter(
+            (creator) => String(creator.status || 'pending') !== 'rejected'
+          );
+          const approvedCreatorIds = new Set(
+            approvedCreators.map((creator) => String(creator.id || ''))
+          );
+          const approvedPosts = rawPosts.filter((post) =>
+            approvedCreatorIds.has(String(post.creator_id || ''))
+          );
           const postCounts = new Map<string, number>();
-          for (const p of rawPosts) {
+          for (const p of approvedPosts) {
             const cid = String(p.creator_id || '');
             if (cid) postCounts.set(cid, (postCounts.get(cid) || 0) + 1);
           }
 
-          const creators = rawCreators
-            .filter((c) => String(c.status || 'approved') !== 'rejected')
+          const creators = approvedCreators
             .map((c) => {
               const id = String(c.id || '');
               const meta = metaMap.get(id);

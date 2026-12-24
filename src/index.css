@@ -279,3 +279,745 @@
     animation: none !important;
   }
 }
+
+
+/* Talent Unbound native Android app presentation */
+.native-app-shell { min-height: 100dvh; height: 100dvh; overflow: hidden; background: #05070c; color: #fff; }
+.native-app-shell > main { min-height: 0; flex: 1; overflow: hidden; }
+.native-app-shell #creator-portal { height: 100%; min-height: 0; padding: 0; overflow: hidden; }
+.tu-native-app-inner { width: 100%; height: 100%; max-width: none; display: flex; flex-direction: column; }
+.tu-native-topbar { position: fixed; z-index: 50; left: 0; right: 0; bottom: 0; height: calc(62px + env(safe-area-inset-bottom)); padding: 7px 8px calc(7px + env(safe-area-inset-bottom)); border-top: 1px solid rgba(255,255,255,.12); background: rgba(5,7,12,.96); backdrop-filter: blur(18px); }
+.tu-native-topbar > div:first-child { width: 100%; min-width: 0; }
+.tu-native-topbar nav { width: 100%; overflow-x: auto; scrollbar-width: none; }
+.tu-native-topbar nav::-webkit-scrollbar { display:none; }
+.tu-native-topbar nav button { flex: 1 0 auto; display:flex; flex-direction:column; gap:3px; align-items:center; justify-content:center; padding:5px 8px; color:#aab2c0; font-size:10px; background:transparent; border-radius:10px; }
+.tu-native-topbar nav button.bg-\\[\\#0A2240\\] { color:#f6c65b; background:rgba(255,255,255,.08); }
+.tu-native-topbar nav button svg { width:20px; height:20px; }
+.tu-native-topbar > div:last-child { display:none; }
+.tu-native-feed-wrap { flex:1; min-height:0; height:100%; padding:0; }
+.tu-native-feed { width:100%; height:100%; max-width:none; display:flex; flex-direction:column; gap:0; }
+.tu-native-feed > .tu-native-post { flex:0 0 100%; height:100%; min-height:0; border:0; border-radius:0; box-shadow:none; scroll-snap-align:start; }
+.tu-native-feed:has(.tu-native-post) { overflow-y:auto; overscroll-behavior-y:contain; scroll-snap-type:y mandatory; scrollbar-width:none; padding-bottom:calc(62px + env(safe-area-inset-bottom)); }
+.tu-native-feed:has(.tu-native-post)::-webkit-scrollbar { display:none; }
+.tu-native-post { display:flex; flex-direction:column; justify-content:center; }
+.tu-native-author { position:absolute; z-index:4; top:env(safe-area-inset-top); left:0; right:68px; color:white; background:linear-gradient(180deg,rgba(0,0,0,.42),transparent); }
+.tu-native-author p { color:white !important; }
+.tu-native-media { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
+.tu-native-video, .tu-native-image img { width:100%; height:100%; max-height:none; object-fit:cover; }
+.tu-native-details { position:absolute; z-index:5; left:0; right:76px; bottom:calc(72px + env(safe-area-inset-bottom)); padding:18px 14px 12px; color:white; background:linear-gradient(0deg,rgba(0,0,0,.64),transparent); pointer-events:none; }
+.tu-native-details h3, .tu-native-details p { color:white !important; text-shadow:0 1px 3px rgba(0,0,0,.55); }
+.tu-native-details > div:first-child { position:absolute; right:-64px; bottom:0; width:52px; display:flex; flex-direction:column; align-items:center; gap:22px; pointer-events:auto; }
+.tu-native-details > div:first-child button, .tu-native-details > div:first-child span { color:white !important; display:flex; flex-direction:column; align-items:center; gap:3px; text-shadow:0 1px 3px #000; }
+.tu-native-details > div:first-child svg { width:28px; height:28px; filter:drop-shadow(0 1px 3px #000); }
+.tu-native-details > div:nth-child(2) { padding-top:10px; }
+.tu-native-details > div:nth-child(2) h3 { font-size:15px; }
+.tu-native-details > div:nth-child(2) p { font-size:13px; }
+.tu-native-post .tu-native-actions { display:contents; }
+.tu-native-post .tu-native-actions > div:last-child { display:none; }
+.tu-native-post .tu-native-actions > div:first-child { position:absolute; z-index:6; right:12px; bottom:calc(148px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; align-items:center; gap:22px; }
+.tu-native-post .tu-native-actions button { color:white !important; flex-direction:column; gap:3px; text-shadow:0 1px 3px #000; }
+.tu-native-post .tu-native-actions button svg { width:28px; height:28px; filter:drop-shadow(0 1px 3px #000); }
+.tu-native-post .tu-native-actions button span { font-size:11px; }
+.tu-native-post .tu-native-actions + div { color:white; }
+.tu-native-app .tu-native-feed-wrap > div:first-child:not(.tu-native-feed) { display:none; }
+.tu-native-app .tu-native-feed-wrap > div:not(.tu-native-feed) { color:white; }
+.tu-native-app .tu-native-feed-wrap .bg-white { background:#111827; border-color:#273244; }
+.tu-native-app .tu-native-post video { outline:none; }
+@media (max-width:380px) { .tu-native-topbar nav button { padding-left:5px; padding-right:5px; } }
+
+
+/* Talent Unbound visual identity — original pink / violet / obsidian palette.
+   Scoped to the native app so the GRSEI public website keeps its own brand. */
+.native-app-shell {
+  --tu-bg: #090711;
+  --tu-surface: #151020;
+  --tu-surface-raised: #20172d;
+  --tu-pink: #f472b6;
+  --tu-pink-strong: #ec4899;
+  --tu-purple: #a78bfa;
+  --tu-purple-strong: #8b5cf6;
+  --tu-text: #fffaff;
+  --tu-muted: #c4b8d5;
+  background: var(--tu-bg);
+  color: var(--tu-text);
+}
+.native-app-shell .tu-native-topbar {
+  background: rgba(9, 7, 17, .94);
+  border-top-color: rgba(196, 181, 253, .18);
+}
+.native-app-shell .tu-native-topbar nav button {
+  color: #b8aec8;
+  transition: color .18s ease, background .18s ease;
+}
+.native-app-shell .tu-native-topbar nav button:focus-visible {
+  outline: 2px solid var(--tu-pink);
+  outline-offset: 3px;
+}
+.native-app-shell .tu-native-topbar nav button[aria-current="page"],
+.native-app-shell .tu-native-topbar nav button[aria-pressed="true"] {
+  color: var(--tu-pink);
+  background: linear-gradient(135deg, rgba(236,72,153,.16), rgba(139,92,246,.2));
+}
+.native-app-shell .tu-native-author,
+.native-app-shell .tu-native-details {
+  color: var(--tu-text);
+}
+.native-app-shell .tu-native-details > div:first-child button:active {
+  color: var(--tu-pink) !important;
+  transform: scale(.96);
+}
+.native-app-shell button[class*="bg-[#0A2240]"],
+.native-app-shell .bg-\[\#0A2240\] {
+  background: linear-gradient(135deg, var(--tu-purple-strong), var(--tu-pink-strong)) !important;
+  color: white !important;
+}
+.native-app-shell button[class*="text-[#FDE68A]"],
+.native-app-shell .text-\[\#FDE68A\] {
+  color: #f9a8d4 !important;
+}
+.native-app-shell :is(input, textarea, select) {
+  background: var(--tu-surface) !important;
+  color: var(--tu-text) !important;
+  border-color: rgba(196,181,253,.24) !important;
+}
+.native-app-shell :is(input, textarea, select):focus {
+  border-color: var(--tu-pink) !important;
+  box-shadow: 0 0 0 3px rgba(244,114,182,.16);
+}
+.native-app-shell .tu-brand-gradient {
+  background: linear-gradient(110deg, var(--tu-pink), var(--tu-purple));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .native-app-shell * { scroll-behavior: auto !important; }
+}
+
+/* Native app top utility bar: live, chats and activity */
+.native-app-shell .tu-native-quickbar {
+  position: fixed;
+  z-index: 60;
+  top: env(safe-area-inset-top);
+  left: 0;
+  right: 0;
+  min-height: 54px;
+  padding: 7px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #fffaff;
+  background: linear-gradient(180deg, rgba(9,7,17,.98), rgba(9,7,17,.88));
+  border-bottom: 1px solid rgba(196,181,253,.14);
+  backdrop-filter: blur(18px);
+}
+.native-app-shell .tu-quickbar-brand {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-weight: 850;
+  letter-spacing: -.045em;
+  white-space: nowrap;
+  font-size: 15px;
+}
+.native-app-shell .tu-quickbar-brand span {
+  background: linear-gradient(100deg,#f472b6,#a78bfa);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.native-app-shell .tu-quickbar-actions { display:flex; align-items:center; gap:9px; }
+.native-app-shell .tu-quick-action,
+.native-app-shell .tu-icon-action {
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  min-width:38px;
+  height:36px;
+  padding:0 10px;
+  border-radius:12px;
+  color:#e8dff2;
+  background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.08);
+}
+.native-app-shell .tu-quick-action { font-size:11px; font-weight:850; letter-spacing:.06em; }
+.native-app-shell .tu-quick-action.is-live { color:#f9a8d4; }
+.native-app-shell .tu-quick-action.is-live i {
+  width:7px; height:7px; border-radius:50%; background:#fb4c91;
+  box-shadow:0 0 0 4px rgba(251,76,145,.13);
+}
+.native-app-shell .tu-quick-action.active,
+.native-app-shell .tu-icon-action.active {
+  color:#fff;
+  border-color:rgba(244,114,182,.42);
+  background:linear-gradient(120deg,rgba(236,72,153,.22),rgba(139,92,246,.24));
+}
+.native-app-shell .tu-action-dot {
+  position:absolute; width:7px; height:7px; top:5px; right:5px;
+  border-radius:50%; background:#fb4c91; box-shadow:0 0 0 2px #090711;
+}
+.native-app-shell .tu-activity-panel {
+  position:absolute; top:calc(100% + 8px); right:10px; width:min(340px,calc(100vw - 20px));
+  padding:15px; border:1px solid rgba(196,181,253,.2); border-radius:18px;
+  background:#171121; color:#fffaff; box-shadow:0 22px 60px rgba(0,0,0,.5);
+}
+.native-app-shell .tu-activity-panel > div:first-child { padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,.1); }
+.native-app-shell .tu-activity-panel > div:first-child button { color:#d8cce8; }
+.native-app-shell .tu-activity-link {
+  display:flex; align-items:center; gap:11px; width:100%; text-align:left;
+  padding:12px 4px; color:#f0eafa; border-bottom:1px solid rgba(255,255,255,.07);
+}
+.native-app-shell .tu-activity-link > svg { color:#f472b6; flex:none; }
+.native-app-shell .tu-activity-link span { display:flex; flex-direction:column; gap:2px; }
+.native-app-shell .tu-activity-link small { color:#b9adc9; font-size:11px; }
+.native-app-shell .tu-activity-note { margin:11px 0 0; color:#aa9dbd; font-size:10px; line-height:1.45; }
+.native-app-shell .tu-native-app-inner { padding-top:calc(54px + env(safe-area-inset-top)); }
+.native-app-shell .tu-native-topbar { height:calc(66px + env(safe-area-inset-bottom)); }
+.native-app-shell .tu-native-topbar nav button { min-width:48px; }
+.native-app-shell .tu-native-topbar nav button span { font-size:10px; }
+
+/* Premium creator profile and dashboard surfaces */
+.native-app-shell #creator-portal .bg-white {
+  background:#151020 !important;
+  border-color:rgba(196,181,253,.16) !important;
+  color:#fffaff;
+}
+.native-app-shell #creator-portal .text-slate-500,
+.native-app-shell #creator-portal .text-slate-600 { color:#b9adc9 !important; }
+.native-app-shell #creator-portal .text-\[\#0A2240\] { color:#fffaff !important; }
+.native-app-shell #creator-portal .border-slate-200,
+.native-app-shell #creator-portal .border-slate-100 { border-color:rgba(196,181,253,.16) !important; }
+.native-app-shell #creator-portal .bg-slate-100 { background:#241b31 !important; color:#f4eafa !important; }
+.native-app-shell #creator-portal .hover\\:bg-slate-50:hover { background:#241b31 !important; }
+.native-app-shell #creator-portal .rounded-2xl.overflow-hidden > .h-44,
+.native-app-shell #creator-portal .rounded-2xl.overflow-hidden > .sm\\:h-56 {
+  background:linear-gradient(120deg,#4c1d65 0%,#9d246d 48%,#5b3bb4 100%) !important;
+}
+.native-app-shell #creator-portal .ring-white { --tw-ring-color:#151020 !important; }
+.native-app-shell #creator-portal .bg-\\[\\#0A2240\\] { background:linear-gradient(120deg,#8b5cf6,#ec4899) !important; }
+.native-app-shell #creator-portal .bg-\\[\\#15803D\\] { background:linear-gradient(120deg,#8b5cf6,#ec4899) !important; }
+.native-app-shell #creator-portal .text-\\[\\#0072CE\\] { color:#c4b5fd !important; }
+.native-app-shell #creator-portal .text-\\[\\#15803D\\] { color:#f9a8d4 !important; }
+.native-app-shell #creator-portal .tu-native-feed-wrap { padding-top:0; }
+@media (max-width:380px) {
+  .native-app-shell .tu-quickbar-brand { font-size:13px; }
+  .native-app-shell .tu-native-quickbar { padding-left:8px; padding-right:8px; }
+  .native-app-shell .tu-quick-action { padding:0 7px; }
+}
+
+
+/* Talent Unbound settings and account security */
+.native-app-shell .tu-settings-page { min-height:calc(100dvh - 120px); padding:10px 15px 24px; color:#fffaff; background:#090711; }
+.native-app-shell .tu-settings-back { width:38px; height:38px; flex:none; border-radius:12px; background:#1b1425; color:#fff; font-size:27px; line-height:1; }
+.native-app-shell .tu-settings-account { display:flex; align-items:center; gap:13px; padding:16px; margin:4px 0 17px; border:1px solid rgba(196,181,253,.18); border-radius:19px; background:linear-gradient(120deg,#1c1428,#171020 65%,#24132a); }
+.native-app-shell .tu-settings-small { flex:none; padding:8px 11px; border:1px solid rgba(244,114,182,.35); border-radius:11px; color:#f9a8d4; font-size:11px; font-weight:700; }
+.native-app-shell .tu-settings-group { margin:0 0 15px; padding:14px 14px 5px; border:1px solid rgba(196,181,253,.13); border-radius:17px; background:#151020; }
+.native-app-shell .tu-settings-group h2 { margin:0 0 6px; color:#d5a5d0; font-size:10px; font-weight:800; letter-spacing:.14em; }
+.native-app-shell .tu-settings-row { display:flex; align-items:center; gap:12px; width:100%; min-height:62px; padding:11px 1px; border-bottom:1px solid rgba(255,255,255,.07); color:#fffaff; text-align:left; }
+.native-app-shell .tu-settings-row:last-child { border-bottom:0; }
+.native-app-shell .tu-settings-row > svg:last-child:not(.tu-settings-icon) { width:16px; height:16px; margin-left:auto; color:#82758f; flex:none; }
+.native-app-shell .tu-settings-icon { width:19px; height:19px; color:#f472b6; flex:none; }
+.native-app-shell .tu-settings-row span { display:flex; flex:1; min-width:0; flex-direction:column; gap:3px; }
+.native-app-shell .tu-settings-row b { font-size:13px; font-weight:700; }
+.native-app-shell .tu-settings-row small { color:#b9adc9; font-size:10px; line-height:1.4; }
+.native-app-shell .tu-settings-static { cursor:default; }
+.native-app-shell .tu-settings-status { flex:none; padding:5px 7px; border-radius:7px; background:rgba(167,139,250,.13); color:#c4b5fd; font-size:9px; font-weight:700; }
+.native-app-shell .tu-settings-footnote { margin:7px 0 10px; padding:9px 2px; color:#9f93ad; font-size:10px; line-height:1.5; }
+.native-app-shell .tu-settings-logout { display:flex; align-items:center; justify-content:center; gap:9px; width:100%; margin:8px 0 13px; padding:14px; border:1px solid rgba(248,113,113,.35); border-radius:14px; background:rgba(127,29,29,.16); color:#fca5a5; font-size:13px; font-weight:800; }
+@media (min-width:700px) { .native-app-shell .tu-settings-page { max-width:760px; margin:0 auto; padding:22px 24px 40px; } }
+
+
+/* === Talent Unbound Android: full-screen reference-mockup pass ===
+   Strictly scoped to the native Android shell; GRSEI website is untouched. */
+.native-app-shell {
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(147,51,234,.16), transparent 38%),
+    radial-gradient(ellipse at 92% 18%, rgba(236,72,153,.12), transparent 34%),
+    #08060f !important;
+  color:#fff !important;
+  overflow:hidden;
+}
+.native-app-shell #creator-portal,
+.native-app-shell #creator-portal * { box-sizing:border-box; }
+.native-app-shell #creator-portal {
+  background:transparent !important;
+  color:#fff !important;
+}
+.native-app-shell .tu-native-app-inner {
+  padding-top:calc(58px + env(safe-area-inset-top)) !important;
+  padding-bottom:calc(68px + env(safe-area-inset-bottom)) !important;
+  gap:0 !important;
+}
+.native-app-shell .tu-native-quickbar {
+  min-height:56px !important;
+  padding:8px 12px !important;
+  background:rgba(8,6,15,.97) !important;
+  border-bottom:1px solid rgba(217,70,239,.22) !important;
+}
+.native-app-shell .tu-quickbar-brand { font-size:16px !important; }
+.native-app-shell .tu-native-topbar {
+  position:fixed !important;
+  z-index:70 !important;
+  top:auto !important;
+  bottom:0 !important;
+  left:0 !important; right:0 !important;
+  height:calc(66px + env(safe-area-inset-bottom)) !important;
+  padding:7px 8px calc(7px + env(safe-area-inset-bottom)) !important;
+  background:rgba(9,7,17,.98) !important;
+  border-top:1px solid rgba(196,181,253,.18) !important;
+  border-bottom:0 !important;
+}
+.native-app-shell .tu-native-topbar > div:first-child { width:100% !important; }
+.native-app-shell .tu-native-topbar nav { display:flex !important; width:100% !important; justify-content:space-around !important; }
+.native-app-shell .tu-native-topbar nav button {
+  flex:1 1 20% !important; min-width:0 !important; padding:5px 2px !important;
+  color:#a99bb8 !important; background:transparent !important;
+  border-radius:12px !important; font-size:10px !important;
+}
+.native-app-shell .tu-native-topbar nav button span { font-size:10px !important; }
+.native-app-shell .tu-native-topbar nav button svg { width:21px !important; height:21px !important; }
+.native-app-shell .tu-native-topbar nav button.bg-\\[\\#0A2240\\],
+.native-app-shell .tu-native-topbar nav button[aria-current="page"] {
+  color:#ff55bd !important;
+  background:linear-gradient(135deg,rgba(236,72,153,.15),rgba(139,92,246,.2)) !important;
+}
+.native-app-shell .tu-native-topbar > div:last-child { display:none !important; }
+
+/* Content pages: profile, creator dashboard, ads, chats, settings. */
+.native-app-shell #creator-portal > .tu-native-app-inner > :not(.tu-native-quickbar):not(.tu-native-topbar) {
+  color:#fff !important;
+}
+.native-app-shell #creator-portal .bg-white,
+.native-app-shell #creator-portal .bg-slate-50,
+.native-app-shell #creator-portal .bg-slate-100 {
+  background:#151020 !important;
+  color:#fff !important;
+  border-color:rgba(196,181,253,.17) !important;
+}
+.native-app-shell #creator-portal [class*="border-slate-"] {
+  border-color:rgba(196,181,253,.17) !important;
+}
+.native-app-shell #creator-portal [class*="text-slate-"] { color:#bfb3ce !important; }
+.native-app-shell #creator-portal [class*="text-gray-"],
+.native-app-shell #creator-portal [class*="text-zinc-"] { color:#c8bdd5 !important; }
+.native-app-shell #creator-portal input,
+.native-app-shell #creator-portal textarea,
+.native-app-shell #creator-portal select {
+  color:#fff !important; background:#1b1427 !important;
+  border:1px solid rgba(196,181,253,.24) !important;
+}
+.native-app-shell #creator-portal input::placeholder,
+.native-app-shell #creator-portal textarea::placeholder { color:#8f829f !important; }
+.native-app-shell #creator-portal button {
+  transition:background .16s ease, transform .16s ease, border-color .16s ease;
+}
+.native-app-shell #creator-portal button:active { transform:scale(.975); }
+.native-app-shell #creator-portal button[class*="bg-[#15803D]"],
+.native-app-shell #creator-portal button[class*="bg-[#0A2240]"],
+.native-app-shell #creator-portal button[class*="bg-[#0072CE]"],
+.native-app-shell #creator-portal button[class*="bg-green-"] {
+  background:linear-gradient(110deg,#ec4899,#8b5cf6) !important;
+  color:#fff !important; border:0 !important;
+}
+.native-app-shell #creator-portal .rounded-2xl,
+.native-app-shell #creator-portal .rounded-xl {
+  border-color:rgba(196,181,253,.17);
+}
+.native-app-shell #creator-portal .shadow-xs,
+.native-app-shell #creator-portal .shadow-sm { box-shadow:0 12px 34px rgba(0,0,0,.24) !important; }
+
+/* Feed is edge-to-edge vertical video, matching the supplied first screen. */
+.native-app-shell .tu-native-feed-wrap { padding:0 !important; margin:0 !important; }
+.native-app-shell .tu-native-feed {
+  width:100% !important; max-width:none !important;
+  height:calc(100dvh - 124px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+  padding:0 0 2px !important; gap:0 !important;
+}
+.native-app-shell .tu-native-feed > .tu-native-post {
+  position:relative !important; flex:0 0 100% !important;
+  width:100% !important; min-height:0 !important; height:100% !important;
+  overflow:hidden !important; border:0 !important; border-radius:0 !important;
+  background:#090711 !important;
+}
+.native-app-shell .tu-native-post .tu-native-media,
+.native-app-shell .tu-native-post .tu-native-video,
+.native-app-shell .tu-native-post .tu-native-image,
+.native-app-shell .tu-native-post .tu-native-image img {
+  width:100% !important; height:100% !important; max-height:none !important;
+  object-fit:cover !important;
+}
+.native-app-shell .tu-native-post .tu-native-author {
+  top:0 !important; padding:18px 14px 28px !important;
+  background:linear-gradient(180deg,rgba(0,0,0,.62),transparent) !important;
+}
+.native-app-shell .tu-native-post .tu-native-details {
+  bottom:calc(72px + env(safe-area-inset-bottom)) !important;
+  background:linear-gradient(0deg,rgba(0,0,0,.78),transparent) !important;
+}
+.native-app-shell .tu-native-post .tu-native-actions > div:first-child {
+  right:12px !important; bottom:calc(145px + env(safe-area-inset-bottom)) !important;
+}
+.native-app-shell .tu-native-post .tu-native-actions button svg { color:#fff !important; }
+
+/* Profile / creator cards: premium dark panels, violet-pink cover treatment. */
+.native-app-shell #creator-portal .ring-white { --tw-ring-color:#151020 !important; }
+.native-app-shell #creator-portal .rounded-2xl.overflow-hidden > .h-44,
+.native-app-shell #creator-portal .rounded-2xl.overflow-hidden > .sm\\:h-56,
+.native-app-shell #creator-portal .h-20.bg-gradient-to-r {
+  background:linear-gradient(120deg,#34134f,#b52b83 52%,#5636a6) !important;
+}
+.native-app-shell #creator-portal .bg-gradient-to-r,
+.native-app-shell #creator-portal .bg-gradient-to-br {
+  background-image:linear-gradient(120deg,#8b5cf6,#ec4899) !important;
+}
+.native-app-shell #creator-portal .text-\\[\\#FDE68A\\] { color:#f9a8d4 !important; }
+
+/* Notifications and chat surfaces remain dark and high contrast. */
+.native-app-shell .tu-activity-panel,
+.native-app-shell [class*="activity-panel"] {
+  background:#171121 !important; color:#fff !important;
+  border-color:rgba(196,181,253,.22) !important;
+}
+.native-app-shell #creator-portal .tu-native-app-inner > div { scrollbar-color:#674078 #100b18; }
+@media (max-width:380px) {
+  .native-app-shell .tu-quickbar-brand { font-size:14px !important; }
+  .native-app-shell .tu-native-quickbar { gap:6px !important; }
+}
+
+
+/* === Native vertical short-video feed: real touch scrolling + snap === */
+.native-app-shell #creator-portal.tu-native-app {
+  position:relative !important;
+  width:100% !important;
+  height:100dvh !important;
+  min-height:100dvh !important;
+  max-height:100dvh !important;
+  overflow:hidden !important;
+  overscroll-behavior:none !important;
+}
+.native-app-shell .tu-native-app-inner {
+  display:flex !important;
+  flex-direction:column !important;
+  width:100% !important;
+  height:100dvh !important;
+  min-height:0 !important;
+  max-height:100dvh !important;
+  overflow:hidden !important;
+  padding-top:calc(54px + env(safe-area-inset-top)) !important;
+  padding-bottom:calc(66px + env(safe-area-inset-bottom)) !important;
+}
+.native-app-shell .tu-native-quickbar {
+  top:env(safe-area-inset-top) !important;
+  bottom:auto !important;
+  height:54px !important;
+  min-height:54px !important;
+}
+.native-app-shell .tu-native-topbar {
+  position:fixed !important;
+  top:auto !important;
+  bottom:0 !important;
+  left:0 !important;
+  right:0 !important;
+  z-index:80 !important;
+  height:calc(66px + env(safe-area-inset-bottom)) !important;
+  min-height:calc(66px + env(safe-area-inset-bottom)) !important;
+}
+.native-app-shell .tu-native-topbar > div:first-child {
+  width:100% !important;
+  flex:1 1 100% !important;
+}
+.native-app-shell .tu-native-topbar nav {
+  display:flex !important;
+  width:100% !important;
+  justify-content:space-around !important;
+  gap:2px !important;
+}
+.native-app-shell .tu-native-topbar nav button {
+  display:flex !important;
+  flex:1 1 0 !important;
+  min-width:0 !important;
+  flex-direction:column !important;
+  justify-content:center !important;
+  align-items:center !important;
+  gap:3px !important;
+}
+.native-app-shell .tu-native-topbar > div:last-child { display:none !important; }
+
+/* Remove the legacy filter/action strip from the full-screen native feed. */
+.native-app-shell .tu-native-feed-wrap {
+  display:flex !important;
+  flex:1 1 auto !important;
+  flex-direction:column !important;
+  width:100% !important;
+  min-height:0 !important;
+  height:100% !important;
+  overflow:hidden !important;
+  padding:0 !important;
+}
+.native-app-shell .tu-native-feed-wrap > .flex.items-center.justify-between {
+  display:none !important;
+}
+.native-app-shell .tu-native-feed {
+  display:flex !important;
+  flex:1 1 auto !important;
+  flex-direction:column !important;
+  width:100% !important;
+  max-width:none !important;
+  height:100% !important;
+  min-height:0 !important;
+  max-height:none !important;
+  overflow-x:hidden !important;
+  overflow-y:auto !important;
+  overscroll-behavior-y:contain !important;
+  -webkit-overflow-scrolling:touch !important;
+  scroll-snap-type:y mandatory !important;
+  scroll-behavior:smooth !important;
+  touch-action:pan-y !important;
+  scrollbar-width:none !important;
+  padding:0 !important;
+  margin:0 !important;
+  gap:0 !important;
+}
+.native-app-shell .tu-native-feed::-webkit-scrollbar { display:none !important; }
+.native-app-shell .tu-native-feed > .tu-native-post {
+  position:relative !important;
+  display:flex !important;
+  flex:0 0 100% !important;
+  flex-direction:column !important;
+  width:100% !important;
+  height:100% !important;
+  min-height:100% !important;
+  max-height:100% !important;
+  overflow:hidden !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:#08060f !important;
+  scroll-snap-align:start !important;
+  scroll-snap-stop:always !important;
+  touch-action:pan-y !important;
+}
+.native-app-shell .tu-native-post .tu-native-author {
+  position:absolute !important;
+  z-index:4 !important;
+  top:0 !important;
+  left:0 !important;
+  right:0 !important;
+  min-height:64px !important;
+  padding:12px 14px 20px !important;
+  background:linear-gradient(180deg,rgba(0,0,0,.62),transparent) !important;
+}
+.native-app-shell .tu-native-post .tu-native-media {
+  position:absolute !important;
+  inset:0 !important;
+  width:100% !important;
+  height:100% !important;
+  min-height:100% !important;
+  background:#08060f !important;
+}
+.native-app-shell .tu-native-post .tu-native-media video,
+.native-app-shell .tu-native-post .tu-native-media img,
+.native-app-shell .tu-native-post .tu-native-video,
+.native-app-shell .tu-native-post .tu-native-image {
+  display:block !important;
+  width:100% !important;
+  height:100% !important;
+  max-height:none !important;
+  object-fit:cover !important;
+}
+.native-app-shell .tu-native-post .tu-native-details {
+  position:absolute !important;
+  z-index:5 !important;
+  left:0 !important;
+  right:0 !important;
+  bottom:0 !important;
+  padding:64px 14px calc(14px + env(safe-area-inset-bottom)) !important;
+  background:linear-gradient(0deg,rgba(0,0,0,.82),rgba(0,0,0,.12) 76%,transparent) !important;
+  color:#fff !important;
+}
+.native-app-shell .tu-native-post .tu-native-details p,
+.native-app-shell .tu-native-post .tu-native-details span { color:#fff !important; }
+.native-app-shell .tu-native-post .tu-native-actions {
+  position:absolute !important;
+  right:10px !important;
+  bottom:150px !important;
+  z-index:7 !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  gap:13px !important;
+  width:48px !important;
+}
+.native-app-shell .tu-native-post .tu-native-actions > div {
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  gap:13px !important;
+}
+.native-app-shell .tu-native-post .tu-native-actions button,
+.native-app-shell .tu-native-post .tu-native-actions span {
+  color:#fff !important;
+}
+.native-app-shell .tu-native-post .tu-native-actions button svg {
+  width:26px !important;
+  height:26px !important;
+  filter:drop-shadow(0 1px 3px rgba(0,0,0,.8));
+}
+.native-app-shell .tu-native-post .tu-native-details > :not(.tu-native-actions) {
+  max-width:calc(100% - 58px) !important;
+}
+@media (max-width:380px) {
+  .native-app-shell .tu-native-post .tu-native-actions { right:7px !important; bottom:130px !important; }
+}
+
+
+/* Talent Unbound — native mobile screen system aligned to the approved 8-screen reference.
+   All rules are scoped to the Capacitor app; the public GRSEI website is untouched. */
+.native-app-shell {
+  background: #08060f !important;
+  color: #fbf8ff !important;
+  color-scheme: dark;
+}
+.native-app-shell #creator-portal {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.native-app-shell .tu-native-app-inner {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.native-app-shell .tu-native-app-inner > :not(.tu-native-quickbar):not(.tu-native-topbar) {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 70px 12px calc(84px + env(safe-area-inset-bottom));
+}
+.native-app-shell .tu-native-app-inner > :not(.tu-native-quickbar):not(.tu-native-topbar)::-webkit-scrollbar { display:none; }
+.native-app-shell .tu-native-quickbar {
+  min-height: 62px;
+  padding: 7px 10px;
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  gap: 8px;
+  align-items: center;
+  background: rgba(8,6,15,.98);
+  border-bottom: 1px solid rgba(192,132,252,.22);
+}
+.native-app-shell .tu-quickbar-brand {
+  position: static;
+  left: auto;
+  transform: none;
+  justify-self: center;
+  font-size: clamp(13px,3.8vw,17px);
+  letter-spacing: -.05em;
+}
+.native-app-shell .tu-quickbar-actions { display:flex; align-items:center; gap:6px; }
+.native-app-shell .tu-quickbar-actions > button:first-child { display:none !important; }
+.native-app-shell .tu-quick-action,
+.native-app-shell .tu-icon-action {
+  min-width: 42px;
+  min-height: 42px;
+  border: 1px solid rgba(196,181,253,.18);
+  border-radius: 14px;
+  background: #171121;
+  color: #f7eaff;
+}
+.native-app-shell .tu-quick-action.is-live {
+  min-width: 76px;
+  padding: 0 10px;
+  color: #f9a8d4;
+  border-color: rgba(244,114,182,.3);
+  background: rgba(236,72,153,.1);
+}
+.native-app-shell .tu-native-topbar {
+  height: calc(68px + env(safe-area-inset-bottom));
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  background: rgba(8,6,15,.98);
+  border-top: 1px solid rgba(192,132,252,.22);
+}
+.native-app-shell .tu-native-topbar nav { gap: 3px; }
+.native-app-shell .tu-native-topbar nav button {
+  min-width: 0;
+  padding: 6px 4px;
+  border-radius: 15px;
+  color: #bdb3cb;
+  font-size: 10px;
+}
+.native-app-shell .tu-native-topbar nav button[aria-current="page"],
+.native-app-shell .tu-native-topbar nav button[aria-pressed="true"],
+.native-app-shell .tu-native-topbar nav button.bg-\\[\\#0A2240\\] {
+  color: #fff;
+  background: linear-gradient(120deg,#ec4899,#8b5cf6) !important;
+  box-shadow: 0 5px 20px rgba(168,85,247,.22);
+}
+.native-app-shell #creator-portal :is(.bg-white,.bg-slate-50,.bg-slate-100,.bg-\\[\\#F8FAFC\\]) {
+  background: #151020 !important;
+  color: #fbf8ff !important;
+  border-color: rgba(196,181,253,.19) !important;
+}
+.native-app-shell #creator-portal :is(.border-slate-100,.border-slate-200,.border-slate-300) {
+  border-color: rgba(196,181,253,.18) !important;
+}
+.native-app-shell #creator-portal :is(.text-\\[\\#0A2240\\],.text-slate-800,.text-slate-700,.text-slate-600,.text-slate-500,.text-slate-400) {
+  color: #c9bfd7 !important;
+}
+.native-app-shell #creator-portal :is(h1,h2,h3) { color: #fff8ff !important; }
+.native-app-shell #creator-portal :is(.text-\\[\\#0072CE\\],.text-\\[\\#15803D\\]) { color: #c4b5fd !important; }
+.native-app-shell #creator-portal :is(input,textarea,select) {
+  background: #1a1424 !important;
+  color: #fff8ff !important;
+  border-color: rgba(196,181,253,.24) !important;
+}
+.native-app-shell #creator-portal :is(input,textarea,select)::placeholder { color:#8f829f !important; }
+.native-app-shell #creator-portal button[class*="bg-[#15803D]"],
+.native-app-shell #creator-portal button[class*="bg-[#0A2240]"],
+.native-app-shell #creator-portal button[class*="bg-[#0072CE]"] {
+  background: linear-gradient(115deg,#ec4899,#8b5cf6) !important;
+  color: white !important;
+}
+.native-app-shell .tu-settings-page { max-width: 760px; width:100%; margin:0 auto; color:#fff8ff; }
+.native-app-shell .tu-settings-group,
+.native-app-shell .tu-settings-account,
+.native-app-shell .tu-settings-security-card,
+.native-app-shell .tu-notification-screen-card {
+  background: #151020;
+  border: 1px solid rgba(196,181,253,.19);
+  border-radius: 20px;
+  overflow: hidden;
+}
+.native-app-shell .tu-settings-group { margin: 14px 0; padding: 8px 14px; }
+.native-app-shell .tu-settings-group h2 { color:#d8b4fe; letter-spacing:.14em; font-size:10px; font-weight:800; padding:10px 2px; }
+.native-app-shell .tu-settings-row { min-height:66px; color:#fff8ff; border-top:1px solid rgba(196,181,253,.12); }
+.native-app-shell .tu-settings-row small { color:#a99bb8; }
+.native-app-shell .tu-settings-icon { color:#d879f2; }
+.native-app-shell .tu-settings-status { color:#d8b4fe; }
+.native-app-shell .tu-settings-logout { background:linear-gradient(110deg,#ec4899,#8b5cf6); color:#fff; border-radius:14px; }
+.native-app-shell .tu-settings-back { color:#f0abfc; }
+.native-app-shell .tu-native-feed-wrap { min-height:0; padding:0 !important; overflow:hidden !important; }
+.native-app-shell .tu-native-feed { height:100%; }
+.native-app-shell .tu-native-feed:has(.tu-native-post) { padding-bottom:0; }
+.native-app-shell .tu-native-post { background:#08060f; }
+.native-app-shell .tu-native-post video,
+.native-app-shell .tu-native-post img { background:#08060f; }
+.native-app-shell .tu-native-app-inner > .tu-settings-page { padding-top:70px; }
+.native-app-shell .tu-native-app-inner > .tu-settings-page .tu-settings-group { margin-top:12px; }
+.native-app-shell .tu-native-app-inner > .space-y-6,
+.native-app-shell .tu-native-app-inner > .space-y-5 { width:100%; max-width:900px; margin-left:auto; margin-right:auto; }
+.native-app-shell .tu-native-app-inner .rounded-2xl,
+.native-app-shell .tu-native-app-inner .rounded-3xl { border-color:rgba(196,181,253,.19); }
+@media (max-width:380px) {
+  .native-app-shell .tu-native-quickbar { grid-template-columns:auto minmax(0,1fr) auto; gap:5px; padding-left:7px; padding-right:7px; }
+  .native-app-shell .tu-icon-action { min-width:38px; min-height:40px; }
+  .native-app-shell .tu-quick-action.is-live { min-width:68px; }
+  .native-app-shell .tu-quickbar-brand { font-size:13px; }
+}

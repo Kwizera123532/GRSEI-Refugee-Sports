@@ -23,11 +23,7 @@ import {
 import { supabase, isSafeHttpUrl } from '../lib/supabase';
 import {
   signupTalentViaBackend,
-  saveTalentProfileToSupabase,
   fetchMyTalentFromSupabase,
-  uploadTalentMediaToSupabase,
-  createTalentPostInSupabase,
-  deleteTalentPostInSupabase,
   fetchTalentChatMessages,
   sendTalentChatMessage,
 } from '../lib/talentSupabase';
@@ -146,7 +142,7 @@ export function TalentCreatorPortal({
       phone: user.user_metadata?.phone ? String(user.user_metadata.phone) : undefined,
       category: 'Creator',
       authProvider: 'email',
-      status: 'approved',
+      status: 'pending',
       submittedAt: user.created_at || new Date().toISOString(),
       referralCode: `TU-${user.id.slice(0, 5).toUpperCase()}`,
       referralCount: 0,
@@ -163,7 +159,10 @@ export function TalentCreatorPortal({
           creator?: TalentCreator | null;
           posts?: TalentPost[];
         };
-        if (data.creator) setCreator(data.creator);
+        if (data.creator) {
+          setCreator(data.creator);
+          if (data.creator.status === 'rejected') setDashTab('chat');
+        }
         if (Array.isArray(data.posts)) setMyPosts(data.posts);
         return;
       }
@@ -172,7 +171,10 @@ export function TalentCreatorPortal({
     }
 
     const supaData = await fetchMyTalentFromSupabase(user);
-    if (supaData.creator) setCreator(supaData.creator);
+    if (supaData.creator) {
+      setCreator(supaData.creator);
+      if (supaData.creator.status === 'rejected') setDashTab('chat');
+    }
     if (supaData.posts.length > 0) setMyPosts(supaData.posts);
   }, []);
 
@@ -278,7 +280,7 @@ export function TalentCreatorPortal({
         });
         if (signInError) {
           setAuthSuccess(
-            'Account created! A welcome email from no-reply GRSEI has been sent. Please sign in below.'
+            'Account created. Your Talent Unbound creator account is ready to use. Please sign in to start publishing.'
           );
           setAuthMode('login');
         } else {
@@ -286,7 +288,7 @@ export function TalentCreatorPortal({
           setConfirmPassword('');
           setDashNotice({
             type: 'ok',
-            text: 'Welcome to GRSEI Talent Unbound! A welcome email from no-reply GRSEI has been sent, and our team has been notified.',
+            text: 'Welcome to Talent Unbound! Your creator account is ready. You can start publishing now.',
           });
         }
         return;
@@ -302,54 +304,10 @@ export function TalentCreatorPortal({
         return;
       }
 
-      // Direct Supabase fallback if backend route unavailable
-      const { data: signUpData, error: signUpErr } = await supabase.auth.signUp({
-        email: trimmedEmail,
-        password,
-        options: {
-          data: {
-            full_name: trimmedName,
-            phone: trimmedPhone,
-          },
-        },
-      });
-      if (signUpErr) {
-        setAuthError(signUpErr.message);
-        return;
-      }
-
-      if (signUpData.user && signUpData.session) {
-        const saved = await saveTalentProfileToSupabase(
-          signUpData.user,
-          { fullName: trimmedName, phone: trimmedPhone, category },
-          null
-        );
-        setCreator(saved.creator);
-        void fetch('/api/talent/notify', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${signUpData.session.access_token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            fullName: trimmedName,
-            phone: trimmedPhone,
-            category,
-            referralCode: saved.creator.referralCode,
-          }),
-        }).catch(() => undefined);
-        setPassword('');
-        setConfirmPassword('');
-        setDashNotice({
-          type: 'ok',
-          text: 'Welcome to GRSEI Talent Unbound! Your creator account is ready.',
-        });
-      } else {
-        setAuthSuccess(
-          'Account created! Please check your email inbox to confirm your address, then log in.'
-        );
-        setAuthMode('login');
-      }
+      setAuthError(
+        'Secure creator registration is temporarily unavailable. Please try again later. Your application has not been submitted.'
+      );
+      return;
     } catch {
       setAuthError('Network error while creating your account. Please try again.');
     } finally {
@@ -473,6 +431,14 @@ export function TalentCreatorPortal({
     e.preventDefault();
     if (!session || !creator) return;
     setDashNotice(null);
+    if (creator.status === 'rejected') {
+      setDashNotice({
+        type: 'err',
+        text: 'Your creator account is restricted. Contact GRSEI through Live Team Chat.',
+      });
+      setDashTab('chat');
+      return;
+    }
 
     if (!postTitle.trim()) {
       setDashNotice({ type: 'err', text: 'Please enter a title for your post.' });
@@ -514,10 +480,11 @@ export function TalentCreatorPortal({
       let finalMediaUrl = youtubeUrl.trim();
 
       if ((mediaType === 'video' || mediaType === 'photo') && postFile) {
-        // Prefer backend upload route first
-        let uploadedUrl: string | null = null;
+        // Upload through the authenticated Worker route only. Do not fall back
+        // to direct client-side Storage writes, which could bypass creator approval.
+        let uploadRes: Response;
         try {
-          const uploadRes = await fetch('/api/talent/upload', {
+          uploadRes = await fetch('/api/talent/upload', {
             method: 'POST',
             headers: {
               Authorization: `Bearer ${session.access_token}`,
@@ -525,81 +492,66 @@ export function TalentCreatorPortal({
             },
             body: postFile,
           });
-          if (uploadRes.ok) {
-            const data = (await uploadRes.json()) as { url?: string };
-            uploadedUrl = data.url || null;
-          }
         } catch {
-          // Fall through to Supabase storage
+          setDashNotice({
+            type: 'err',
+            text: 'Secure upload service is unavailable. Please try again later.',
+          });
+          return;
         }
 
-        if (!uploadedUrl) {
-          const supaUpload = await uploadTalentMediaToSupabase(session.user.id, postFile);
-          if (supaUpload.error || !supaUpload.url) {
-            setDashNotice({
-              type: 'err',
-              text: supaUpload.error || 'Could not upload file. Please try again.',
-            });
-            return;
-          }
-          uploadedUrl = supaUpload.url;
+        const uploadData = (await uploadRes.json().catch(() => ({}))) as {
+          url?: string;
+          error?: string;
+        };
+        if (!uploadRes.ok || !uploadData.url) {
+          setDashNotice({
+            type: 'err',
+            text: uploadData.error || 'Secure upload failed. Please try again.',
+          });
+          return;
         }
-        finalMediaUrl = uploadedUrl;
+        finalMediaUrl = uploadData.url;
       }
 
-      let createdPost: TalentPost | null = null;
-      try {
-        const res = await fetch('/api/talent/posts', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            title: postTitle.trim(),
-            caption: postCaption.trim(),
-            mediaType,
-            mediaUrl: finalMediaUrl,
-            ...(mediaType === 'youtube' ? { youtubeUrl: finalMediaUrl } : {}),
-            ...(mediaType === 'video' && videoDuration !== null
-              ? { durationSeconds: Math.round(videoDuration) }
-              : {}),
-          }),
-        });
-        if (res.ok) {
-          const data = (await res.json()) as { post?: TalentPost };
-          createdPost = data.post || null;
-        } else {
-          const errData = (await res.json().catch(() => ({}))) as { error?: string };
-          if (res.status === 400 || res.status === 403) {
-            setDashNotice({
-              type: 'err',
-              text: errData.error || 'Could not publish this post.',
-            });
-            return;
-          }
-        }
-      } catch {
-        // Fallback to direct Supabase insert
-      }
-
-      if (!createdPost) {
-        const supaPost = await createTalentPostInSupabase(creator, {
+      const publishRes = await fetch('/api/talent/posts', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
           title: postTitle.trim(),
           caption: postCaption.trim(),
           mediaType,
           mediaUrl: finalMediaUrl,
-          youtubeUrl: mediaType === 'youtube' ? finalMediaUrl : undefined,
+          ...(mediaType === 'youtube' ? { youtubeUrl: finalMediaUrl } : {}),
+          ...(mediaType === 'video' && videoDuration !== null
+            ? { durationSeconds: Math.round(videoDuration) }
+            : {}),
+        }),
+      }).catch(() => null);
+
+      if (!publishRes) {
+        setDashNotice({
+          type: 'err',
+          text: 'Secure publishing service is unavailable. Please try again later.',
         });
-        if (supaPost.error || !supaPost.post) {
-          setDashNotice({
-            type: 'err',
-            text: supaPost.error || 'Could not save post. Please try again.',
-          });
-          return;
-        }
-        createdPost = supaPost.post;
+        return;
       }
+
+      const publishData = (await publishRes.json().catch(() => ({}))) as {
+        post?: TalentPost;
+        error?: string;
+      };
+      if (!publishRes.ok || !publishData.post) {
+        setDashNotice({
+          type: 'err',
+          text: publishData.error || 'Secure publishing failed. Please try again.',
+        });
+        return;
+      }
+      const createdPost = publishData.post;
 
       setMyPosts((prev) => [createdPost!, ...prev]);
       setPostTitle('');
@@ -621,25 +573,20 @@ export function TalentCreatorPortal({
 
   const handleDeletePost = async (postId: string) => {
     if (!session) return;
-    let deleted = false;
     try {
       const res = await fetch(`/api/talent/posts/${encodeURIComponent(postId)}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${session.access_token}` },
       });
-      if (res.ok) deleted = true;
-    } catch {
-      // Fallback
-    }
-    if (!deleted) {
-      deleted = await deleteTalentPostInSupabase(postId);
-    }
-    if (deleted) {
+      if (!res.ok) {
+        setDashNotice({ type: 'err', text: 'Secure service could not delete this post. No changes were made.' });
+        return;
+      }
       setMyPosts((prev) => prev.filter((p) => p.id !== postId));
       setDashNotice({ type: 'ok', text: 'Post removed.' });
       onFeedUpdated();
-    } else {
-      setDashNotice({ type: 'err', text: 'Could not delete post right now.' });
+    } catch {
+      setDashNotice({ type: 'err', text: 'Secure delete service is unavailable. Please try again later.' });
     }
   };
 
@@ -1072,6 +1019,17 @@ export function TalentCreatorPortal({
               </button>
             </div>
 
+            {creator?.status === 'rejected' && (
+              <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 space-y-1">
+                <p className="font-semibold">
+                  Creator account restricted
+                </p>
+                <p>
+                  Your account is restricted from publishing. Contact the GRSEI team through Live Team Chat if you need clarification.
+                </p>
+              </div>
+            )}
+
             {dashNotice && (
               <div
                 className={`p-4 rounded-xl border text-sm flex items-center justify-between gap-3 ${
@@ -1114,7 +1072,8 @@ export function TalentCreatorPortal({
                       key={t.id}
                       type="button"
                       onClick={() => setDashTab(t.id)}
-                      className={`inline-flex items-center gap-2 px-5 py-3.5 text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
+                      disabled={t.id === 'upload' && creator?.status === 'rejected'}
+                      className={`inline-flex items-center gap-2 px-5 py-3.5 text-sm font-semibold border-b-2 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                         dashTab === t.id
                           ? 'border-[#15803D] text-[#0A2240] bg-white'
                           : 'border-transparent text-slate-600 hover:text-[#0A2240]'

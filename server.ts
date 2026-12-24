@@ -1867,7 +1867,7 @@ async function startServer() {
 
     const rawPosts = readJsonSafe<TalentPostRecord[]>(TALENT_POSTS_FILE, []);
     const posts = rawPosts
-      .filter((p) => p.published && (approvedIds.has(p.creatorId) || !creatorMap.has(p.creatorId)))
+      .filter((p) => p.published && approvedIds.has(p.creatorId))
       .map((p) => {
         const owner = creatorMap.get(p.creatorId);
         const stats = social.postStats[p.id];
@@ -2094,7 +2094,7 @@ async function startServer() {
       authProvider: 'email',
       socialLink1: socialLink1 || undefined,
       socialLink2: socialLink2 || undefined,
-      status: 'approved',
+      status: 'pending',
       submittedAt: new Date().toISOString(),
       referralCode,
       referredByCode: validReferrer ? validReferrer.referralCode : undefined,
@@ -2122,7 +2122,7 @@ async function startServer() {
         auth_provider: 'email',
         social_link_1: savedCreator.socialLink1 || '',
         social_link_2: savedCreator.socialLink2 || '',
-        status: 'approved',
+        status: 'pending',
         submitted_at: savedCreator.submittedAt,
         referral_code: savedCreator.referralCode,
         referred_by_code: savedCreator.referredByCode || null,
@@ -2165,17 +2165,18 @@ async function startServer() {
       to: [email],
       fromOverride: 'no-reply GRSEI <noreply@grseirefugeesports.org>',
       replyTo: 'noreply@grseirefugeesports.org',
-      subject: 'Welcome to GRSEI Talent Unbound — Your Account Is Ready!',
+      subject: 'We received your Talent Unbound creator application',
       text: [
         `Hello ${fullName},`,
         '',
-        'Welcome to GRSEI Talent Unbound! Your creator account is now active.',
-        'You can upload Shorts videos (15s minimum, 60s / 1 minute maximum), share photos, and chat live with our team.',
+        'Welcome to GRSEI Talent Unbound! We have received your creator application.',
+        'Your creator account is ready to use. You can publish immediately.',
+        'Monetization and the verified badge require separate identity checks and review.',
         `Portal: ${GRSEI_WEBSITE_BASE}/talent-unbound#creator-portal`,
         '',
         'This automated message was sent from no-reply GRSEI.',
       ].join('\n'),
-      html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #E2E8F0;border-radius:12px;overflow:hidden;"><div style="background:#0A2240;color:#fff;padding:22px;"><p style="margin:0 0 4px;font-size:11px;color:#FDE68A;text-transform:uppercase;letter-spacing:0.08em;">no-reply GRSEI · Talent Unbound</p><h2 style="margin:0;font-size:20px;">Welcome, ${escapeHtml(fullName)}!</h2></div><div style="padding:22px;color:#0F172A;font-size:14px;line-height:1.6;"><p>Your Talent Unbound account is now active. Upload <strong>Shorts videos (15s – 60s)</strong>, share photos, or talk to our team using <strong>Live Team Chat</strong>.</p><p><a href="${GRSEI_WEBSITE_BASE}/talent-unbound#creator-portal" style="display:inline-block;padding:10px 18px;background:#15803D;color:#fff;text-decoration:none;border-radius:8px;font-weight:600;">Open My Dashboard</a></p><p style="font-size:12px;color:#64748B;">Automated email from no-reply GRSEI.</p></div></div>`,
+      html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #E2E8F0;border-radius:12px;overflow:hidden;"><div style="background:#0A2240;color:#fff;padding:22px;"><p style="margin:0 0 4px;font-size:11px;color:#FDE68A;text-transform:uppercase;letter-spacing:0.08em;">no-reply GRSEI · Talent Unbound</p><h2 style="margin:0;font-size:20px;">Welcome, ${escapeHtml(fullName)}!</h2></div><div style="padding:22px;color:#0F172A;font-size:14px;line-height:1.6;"><p>Your Talent Unbound creator account is ready to use. You can publish immediately. Monetization and the verified badge require separate identity checks and review.</p><p><a href="${GRSEI_WEBSITE_BASE}/talent-unbound#creator-portal" style="display:inline-block;padding:10px 18px;background:#15803D;color:#fff;text-decoration:none;border-radius:8px;font-weight:600;">Open My Dashboard</a></p><p style="font-size:12px;color:#64748B;">Automated email from no-reply GRSEI.</p></div></div>`,
     });
 
     const updatedCreator = enriched.find((c) => c.id === userId) || savedCreator;
@@ -2297,9 +2298,9 @@ async function startServer() {
             ? [`Invited By Referral Code: ${savedCreator.referredByCode}`]
             : []),
           `Creator Invite Code: ${savedCreator.referralCode}`,
-          `Status: Pending Review (15 minutes to 4 hours)`,
+          `Status: Active — creator can publish immediately`,
           ``,
-          `Open GRSEI Admin Dashboard -> Talent Unbound to approve or reject this creator.`,
+          `Open GRSEI Admin Dashboard -> Talent Unbound to monitor this creator and take moderation action if needed.`,
         ].join('\n'),
         html: `
           <div style="font-family: Arial, sans-serif; color: #0F172A; max-width: 640px; margin: 0 auto; border: 1px solid #E2E8F0; border-radius: 10px; overflow: hidden;">
@@ -2307,7 +2308,7 @@ async function startServer() {
               <p style="margin: 0 0 4px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #F59E0B; font-weight: 700;">
                 GRSEI Talent Unbound · Official Creator Verification
               </p>
-              <h2 style="margin: 0; font-size: 20px; font-weight: 600;">New Creator Registration Pending Approval</h2>
+              <h2 style="margin: 0; font-size: 20px; font-weight: 600;">New Talent Unbound Creator Signup</h2>
             </div>
             <div style="padding: 24px; background: #FFFFFF;">
               <table style="width: 100%; border-collapse: collapse; margin-bottom: 18px; font-size: 14px;">
@@ -2318,10 +2319,10 @@ async function startServer() {
                 <tr><td style="padding: 6px 0; color: #64748B;"><strong>Social Link 1:</strong></td><td style="padding: 6px 0;"><a href="${escapeHtml(socialLink1)}">${escapeHtml(socialLink1)}</a></td></tr>
                 <tr><td style="padding: 6px 0; color: #64748B;"><strong>Social Link 2:</strong></td><td style="padding: 6px 0;"><a href="${escapeHtml(socialLink2)}">${escapeHtml(socialLink2)}</a></td></tr>
                 ${savedCreator.referredByCode ? `<tr><td style="padding: 6px 0; color: #64748B;"><strong>Referred By:</strong></td><td style="padding: 6px 0;">${escapeHtml(savedCreator.referredByCode)}</td></tr>` : ''}
-                <tr><td style="padding: 6px 0; color: #64748B;"><strong>Review SLA:</strong></td><td style="padding: 6px 0; color: #D97706; font-weight: 600;">15 minutes – 4 hours</td></tr>
+                <tr><td style="padding: 6px 0; color: #64748B;"><strong>Account status:</strong></td><td style="padding: 6px 0; color: #15803D; font-weight: 600;">Active — immediate publishing</td></tr>
               </table>
               <p style="margin: 0; font-size: 13px; color: #475569;">
-                Log in to <strong>/admin</strong> → <strong>Talent Unbound</strong> to review both social media links and verify this creator.
+                Log in to <strong>/admin</strong> → <strong>Talent Unbound</strong> to monitor this creator and take moderation action if required.
               </p>
             </div>
           </div>
@@ -2361,7 +2362,7 @@ async function startServer() {
       const authUser = (req as AuthenticatedCreatorRequest).authUser!;
       const rawCreators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
       const creator = rawCreators.find((c) => c.id === authUser.id);
-      if (!creator || creator.status !== 'approved') {
+      if (!creator || creator.status === 'rejected') {
         res.status(403).json({
           error: 'Only verified Talent Unbound creators can upload photos or videos.',
         });
@@ -2436,20 +2437,17 @@ async function startServer() {
     const creators = enrichCreatorsWithLevels(rawCreators);
     const creator = creators.find((c) => c.id === authUser.id);
 
-    if (creator && creator.status === 'rejected') {
+    if (!creator || creator.status === 'rejected') {
       res.status(403).json({
-        error: 'Your creator account is currently suspended. Contact GRSEI via Live Team Chat.',
+        error:
+          creator?.status === 'rejected'
+            ? 'Your creator account is currently suspended. Contact GRSEI via Live Team Chat.'
+            : 'Your creator account must be active to publish posts.',
       });
       return;
     }
 
-    const effectiveCreator = creator || {
-      id: authUser.id,
-      fullName: authUser.email.split('@')[0] || 'Creator',
-      stageName: undefined,
-      category: 'Creator',
-      level: 'Starter' as TalentLevel,
-    };
+    const effectiveCreator = creator;
 
     const body = (req.body || {}) as Record<string, unknown>;
     const title = typeof body.title === 'string' ? body.title.trim() : '';
@@ -2708,8 +2706,9 @@ async function startServer() {
     const creators = enrichCreatorsWithLevels(rawCreators).filter(
       (c) => c.status !== 'rejected'
     );
+    const approvedCreatorIds = new Set(creators.map((creator) => creator.id));
     const posts = readJsonSafe<TalentPostRecord[]>(TALENT_POSTS_FILE, []).filter(
-      (p) => p.published
+      (p) => p.published && approvedCreatorIds.has(p.creatorId)
     );
     const social = buildServerSocialSummary(readSocialStore(), viewerId);
     const postCounts = new Map<string, number>();
@@ -2798,7 +2797,7 @@ async function startServer() {
         avatarUrl: avatarUrl || undefined,
         coverUrl: coverUrl || undefined,
         authProvider: authUser.provider || 'email',
-        status: 'approved',
+        status: 'pending',
         submittedAt: new Date().toISOString(),
         referralCode: crypto.randomBytes(3).toString('hex').toUpperCase(),
         referralCount: 0,

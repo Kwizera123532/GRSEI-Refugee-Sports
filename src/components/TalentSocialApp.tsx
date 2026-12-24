@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { Capacitor } from '@capacitor/core';
 import type { Session } from '@supabase/supabase-js';
 import {
   BadgeCheck,
+  Bell,
   Bookmark,
   Camera,
   Check,
@@ -29,15 +31,22 @@ import {
   X,
   Youtube,
   Home,
+  Settings,
+  ShieldCheck,
+  LockKeyhole,
+  BellRing,
+  Clock3,
+  CircleHelp,
+  ChevronRight,
+  Globe2,
+  Megaphone,
 } from 'lucide-react';
 import { supabase, getYouTubeEmbedUrl, getYouTubeThumbnailUrl } from '../lib/supabase';
 import { COIN_PACKAGES } from '../lib/talentEcosystemConfig';
 import {
   addPostComment,
   compressImageToDataUrl,
-  createTalentPostInSupabase,
   deletePostComment,
-  deleteTalentPostInSupabase,
   fetchMyTalentFromSupabase,
   fetchPeerDmThreads,
   fetchPostComments,
@@ -57,7 +66,6 @@ import {
   toggleLikePost,
   toggleSavePost,
   updateTalentProfile,
-  uploadTalentMediaToSupabase,
   type TalentSocialSummary,
 } from '../lib/talentSupabase';
 import type {
@@ -74,8 +82,9 @@ import { ResilientImage } from './ResilientImage';
 import { PWAInstallButton } from './PWAInstallButton';
 import { TalentLiveHub } from './TalentLiveHub';
 import { TalentCreatorStudio } from './TalentCreatorStudio';
+import { TalentAdsManager } from './TalentAdsManager';
 
-type AppTab = 'feed' | 'live' | 'creators' | 'post' | 'studio' | 'messages' | 'saved' | 'profile';
+type AppTab = 'feed' | 'live' | 'creators' | 'post' | 'studio' | 'messages' | 'saved' | 'profile' | 'settings' | 'security' | 'notifications' | 'ads';
 type AuthMode = 'login' | 'signup' | 'forgot';
 
 const CATEGORIES = [
@@ -164,6 +173,7 @@ function getVideoDurationSeconds(file: File): Promise<number> {
 }
 
 export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void }) {
+  const nativeApp = Capacitor.isNativePlatform();
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [tab, setTab] = useState<AppTab>('feed');
@@ -265,6 +275,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
   const [teamMessages, setTeamMessages] = useState<TalentChatMessage[]>([]);
   const [teamDraft, setTeamDraft] = useState('');
   const [teamSending, setTeamSending] = useState(false);
+  const [showActivityPanel, setShowActivityPanel] = useState(false);
   const msgBottomRef = useRef<HTMLDivElement | null>(null);
 
   const flash = useCallback((type: 'ok' | 'err', text: string) => {
@@ -359,7 +370,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
             coverUrl:
               typeof tp.coverUrl === 'string' && tp.coverUrl ? tp.coverUrl : undefined,
             authProvider: mine?.creator?.authProvider || 'email',
-            status: mine?.creator?.status || 'approved',
+            status: mine?.creator?.status || 'pending',
             submittedAt: mine?.creator?.submittedAt || activeSession.user.created_at,
             referralCode: mine?.creator?.referralCode || '',
             referralCount: mine?.creator?.referralCount || 0,
@@ -528,7 +539,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
       if (loginErr || !loginData.session) {
         setAuthMsg({
           type: 'ok',
-          text: 'Account created! Please sign in now.',
+          text: 'Application submitted. Please sign in; GRSEI approval is still required before you can publish.',
         });
         setAuthMode('login');
         return;
@@ -552,7 +563,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
       setPassword('');
       setConfirmPassword('');
       setTab('profile');
-      flash('ok', 'Account ready!');
+      flash('ok', 'Your creator account is ready. You can start publishing now.');
       onFeedUpdated?.();
     } finally {
       setAuthBusy(false);
@@ -886,6 +897,11 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
   const handlePublishPost = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!requireSignIn() || !session || !myCreator) return;
+    if (myCreator.status === 'rejected') {
+      flash('err', 'Your creator account is restricted. Contact GRSEI support for help.');
+      setTab('profile');
+      return;
+    }
     setPostErr('');
     if (!postTitle.trim()) {
       setPostErr('Add a title.');
@@ -909,69 +925,58 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
           );
           return;
         }
-        const uploaded = await uploadTalentMediaToSupabase(session.user.id, postFile);
-        if (uploaded.url) {
-          mediaUrl = uploaded.url;
-        } else {
-          // Fallback to Express local upload endpoint
-          const uploadRes = await fetch('/api/talent/upload', {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${session.access_token}`,
-              'Content-Type': postFile.type || 'application/octet-stream',
-              'X-File-Name': postFile.name,
-            },
-            body: postFile,
-          });
-          const upData = (await uploadRes.json().catch(() => ({}))) as {
-            url?: string;
-            error?: string;
-          };
-          if (!uploadRes.ok || !upData.url) {
-            setPostErr(upData.error || uploaded.error || 'Upload failed.');
-            return;
-          }
-          mediaUrl = upData.url;
-        }
-      }
-
-      const created = await createTalentPostInSupabase(myCreator, {
-        title: postTitle.trim(),
-        caption: postCaption.trim(),
-        mediaType: postMediaType,
-        mediaUrl,
-        youtubeUrl: postMediaType === 'youtube' ? postYoutubeUrl.trim() : undefined,
-      });
-
-      if (created.post) {
-        setPosts((prev) => [created.post!, ...prev]);
-      } else {
-        const res = await fetch('/api/talent/posts', {
+        const uploadRes = await fetch('/api/talent/upload', {
           method: 'POST',
           headers: {
             Authorization: `Bearer ${session.access_token}`,
-            'Content-Type': 'application/json',
+            'Content-Type': postFile.type || 'application/octet-stream',
+            'X-File-Name': postFile.name,
           },
-          body: JSON.stringify({
-            title: postTitle.trim(),
-            caption: postCaption.trim(),
-            mediaType: postMediaType,
-            mediaUrl,
-            youtubeUrl: postMediaType === 'youtube' ? postYoutubeUrl.trim() : undefined,
-            durationSeconds: postFileDuration ?? undefined,
-          }),
-        });
-        const data = (await res.json().catch(() => ({}))) as {
-          ok?: boolean;
-          post?: TalentPost;
-          error?: string;
-        };
-        if (!res.ok || !data.post) {
-          setPostErr(data.error || created.error || 'Could not publish post.');
+          body: postFile,
+        }).catch(() => null);
+        if (!uploadRes) {
+          setPostErr('Secure upload service is unavailable. Please try again later.');
           return;
         }
-        setPosts((prev) => [data.post!, ...prev]);
+        const upData = (await uploadRes.json().catch(() => ({}))) as {
+          url?: string;
+          error?: string;
+        };
+        if (!uploadRes.ok || !upData.url) {
+          setPostErr(upData.error || 'Secure upload failed. Please try again.');
+          return;
+        }
+        mediaUrl = upData.url;
       }
+
+      const res = await fetch('/api/talent/posts', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          title: postTitle.trim(),
+          caption: postCaption.trim(),
+          mediaType: postMediaType,
+          mediaUrl,
+          youtubeUrl: postMediaType === 'youtube' ? postYoutubeUrl.trim() : undefined,
+          durationSeconds: postFileDuration ?? undefined,
+        }),
+      }).catch(() => null);
+      if (!res) {
+        setPostErr('Secure publishing service is unavailable. Please try again later.');
+        return;
+      }
+      const data = (await res.json().catch(() => ({}))) as {
+        post?: TalentPost;
+        error?: string;
+      };
+      if (!res.ok || !data.post) {
+        setPostErr(data.error || 'Could not publish post.');
+        return;
+      }
+      setPosts((prev) => [data.post!, ...prev]);
 
       if (postSoundId) {
         void incrementSoundUse(postSoundId);
@@ -1032,16 +1037,21 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
 
   const handleDeletePost = async (postId: string) => {
     if (!session) return;
-    const ok = await deleteTalentPostInSupabase(postId);
-    if (!ok) {
-      await fetch(`/api/talent/posts/${encodeURIComponent(postId)}`, {
+    try {
+      const res = await fetch(`/api/talent/posts/${encodeURIComponent(postId)}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${session.access_token}` },
-      }).catch(() => null);
+      });
+      if (!res.ok) {
+        flash('err', 'Secure service could not delete this post. No changes were made.');
+        return;
+      }
+      setPosts((prev) => prev.filter((p) => p.id !== postId));
+      flash('ok', 'Post deleted.');
+      onFeedUpdated?.();
+    } catch {
+      flash('err', 'Secure delete service is unavailable. Please try again later.');
     }
-    setPosts((prev) => prev.filter((p) => p.id !== postId));
-    flash('ok', 'Post deleted.');
-    onFeedUpdated?.();
   };
 
   const openCreatorProfile = (id: string) => {
@@ -1198,9 +1208,9 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
       <article
         key={post.id}
         id={`post-${post.id}`}
-        className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs"
+        className={nativeApp ? "tu-native-post relative bg-black overflow-hidden" : "bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs"}
       >
-        <div className="px-4 py-3 flex items-center justify-between gap-3">
+        <div className={nativeApp ? "tu-native-author px-4 py-3 flex items-center justify-between gap-3" : "px-4 py-3 flex items-center justify-between gap-3"}>
           <button
             type="button"
             onClick={() => openCreatorProfile(post.creatorId)}
@@ -1234,7 +1244,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
           )}
         </div>
 
-        <div className="bg-slate-950 relative">
+        <div className={nativeApp ? "tu-native-media bg-black relative" : "bg-slate-950 relative"}>
           {isVideo ? (
             <video
               src={post.mediaUrl}
@@ -1242,7 +1252,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
               playsInline
               preload="metadata"
               onPlay={() => void handleRecordView(post.id)}
-              className="w-full max-h-[520px] object-contain bg-black"
+              className={nativeApp ? "tu-native-video w-full h-full object-cover bg-black" : "w-full max-h-[520px] object-contain bg-black"}
             />
           ) : isYoutube ? (
             <button
@@ -1272,21 +1282,21 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
                 setActiveVideoPost(post);
                 void handleRecordView(post.id);
               }}
-              className="w-full max-h-[520px] overflow-hidden block cursor-pointer"
+              className={nativeApp ? "tu-native-image w-full h-full overflow-hidden block cursor-pointer" : "w-full max-h-[520px] overflow-hidden block cursor-pointer"}
             >
               <ResilientImage
                 src={post.mediaUrl}
                 alt={post.title}
-                className="w-full max-h-[520px] object-cover"
+                className={nativeApp ? "w-full h-full object-cover" : "w-full max-h-[520px] object-cover"}
                 fallbackTitle={post.title}
               />
             </button>
           )}
         </div>
 
-        <div className="p-4 space-y-3">
+        <div className={nativeApp ? "tu-native-details p-4 space-y-3" : "p-4 space-y-3"}>
           {/* Action bar */}
-          <div className="flex items-center justify-between gap-2">
+          <div className={nativeApp ? "tu-native-actions flex items-center justify-between gap-2" : "flex items-center justify-between gap-2"}>
             <div className="flex items-center gap-4">
               <button
                 type="button"
@@ -1417,8 +1427,8 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
   };
 
   return (
-    <section id="creator-portal" className="scroll-mt-24 py-10 sm:py-14 bg-[#F4F6F9]">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-6">
+    <section id="creator-portal" className={nativeApp ? "tu-native-app scroll-mt-0 bg-black text-white" : "scroll-mt-24 py-10 sm:py-14 bg-[#F4F6F9]"}>
+      <div className={nativeApp ? "tu-native-app-inner mx-auto space-y-0" : "max-w-5xl mx-auto px-4 sm:px-6 space-y-6"}>
         {/* Toast */}
         {toast && (
           <div
@@ -1430,23 +1440,58 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
           </div>
         )}
 
+        {nativeApp && (
+          <div className="tu-native-quickbar" role="toolbar" aria-label="Live and activity">
+            <button type="button" className={tab === 'live' ? 'tu-quick-action is-live active' : 'tu-quick-action is-live'} onClick={() => setTab('live')}>
+              <Radio className="w-4 h-4" /><span>LIVE</span><i />
+            </button>
+            <div className="tu-quickbar-brand">Talent <span>Unbound</span></div>
+            <div className="tu-quickbar-actions">
+              <button type="button" className="tu-icon-action" aria-label="Advertise with Talent Unbound" onClick={() => { setShowActivityPanel(false); setTab('ads'); }}><Megaphone className="w-5 h-5" /></button>
+              <button type="button" className={tab === 'messages' ? 'tu-icon-action active' : 'tu-icon-action'} aria-label="Messages and chats" onClick={() => { if (!requireSignIn()) return; setTab('messages'); }}>
+                <MessageCircle className="w-5 h-5" />
+                {peerThreads.length > 0 && <span className="tu-action-dot" />}
+              </button>
+              <button type="button" className={tab === 'settings' ? 'tu-icon-action active' : 'tu-icon-action'} aria-label="Settings" onClick={() => { if (!requireSignIn()) return; setShowActivityPanel(false); setTab('settings'); }}><Settings className="w-5 h-5" /></button>
+              <button type="button" className={showActivityPanel ? 'tu-icon-action active' : 'tu-icon-action'} aria-label="Activity and notifications" onClick={() => { if (!requireSignIn()) return; setShowActivityPanel(false); setTab('notifications'); }}>
+                <Bell className="w-5 h-5" />
+                {(peerThreads.length + teamMessages.length) > 0 && <span className="tu-action-dot" />}
+              </button>
+            </div>
+            {showActivityPanel && (
+              <div className="tu-activity-panel">
+                <div className="flex items-center justify-between gap-3">
+                  <strong>Activity & updates</strong>
+                  <button type="button" aria-label="Close activity" onClick={() => setShowActivityPanel(false)}><X className="w-4 h-4" /></button>
+                </div>
+                <button type="button" className="tu-activity-link" onClick={() => { setShowActivityPanel(false); if (requireSignIn()) setTab('messages'); }}>
+                  <MessageCircle className="w-4 h-4" />
+                  <span><b>Messages & chats</b><small>{peerThreads.length} conversations available</small></span>
+                </button>
+                <button type="button" className="tu-activity-link" onClick={() => { setShowActivityPanel(false); setTab('live'); }}>
+                  <Radio className="w-4 h-4" />
+                  <span><b>LIVE</b><small>Explore live sessions</small></span>
+                </button>
+                <p className="tu-activity-note">New account, creator and platform notifications will appear here when the notifications service is connected.</p>
+              </div>
+            )}
+          </div>
+        )}
         {/* Top Bar */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div className={nativeApp ? "tu-native-topbar bg-black text-white flex items-center justify-between gap-2" : "bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 shadow-xs flex flex-wrap items-center justify-between gap-3"}>
           <div className="flex items-center gap-2.5">
             <img
               src="/talent-unbound-icon.png"
               alt="Talent Unbound"
               className="w-9 h-9 rounded-xl shadow-xs shrink-0 hidden sm:block"
             />
-            <nav className="flex flex-wrap items-center gap-1">
+            <nav className={nativeApp ? "tu-native-nav flex items-center justify-around gap-1" : "flex flex-wrap items-center gap-1"}>
               {(
                 [
-                  { id: 'feed', label: 'Feed', icon: Home },
-                  { id: 'live', label: 'LIVE', icon: Radio },
-                  { id: 'creators', label: 'Creators', icon: Users },
-                  { id: 'post', label: 'Post', icon: PlusSquare },
+                  { id: 'feed', label: 'Home', icon: Home },
+                  { id: 'creators', label: 'Discover', icon: Search },
+                  { id: 'post', label: 'Create', icon: PlusSquare },
                   { id: 'studio', label: 'Studio', icon: Crown },
-                  { id: 'messages', label: 'Messages', icon: MessageCircle },
                   { id: 'saved', label: 'Saved', icon: Bookmark },
                   { id: 'profile', label: 'Profile', icon: User },
                 ] as const
@@ -1461,7 +1506,6 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
                       if (
                         (item.id === 'post' ||
                           item.id === 'studio' ||
-                          item.id === 'messages' ||
                           item.id === 'saved' ||
                           item.id === 'profile') &&
                         !session
@@ -1474,11 +1518,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
                     }}
                     className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl transition-colors cursor-pointer ${
                       active
-                        ? item.id === 'live'
-                          ? 'bg-rose-600 text-white'
-                          : 'bg-[#0A2240] text-white'
-                        : item.id === 'live'
-                        ? 'text-rose-600 hover:bg-rose-50'
+                        ? 'bg-[#0A2240] text-white'
                         : 'text-slate-600 hover:bg-slate-100 hover:text-[#0A2240]'
                     }`}
                   >
@@ -1491,6 +1531,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
           </div>
 
           <div className="flex items-center gap-2">
+            <button type="button" onClick={() => setTab('ads')} className="rounded-xl border border-fuchsia-300/30 bg-fuchsia-500/10 px-3 py-2 text-xs font-bold text-fuchsia-700 hover:bg-fuchsia-500/15">Advertise</button>
             <div className="hidden md:flex">
               <PWAInstallButton variant="compact" />
             </div>
@@ -1554,9 +1595,158 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
           </div>
         </div>
 
+        {/* SECURITY SCREEN — visual destination matching the approved reference; backend controls remain accurately labelled. */}
+        {tab === 'security' && (
+          <div className="tu-settings-page">
+            <div className="flex items-center gap-3 px-1 py-4">
+              <button type="button" onClick={() => setTab('settings')} className="tu-settings-back" aria-label="Back to settings">‹</button>
+              <div><h1 className="text-2xl font-extrabold">Security</h1><p className="text-sm opacity-65">Protect your Talent Unbound account.</p></div>
+            </div>
+            <section className="tu-settings-group">
+              <h2>PASSWORD</h2>
+              <button type="button" className="tu-settings-row" onClick={() => { setAuthMode('forgot'); setAuthMsg(null); setShowAuthModal(true); }}>
+                <LockKeyhole className="tu-settings-icon" /><span><b>Password</b><small>Request a secure password reset link by email</small></span><span className="tu-settings-status">Change</span>
+              </button>
+            </section>
+            <section className="tu-settings-group">
+              <h2>ACCOUNT PROTECTION</h2>
+              <div className="tu-settings-row tu-settings-static"><ShieldCheck className="tu-settings-icon" /><span><b>Two-step verification</b><small>Additional sign-in verification</small></span><span className="tu-settings-status">Coming soon</span></div>
+              <div className="tu-settings-row tu-settings-static"><Eye className="tu-settings-icon" /><span><b>Login activity</b><small>Recent account access history</small></span><span className="tu-settings-status">Coming soon</span></div>
+              <div className="tu-settings-row tu-settings-static"><LockKeyhole className="tu-settings-icon" /><span><b>Device management</b><small>Manage signed-in devices</small></span><span className="tu-settings-status">Coming soon</span></div>
+            </section>
+            <section className="tu-settings-group">
+              <h2>SESSIONS</h2>
+              <button type="button" className="tu-settings-row" onClick={async () => { const { error } = await supabase.auth.signOut({ scope: 'global' }); if (error) flash('err', error.message); else { setTab('feed'); setViewingProfileId(null); flash('ok', 'Signed out from all active sessions.'); } }}>
+                <LogOut className="tu-settings-icon" /><span><b>Log out of all devices</b><small>End active sessions for this account</small></span><ChevronRight />
+              </button>
+            </section>
+            <div className="tu-settings-security-card p-4 text-sm text-violet-100">Your account is protected by your sign-in credentials. Two-step verification and device history are not active yet.</div>
+          </div>
+        )}
+
+        {/* NOTIFICATIONS SCREEN — activity information only; push delivery is not represented as enabled. */}
+        {tab === 'notifications' && (
+          <div className="tu-settings-page">
+            <div className="flex items-center gap-3 px-1 py-4">
+              <button type="button" onClick={() => setTab('settings')} className="tu-settings-back" aria-label="Back to settings">‹</button>
+              <div><h1 className="text-2xl font-extrabold">Notifications</h1><p className="text-sm opacity-65">Your activity and account updates.</p></div>
+            </div>
+            <section className="tu-settings-group">
+              <h2>ACTIVITY</h2>
+              <div className="tu-settings-row tu-settings-static"><Heart className="tu-settings-icon" /><span><b>Likes</b><small>When someone likes your content</small></span><span className="tu-settings-status">Coming soon</span></div>
+              <div className="tu-settings-row tu-settings-static"><MessageCircle className="tu-settings-icon" /><span><b>Comments</b><small>Comments on your posts</small></span><span className="tu-settings-status">Coming soon</span></div>
+              <div className="tu-settings-row tu-settings-static"><Users className="tu-settings-icon" /><span><b>New followers</b><small>When someone follows your profile</small></span><span className="tu-settings-status">Coming soon</span></div>
+              <div className="tu-settings-row tu-settings-static"><MessageCircle className="tu-settings-icon" /><span><b>Messages</b><small>New creator and support messages</small></span><span className="tu-settings-status">Open Chats</span></div>
+              <div className="tu-settings-row tu-settings-static"><Radio className="tu-settings-icon" /><span><b>LIVE</b><small>Live sessions and creator activity</small></span><span className="tu-settings-status">Coming soon</span></div>
+            </section>
+            <section className="tu-settings-group">
+              <h2>SYSTEM UPDATES</h2>
+              <div className="tu-settings-row tu-settings-static"><BellRing className="tu-settings-icon" /><span><b>Platform updates</b><small>Important Talent Unbound announcements</small></span><span className="tu-settings-status">Coming soon</span></div>
+              <div className="tu-settings-row tu-settings-static"><Megaphone className="tu-settings-icon" /><span><b>Promotions</b><small>Creator opportunities and promotions</small></span><span className="tu-settings-status">Coming soon</span></div>
+            </section>
+            <button type="button" className="tu-settings-logout" onClick={() => { if (requireSignIn()) setTab('messages'); }}>Open Chats</button>
+            <p className="text-center text-[11px] opacity-50 py-4">Push notifications are not enabled in this release.</p>
+          </div>
+        )}
+
+        {/* SETTINGS TAB */}
+        {tab === 'settings' && (
+          <div className={nativeApp ? "tu-settings-page" : "max-w-3xl mx-auto space-y-5"}>
+            <div className="flex items-center gap-3 px-1 py-4">
+              <button type="button" onClick={() => setTab('profile')} className="tu-settings-back" aria-label="Back to profile">‹</button>
+              <div className="min-w-0">
+                <h1 className="text-2xl font-extrabold tracking-tight">Settings & privacy</h1>
+                <p className="text-sm opacity-65">Manage your Talent Unbound account and experience.</p>
+              </div>
+            </div>
+
+            <div className="tu-settings-account">
+              <Avatar src={myCreator?.avatarUrl} name={myDisplayName} size="lg" />
+              <div className="min-w-0 flex-1">
+                <p className="font-bold truncate">{myDisplayName}</p>
+                <p className="text-xs opacity-65 truncate">{session?.user?.email || 'Signed-in account'}</p>
+                <p className="text-[11px] opacity-50 mt-1">Talent Unbound account</p>
+              </div>
+              <button type="button" className="tu-settings-small" onClick={() => { setViewingProfileId(myCreator?.id || null); setTab('profile'); }}>View profile</button>
+            </div>
+
+            <section className="tu-settings-group">
+              <h2>ACCOUNT</h2>
+              <button type="button" className="tu-settings-row" onClick={() => { setViewingProfileId(myCreator?.id || null); setTab('profile'); setEditingProfile(true); }}>
+                <User className="tu-settings-icon" /><span><b>Account information</b><small>Profile name, creator identity and personal details</small></span><ChevronRight />
+              </button>
+              <button type="button" className="tu-settings-row" onClick={() => { setAuthMode('forgot'); setAuthMsg(null); setShowAuthModal(true); }}>
+                <LockKeyhole className="tu-settings-icon" /><span><b>Password and sign-in</b><small>Request a secure password reset link by email</small></span><ChevronRight />
+              </button>
+              <div className="tu-settings-row tu-settings-static">
+                <Globe2 className="tu-settings-icon" /><span><b>Account email</b><small>{session?.user?.email || 'Not available'}</small></span>
+              </div>
+            </section>
+
+            <section className="tu-settings-group">
+              <h2>SECURITY</h2>
+              <button type="button" className="tu-settings-row" onClick={() => setTab('security')}>
+                <ShieldCheck className="tu-settings-icon" /><span><b>Security checkup</b><small>Reset your password if you suspect account access is unsafe</small></span><ChevronRight />
+              </button>
+              <button type="button" className="tu-settings-row" onClick={async () => { const { error } = await supabase.auth.signOut({ scope: 'global' }); if (error) flash('err', error.message); else { setTab('feed'); setViewingProfileId(null); setShowActivityPanel(false); flash('ok', 'Signed out from all active sessions.'); } }}>
+                <LogOut className="tu-settings-icon" /><span><b>Log out of all devices</b><small>End active Talent Unbound sessions for this account</small></span><ChevronRight />
+              </button>
+              <p className="tu-settings-footnote">For stronger protection, use a unique password and keep access to your email account secure. Device/session history and two-step verification will appear here when the security backend is enabled.</p>
+            </section>
+
+            <section className="tu-settings-group">
+              <h2>PRIVACY</h2>
+              <div className="tu-settings-row tu-settings-static">
+                <Eye className="tu-settings-icon" /><span><b>Private account</b><small>Private-account approval controls are not connected yet.</small></span><span className="tu-settings-status">Coming soon</span>
+              </div>
+              <div className="tu-settings-row tu-settings-static">
+                <Users className="tu-settings-icon" /><span><b>Interactions and comments</b><small>Comment, mention and message permissions need server-side privacy controls.</small></span><span className="tu-settings-status">Coming soon</span>
+              </div>
+              <div className="tu-settings-row tu-settings-static">
+                <ShieldCheck className="tu-settings-icon" /><span><b>Blocked accounts</b><small>Block and report management is not connected yet.</small></span><span className="tu-settings-status">Coming soon</span>
+              </div>
+            </section>
+
+            <section className="tu-settings-group">
+              <h2>PREFERENCES</h2>
+              <button type="button" className="tu-settings-row" onClick={() => setTab('notifications')}>
+                <BellRing className="tu-settings-icon" /><span><b>Notifications</b><small>Push, email and activity notification preferences</small></span><ChevronRight />
+              </button>
+              <div className="tu-settings-row tu-settings-static">
+                <Clock3 className="tu-settings-icon" /><span><b>Screen time</b><small>Daily usage reminders and wellbeing tools</small></span><span className="tu-settings-status">Coming soon</span>
+              </div>
+            </section>
+
+            <section className="tu-settings-group">
+              <h2>BUSINESS & PARTNERSHIPS</h2>
+              <button type="button" className="tu-settings-row" onClick={() => setTab('ads')}>
+                <Globe2 className="tu-settings-icon" /><span><b>Advertise with Talent Unbound</b><small>Reach global audiences through sponsored videos and creator partnerships</small></span><ChevronRight />
+              </button>
+            </section>
+
+            <section className="tu-settings-group">
+              <h2>SUPPORT & ABOUT</h2>
+              <div className="tu-settings-row tu-settings-static">
+                <CircleHelp className="tu-settings-icon" /><span><b>Help centre</b><small>Guides, safety information and contact support</small></span>
+              </div>
+              <div className="tu-settings-row tu-settings-static">
+                <Globe2 className="tu-settings-icon" /><span><b>About Talent Unbound</b><small>Talent Has No Borders · A GRSEI platform</small></span>
+              </div>
+            </section>
+
+            <button type="button" className="tu-settings-logout" onClick={async () => { const { error } = await supabase.auth.signOut({ scope: 'global' }); if (error) flash('err', error.message); else { setTab('feed'); setViewingProfileId(null); setShowActivityPanel(false); flash('ok', 'You have been logged out.'); } }}>
+              <LogOut className="w-4 h-4" /> Log out
+            </button>
+            <p className="text-center text-[11px] opacity-45 pb-8">Talent Unbound · Owned by GRSEI · v1.0</p>
+          </div>
+        )}
+
+        {/* TALENT UNBOUND ADS / ADVERTISER INQUIRIES */}
+        {tab === 'ads' && <TalentAdsManager onBack={() => setTab('feed')} />}
+
         {/* FEED TAB */}
         {tab === 'feed' && (
-          <div className="space-y-5">
+          <div className={nativeApp ? "tu-native-feed-wrap" : "space-y-5"}>
             <div className="flex items-center justify-between gap-3">
               <div className="inline-flex bg-white border border-slate-200 rounded-xl p-1">
                 {(['all', 'video', 'photo'] as const).map((f) => (
@@ -1607,7 +1797,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
                 </button>
               </div>
             ) : (
-              <div className="max-w-2xl mx-auto space-y-6">
+              <div className={nativeApp ? "tu-native-feed mx-auto" : "max-w-2xl mx-auto space-y-6"}>
                 {visibleFeedPosts.map(renderPostCard)}
               </div>
             )}

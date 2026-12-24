@@ -1,4 +1,5 @@
 import React, { useCallback } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { useCms } from '../context/CmsContext';
@@ -12,6 +13,7 @@ import { PWAInstallButton } from '../components/PWAInstallButton';
 
 export function TalentUnboundPage() {
   const { cms } = useCms();
+  const isNativeApp = Capacitor.isNativePlatform();
 
   const scrollToSection = useCallback((sectionId: string) => {
     const el = document.getElementById(sectionId);
@@ -29,6 +31,7 @@ export function TalentUnboundPage() {
         description="Discover GRSEI's creative youth showcase within our Talent Development & Creative Arts pillar, featuring Milcash, Black Comedy, and community dance and art in Giharo, Burundi."
       />
 
+      {!isNativeApp && <>
       {/* Editorial Hero with Subtle Festive Lights */}
       <section className="relative overflow-hidden grsei-wash-seasonal text-white">
         <div
@@ -88,14 +91,15 @@ export function TalentUnboundPage() {
         <FestiveLights variant="section" className="relative z-10 pb-1" />
       </section>
 
-      {/* Clean Social Platform: Feed, Creators, Profiles, Shorts, Messages, Saved */}
+      </>}
+      {/* Native Android launches directly into the social application; the public website keeps its editorial showcase. */}
       <TalentSocialApp />
 
       {/* Editorial Creative Showcase History */}
-      <TalentUnboundHistory
+      {!isNativeApp && <TalentUnboundHistory
         config={talentConfig}
         onScrollToSection={scrollToSection}
-      />
+      />}
     </>
   );
 }

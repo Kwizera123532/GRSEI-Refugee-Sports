@@ -1,10 +1,12 @@
 import React, { useEffect } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { useLocation } from 'react-router-dom';
 import { Header } from './Header';
 import { Footer } from './Footer';
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { pathname, hash } = useLocation();
+  const isNativeApp = Capacitor.isNativePlatform();
 
   useEffect(() => {
     if (hash) {
@@ -18,18 +20,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
   }, [pathname, hash]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-[#0B1F3A]">
+    <div className={isNativeApp ? "native-app-shell min-h-screen flex flex-col bg-black text-white" : "min-h-screen flex flex-col bg-white text-[#0B1F3A]"}>
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-[#0A2240] focus:text-white focus:rounded-lg focus:text-sm focus:font-semibold"
       >
         Skip to main content
       </a>
-      <Header />
+      {!isNativeApp && <Header />}
       <main id="main-content" className="flex-1">
         {children}
       </main>
-      <Footer />
+      {!isNativeApp && <Footer />}
     </div>
   );
 }

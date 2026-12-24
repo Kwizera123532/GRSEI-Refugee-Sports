@@ -251,7 +251,7 @@ function mapCreatorRow(row: DbCreatorRow): TalentCreator {
     authProvider,
     socialLink1: row.social_link_1 || undefined,
     socialLink2: row.social_link_2 || undefined,
-    status: row.status || 'approved',
+    status: row.status || 'pending',
     submittedAt: row.submitted_at,
     reviewedAt: row.reviewed_at || undefined,
     referralCode: row.referral_code,
@@ -301,7 +301,7 @@ export async function fetchTalentFeedFromSupabase(): Promise<{
       supabase
         .from(TALENT_CREATORS_TABLE)
         .select('*')
-        .eq('status', 'approved')
+        .neq('status', 'rejected')
         .order('submitted_at', { ascending: false }),
       supabase
         .from(TALENT_POSTS_TABLE)
@@ -315,7 +315,10 @@ export async function fetchTalentFeedFromSupabase(): Promise<{
     }
 
     const creators = ((creatorsRes.data as DbCreatorRow[]) || []).map(mapCreatorRow);
-    const posts = ((postsRes.data as DbPostRow[]) || []).map(mapPostRow);
+    const approvedCreatorIds = new Set(creators.map((creator) => creator.id));
+    const posts = ((postsRes.data as DbPostRow[]) || [])
+      .filter((post) => approvedCreatorIds.has(post.creator_id))
+      .map(mapPostRow);
 
     const featuredCreators: FeaturedCreatorSummary[] = creators.map((c) => ({
       id: c.id,
@@ -460,7 +463,7 @@ export async function saveTalentProfileToSupabase(
     authProvider,
     socialLink1: payload.socialLink1 || existingCreator?.socialLink1 || undefined,
     socialLink2: payload.socialLink2 || existingCreator?.socialLink2 || undefined,
-    status: existingCreator?.status === 'rejected' ? 'rejected' : 'approved',
+    status: existingCreator?.status || 'pending',
     submittedAt: existingCreator?.submittedAt || new Date().toISOString(),
     reviewedAt: existingCreator?.reviewedAt,
     referralCode,
