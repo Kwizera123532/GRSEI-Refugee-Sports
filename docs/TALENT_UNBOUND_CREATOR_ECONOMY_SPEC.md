@@ -54,8 +54,20 @@ A video view is not itself an ad impression and must never be represented as mon
 - Publish a monthly cut-off (recommended: the 20th, adjusted for weekends/bank holidays and provider processing).
 - Validate KYC, account ownership, payout method, available balance, sanctions/legal requirements and fraud holds before creating a payout.
 - Use provider idempotency keys; record pending, processing, paid, failed, returned and held states.
-- Deduct fees/taxes only under a disclosed policy. Failed or returned payments remain liabilities to the creator and roll forward.
+- Apply the approved 15% Talent Unbound platform service fee to the gross withdrawal request and itemize it prominently before confirmation; keep payment-provider/bank/FX charges separate. Failed or returned payments remain liabilities to the creator and roll forward, with fee reversals/reconciliation handled without double charging.
 - Keep a complete audit trail and admin dual-control for manual adjustments. GRSEI must not be able to silently edit creator balances.
+
+## Creator withdrawal service fee (approved 2026-12-24)
+
+- Talent Unbound applies a **15% platform service fee to each creator withdrawal**. The fee is calculated on the gross withdrawal amount requested, then deducted before the payout is sent.
+- Example: gross withdrawal USD 100.00; Talent Unbound service fee (15%) USD 15.00; creator receives USD 85.00. USD 200.00 becomes USD 170.00 net; USD 500.00 becomes USD 425.00 net.
+- The USD 100 minimum refers to the creator's settled, available balance / gross withdrawal request before this service-fee deduction. The Wallet must show both the available gross balance and the estimated net payout.
+- **Prominent disclosure is mandatory** in the Wallet earnings/withdrawal area and again on the withdrawal review/confirmation screen, before the creator confirms. Show a clear itemized breakdown: gross withdrawal, Talent Unbound platform service fee (15%), any separate payment-provider fee (if applicable), and final net payout.
+- Do not display this deduction on every video or imply that it is a per-view charge. It may be kept out of video cards/feed, but it must never be concealed from creators at the point where it affects their money. Include the same itemization in withdrawal receipts and payout history.
+- Payment-provider / bank / FX / intermediary charges are separate from the 15% platform service fee. Identify them separately, disclose them before confirmation when known, and never silently merge them into the platform fee.
+- The fee must be calculated server-side from the gross withdrawal amount using decimal-safe currency arithmetic, recorded as its own immutable ledger entry, and included in the idempotent payout record. The client must not calculate or decide the authoritative fee.
+- If a payout fails or is returned, preserve the creator's entitlement and reverse/reconcile the relevant fee and payout ledger entries according to the published refund policy; do not charge the fee twice on retry.
+- Publish the fee, calculation basis, examples, effective date, tax treatment and any future changes in the Creator Monetization Agreement and withdrawal terms before enabling real payouts.
 
 ## Gifts / Cadeaux
 
