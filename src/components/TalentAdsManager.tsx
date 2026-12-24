@@ -4,7 +4,7 @@ const OBJECTIVES = ['Brand awareness', 'Product or service promotion', 'App or w
 const BUDGETS = ['Under $250', '$250–$999', '$1,000–$4,999', '$5,000–$19,999', '$20,000+', 'Discuss a custom budget'];
 const MODELS = ['Fixed campaign sponsorship', 'Performance-based (CPM / CPC)', 'Hybrid (fixed + performance)', 'Not sure — advise me'];
 
-export function TalentAdsManager() {
+export function TalentAdsManager({ onBack }: { onBack: () => void }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [organization, setOrganization] = useState('');
@@ -63,6 +63,7 @@ export function TalentAdsManager() {
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-5 text-white sm:px-6">
+      <button type="button" onClick={onBack} className="rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2 text-xs font-bold text-slate-300 hover:bg-white/10">← Back to Talent Unbound</button>
       <div className="overflow-hidden rounded-3xl border border-fuchsia-400/20 bg-gradient-to-br from-[#21102f] via-[#11101e] to-[#10101a] p-6 sm:p-8">
         <div className="inline-flex items-center gap-2 rounded-full border border-fuchsia-300/25 bg-fuchsia-400/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-fuchsia-200">Talent Unbound · Global advertising</div>
         <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">Put your brand in the spotlight.</h1>
