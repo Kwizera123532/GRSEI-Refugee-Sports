@@ -19,7 +19,8 @@ See [Creator Economy & Trust Specification](TALENT_UNBOUND_CREATOR_ECONOMY_SPEC.
 - Revenue model: hybrid — advertising, subscriptions, gifts/tips, sponsorships and competitions.
 - GRSEI owns platform revenue and operations.
 - Video advertising revenue share: 50% creator / 50% GRSEI, calculated only from attributable net ad revenue actually settled and received, not from views alone.
-- Minimum creator withdrawal: USD 100 in settled available earnings.
+- Minimum creator withdrawal: USD 100 in settled available earnings (gross request before the withdrawal service-fee deduction).
+- Approved withdrawal fee: 15% Talent Unbound platform service fee deducted from each gross withdrawal; show the gross amount, 15% fee, any separate provider charges, and net payout prominently in Wallet and before confirmation. Example: USD 100 gross → USD 15 service fee → USD 85 net.
 - Payout schedule: monthly on the 25th, subject to a published cut-off, completed KYC, supported payout method, compliance checks and successful provider processing.
 - Creators can register, use the platform and publish immediately after basic account security checks; GRSEI must not manually approve every new creator.
 - KYC is required when applying for monetization/payouts or requesting the verified tick. KYC approval and verified-badge approval are separate decisions.
