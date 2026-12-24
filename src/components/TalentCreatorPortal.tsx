@@ -161,7 +161,7 @@ export function TalentCreatorPortal({
         };
         if (data.creator) {
           setCreator(data.creator);
-          if (data.creator.status !== 'approved') setDashTab('chat');
+          if (data.creator.status === 'rejected') setDashTab('chat');
         }
         if (Array.isArray(data.posts)) setMyPosts(data.posts);
         return;
@@ -173,7 +173,7 @@ export function TalentCreatorPortal({
     const supaData = await fetchMyTalentFromSupabase(user);
     if (supaData.creator) {
       setCreator(supaData.creator);
-      if (supaData.creator.status !== 'approved') setDashTab('chat');
+      if (supaData.creator.status === 'rejected') setDashTab('chat');
     }
     if (supaData.posts.length > 0) setMyPosts(supaData.posts);
   }, []);
@@ -431,10 +431,10 @@ export function TalentCreatorPortal({
     e.preventDefault();
     if (!session || !creator) return;
     setDashNotice(null);
-    if (creator.status !== 'approved') {
+    if (creator.status === 'rejected') {
       setDashNotice({
         type: 'err',
-        text: 'Your creator application is still awaiting GRSEI approval. You can contact the team through Live Team Chat.',
+        text: 'Your creator account is restricted. Contact GRSEI through Live Team Chat.',
       });
       setDashTab('chat');
       return;
@@ -1019,15 +1019,13 @@ export function TalentCreatorPortal({
               </button>
             </div>
 
-            {creator?.status !== 'approved' && (
+            {creator?.status === 'rejected' && (
               <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 space-y-1">
                 <p className="font-semibold">
-                  {creator?.status === 'rejected' ? 'Creator application not approved' : 'Creator application pending review'}
+                  Creator account restricted
                 </p>
                 <p>
-                  {creator?.status === 'rejected'
-                    ? 'Your creator application is not currently approved. Please contact the GRSEI team through Live Team Chat if you need clarification.'
-                    : 'Your account is registered, but publishing is enabled only after GRSEI reviews and approves your creator application. You can still contact the team through Live Team Chat.'}
+                  Your account is restricted from publishing. Contact the GRSEI team through Live Team Chat if you need clarification.
                 </p>
               </div>
             )}
@@ -1074,7 +1072,7 @@ export function TalentCreatorPortal({
                       key={t.id}
                       type="button"
                       onClick={() => setDashTab(t.id)}
-                      disabled={t.id === 'upload' && creator?.status !== 'approved'}
+                      disabled={t.id === 'upload' && creator?.status === 'rejected'}
                       className={`inline-flex items-center gap-2 px-5 py-3.5 text-sm font-semibold border-b-2 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                         dashTab === t.id
                           ? 'border-[#15803D] text-[#0A2240] bg-white'
