@@ -31,6 +31,14 @@ import {
   X,
   Youtube,
   Home,
+  Settings,
+  ShieldCheck,
+  LockKeyhole,
+  BellRing,
+  Clock3,
+  CircleHelp,
+  ChevronRight,
+  Globe2,
 } from 'lucide-react';
 import { supabase, getYouTubeEmbedUrl, getYouTubeThumbnailUrl } from '../lib/supabase';
 import { COIN_PACKAGES } from '../lib/talentEcosystemConfig';
@@ -74,7 +82,7 @@ import { PWAInstallButton } from './PWAInstallButton';
 import { TalentLiveHub } from './TalentLiveHub';
 import { TalentCreatorStudio } from './TalentCreatorStudio';
 
-type AppTab = 'feed' | 'live' | 'creators' | 'post' | 'studio' | 'messages' | 'saved' | 'profile';
+type AppTab = 'feed' | 'live' | 'creators' | 'post' | 'studio' | 'messages' | 'saved' | 'profile' | 'settings';
 type AuthMode = 'login' | 'signup' | 'forgot';
 
 const CATEGORIES = [
@@ -1441,6 +1449,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
                 <MessageCircle className="w-5 h-5" />
                 {peerThreads.length > 0 && <span className="tu-action-dot" />}
               </button>
+              <button type="button" className={tab === 'settings' ? 'tu-icon-action active' : 'tu-icon-action'} aria-label="Settings" onClick={() => { if (!requireSignIn()) return; setShowActivityPanel(false); setTab('settings'); }}><Settings className="w-5 h-5" /></button>
               <button type="button" className={showActivityPanel ? 'tu-icon-action active' : 'tu-icon-action'} aria-label="Activity and notifications" onClick={() => { if (!requireSignIn()) return; setShowActivityPanel((v) => !v); void loadMessages(); }}>
                 <Bell className="w-5 h-5" />
                 {(peerThreads.length + teamMessages.length) > 0 && <span className="tu-action-dot" />}
@@ -1586,6 +1595,91 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
             )}
           </div>
         </div>
+
+        {/* SETTINGS TAB */}
+        {tab === 'settings' && (
+          <div className={nativeApp ? "tu-settings-page" : "max-w-3xl mx-auto space-y-5"}>
+            <div className="flex items-center gap-3 px-1 py-4">
+              <button type="button" onClick={() => setTab('profile')} className="tu-settings-back" aria-label="Back to profile">‹</button>
+              <div className="min-w-0">
+                <h1 className="text-2xl font-extrabold tracking-tight">Settings & privacy</h1>
+                <p className="text-sm opacity-65">Manage your Talent Unbound account and experience.</p>
+              </div>
+            </div>
+
+            <div className="tu-settings-account">
+              <Avatar src={myCreator?.avatarUrl} name={myDisplayName} size="lg" />
+              <div className="min-w-0 flex-1">
+                <p className="font-bold truncate">{myDisplayName}</p>
+                <p className="text-xs opacity-65 truncate">{session?.user?.email || 'Signed-in account'}</p>
+                <p className="text-[11px] opacity-50 mt-1">Talent Unbound account</p>
+              </div>
+              <button type="button" className="tu-settings-small" onClick={() => { setViewingProfileId(myCreator?.id || null); setTab('profile'); }}>View profile</button>
+            </div>
+
+            <section className="tu-settings-group">
+              <h2>ACCOUNT</h2>
+              <button type="button" className="tu-settings-row" onClick={() => { setViewingProfileId(myCreator?.id || null); setTab('profile'); setEditingProfile(true); }}>
+                <User className="tu-settings-icon" /><span><b>Account information</b><small>Profile name, creator identity and personal details</small></span><ChevronRight />
+              </button>
+              <button type="button" className="tu-settings-row" onClick={() => { setAuthMode('forgot'); setAuthMsg(null); setShowAuthModal(true); }}>
+                <LockKeyhole className="tu-settings-icon" /><span><b>Password and sign-in</b><small>Request a secure password reset link by email</small></span><ChevronRight />
+              </button>
+              <div className="tu-settings-row tu-settings-static">
+                <Globe2 className="tu-settings-icon" /><span><b>Account email</b><small>{session?.user?.email || 'Not available'}</small></span>
+              </div>
+            </section>
+
+            <section className="tu-settings-group">
+              <h2>SECURITY</h2>
+              <button type="button" className="tu-settings-row" onClick={() => { setAuthMode('forgot'); setAuthMsg(null); setShowAuthModal(true); }}>
+                <ShieldCheck className="tu-settings-icon" /><span><b>Security checkup</b><small>Reset your password if you suspect account access is unsafe</small></span><ChevronRight />
+              </button>
+              <button type="button" className="tu-settings-row" onClick={async () => { const { error } = await supabase.auth.signOut({ scope: 'global' }); if (error) flash('err', error.message); else { setTab('feed'); setViewingProfileId(null); setShowActivityPanel(false); flash('ok', 'Signed out from all active sessions.'); } }}>
+                <LogOut className="tu-settings-icon" /><span><b>Log out of all devices</b><small>End active Talent Unbound sessions for this account</small></span><ChevronRight />
+              </button>
+              <p className="tu-settings-footnote">For stronger protection, use a unique password and keep access to your email account secure. Device/session history and two-step verification will appear here when the security backend is enabled.</p>
+            </section>
+
+            <section className="tu-settings-group">
+              <h2>PRIVACY</h2>
+              <div className="tu-settings-row tu-settings-static">
+                <Eye className="tu-settings-icon" /><span><b>Private account</b><small>Private-account approval controls are not connected yet.</small></span><badge className="tu-settings-status">Coming soon</badge>
+              </div>
+              <div className="tu-settings-row tu-settings-static">
+                <Users className="tu-settings-icon" /><span><b>Interactions and comments</b><small>Comment, mention and message permissions need server-side privacy controls.</small></span><badge className="tu-settings-status">Coming soon</badge>
+              </div>
+              <div className="tu-settings-row tu-settings-static">
+                <ShieldCheck className="tu-settings-icon" /><span><b>Blocked accounts</b><small>Block and report management is not connected yet.</small></span><badge className="tu-settings-status">Coming soon</badge>
+              </div>
+            </section>
+
+            <section className="tu-settings-group">
+              <h2>PREFERENCES</h2>
+              <div className="tu-settings-row tu-settings-static">
+                <BellRing className="tu-settings-icon" /><span><b>Notifications</b><small>Push, email and activity notification preferences</small></span><badge className="tu-settings-status">Coming soon</badge>
+              </div>
+              <div className="tu-settings-row tu-settings-static">
+                <Clock3 className="tu-settings-icon" /><span><b>Screen time</b><small>Daily usage reminders and wellbeing tools</small></span><badge className="tu-settings-status">Coming soon</badge>
+              </div>
+            </section>
+
+            <section className="tu-settings-group">
+              <h2>SUPPORT & ABOUT</h2>
+              <div className="tu-settings-row tu-settings-static">
+                <CircleHelp className="tu-settings-icon" /><span><b>Help centre</b><small>Guides, safety information and contact support</small></span>
+              </div>
+              <div className="tu-settings-row tu-settings-static">
+                <Globe2 className="tu-settings-icon" /><span><b>About Talent Unbound</b><small>Talent Has No Borders · A GRSEI platform</small></span>
+              </div>
+            </section>
+
+            <button type="button" className="tu-settings-logout" onClick={async () => { const { error } = await supabase.auth.signOut({ scope: 'global' }); if (error) flash('err', error.message); else { setTab('feed'); setViewingProfileId(null); setShowActivityPanel(false); flash('ok', 'You have been logged out.'); } }}>
+              <LogOut className="w-4 h-4" /> Log out
+            </button>
+            <p className="text-center text-[11px] opacity-45 pb-8">Talent Unbound · Owned by GRSEI · v1.0</p>
+          </div>
+        )}
 
         {/* FEED TAB */}
         {tab === 'feed' && (
