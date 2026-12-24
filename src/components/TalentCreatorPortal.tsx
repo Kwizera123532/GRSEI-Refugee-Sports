@@ -24,7 +24,6 @@ import { supabase, isSafeHttpUrl } from '../lib/supabase';
 import {
   signupTalentViaBackend,
   fetchMyTalentFromSupabase,
-  deleteTalentPostInSupabase,
   fetchTalentChatMessages,
   sendTalentChatMessage,
 } from '../lib/talentSupabase';
@@ -574,25 +573,20 @@ export function TalentCreatorPortal({
 
   const handleDeletePost = async (postId: string) => {
     if (!session) return;
-    let deleted = false;
     try {
       const res = await fetch(`/api/talent/posts/${encodeURIComponent(postId)}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${session.access_token}` },
       });
-      if (res.ok) deleted = true;
-    } catch {
-      // Fallback
-    }
-    if (!deleted) {
-      deleted = await deleteTalentPostInSupabase(postId);
-    }
-    if (deleted) {
+      if (!res.ok) {
+        setDashNotice({ type: 'err', text: 'Secure service could not delete this post. No changes were made.' });
+        return;
+      }
       setMyPosts((prev) => prev.filter((p) => p.id !== postId));
       setDashNotice({ type: 'ok', text: 'Post removed.' });
       onFeedUpdated();
-    } else {
-      setDashNotice({ type: 'err', text: 'Could not delete post right now.' });
+    } catch {
+      setDashNotice({ type: 'err', text: 'Secure delete service is unavailable. Please try again later.' });
     }
   };
 
