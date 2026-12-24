@@ -27,6 +27,17 @@ See [Creator Economy & Trust Specification](TALENT_UNBOUND_CREATOR_ECONOMY_SPEC.
 - The Cadeaux/gift action appears on creator videos only once the server-confirmed genuine follower count reaches 1,000. The rule must also be enforced by the API.
 - Views must be genuine, server-recorded, deduplicated and protected against bots/replay/refresh inflation.
 
+
+### Creator Program entry and progress
+
+- Entry thresholds: 10,000 genuine followers and 150,000 qualified genuine views during the preceding rolling 60 days.
+- Only videos with a processed duration of at least 60 seconds contribute views to this program threshold; shorter videos do not count toward the 150,000.
+- Count only unique, server-validated views; exclude bots, duplicate/replay/refresh events, creator self-views and invalid traffic. Do not require a full video completion; use the defined qualified-view event and anti-abuse rules.
+- Creator Studio must show a near-real-time server-backed progress counter for genuine followers and qualifying rolling 60-day views, with remaining amounts, window dates, last update and pending-review explanation.
+- Meeting thresholds means eligible to apply, not automatic monetization. Creator must accept the agreement, pass KYC, add a supported verified payout destination and pass program review. Ordinary signup/publishing remains immediate.
+- Likes must be server-authorized, one active like per account/post, and protected against bots/farms. Likes do not replace either eligibility threshold.
+- Only the verified official GRSEI account may receive a founder/admin follower-count adjustment, through a server-side allowlisted and audited action. It must never create fake accounts/follow edges and adjusted display totals must not count toward genuine follower eligibility, gifts or monetization. No other creator account can be manually adjusted.
+
 ## Current implementation status (2026-12-24)
 
 ### Completed on `talent-unbound-android`
