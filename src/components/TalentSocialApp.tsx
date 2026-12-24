@@ -884,6 +884,11 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
   const handlePublishPost = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!requireSignIn() || !session || !myCreator) return;
+    if (myCreator.status !== 'approved') {
+      setPostErr('Your creator application is awaiting GRSEI approval. Publishing will unlock after approval.');
+      setTab('profile');
+      return;
+    }
     setPostErr('');
     if (!postTitle.trim()) {
       setPostErr('Add a title.');
