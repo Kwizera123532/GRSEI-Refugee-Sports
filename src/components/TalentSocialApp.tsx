@@ -885,7 +885,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
     e.preventDefault();
     if (!requireSignIn() || !session || !myCreator) return;
     if (myCreator.status !== 'approved') {
-      setPostErr('Your creator application is awaiting GRSEI approval. Publishing will unlock after approval.');
+      flash('err', 'Your creator application is awaiting GRSEI approval. Publishing will unlock after approval.');
       setTab('profile');
       return;
     }
