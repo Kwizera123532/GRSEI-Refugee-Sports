@@ -12,6 +12,30 @@ Build Talent Unbound as a reliable, creator-first global platform for discoverin
 
 The Android application must reuse the existing React/Vite, Supabase, and Cloudflare Worker capabilities where they are sound. The existing GRSEI website must remain stable; Android changes are developed on this isolated branch and reviewed before merging.
 
+## Current implementation status (2026-12-24)
+
+### Completed on `talent-unbound-android`
+
+- Added Capacitor 9.2.1 configuration and native launch routing to `/talent-unbound`.
+- Added a native API bridge so relative Worker/API calls from the Android WebView use the configured GRSEI production API origin.
+- Added a GitHub Actions Android debug build with Java 21, Android SDK 36, TypeScript lint/type-check, Vite production build, Capacitor project generation/sync, Gradle APK assembly, and artifact upload.
+- Latest observed run: [GitHub Actions run 51652002284](https://github.com/Kwizera123532/GRSEI-Refugee-Sports/actions/runs/51652002284), commit `37607ed1edd96dc3b55cfa0b4cf010cbbce9e4b9`; all 13 build/upload steps passed.
+- Debug APK artifact: `talent-unbound-android-debug` (35,049,999 bytes; expires 2027-01-07). This is a debug/test APK, not a Play Store-signed release.
+- New creator registrations default to `pending`; profile updates preserve existing approval status.
+- Worker and Express upload/publish routes require an approved creator. Client flows fail closed and do not fall back to direct Supabase Storage uploads or direct post inserts.
+- Public feed and creator directory expose only approved creators and posts belonging to approved creators.
+- Admin creator approval, post moderation, and creator post deletion use authenticated backend routes; direct client-side Supabase moderation fallbacks have been removed.
+- Added read-only Supabase diagnostics in `docs/TALENT_UNBOUND_SUPABASE_AUDIT.sql`, including schema, constraints, RLS, policies, grants, Storage bucket/object policies, triggers, and aggregate counts.
+
+### Still required before public release
+
+- Run the read-only SQL audit against the actual Supabase project and review the results. No live database schema or policy change has been made by this branch.
+- Test real registration, email confirmation, sign-in, approval/rejection, upload, publish, public feed, and admin moderation against the deployed Worker and actual Supabase data.
+- Confirm production Worker secrets/bindings and API origin, and verify CORS behavior from the Android WebView on a real device.
+- Test playback, file picker, keyboard/back navigation, poor-network retry, upload interruption, accessibility, and different Android versions/devices.
+- Review privacy policy, terms, community rules, reporting/blocking, age safeguards, and account deletion/export.
+- Configure secure signing credentials and produce a signed release AAB/APK only after the above checks pass.
+
 ## Existing repository findings (initial code inspection)
 
 - React 19 + Vite 8 application.
@@ -82,8 +106,8 @@ The Android app is not considered launch-ready merely because an APK builds. Rel
 
 ## Immediate next engineering tasks
 
-1. Finish repository audit and locate all SQL migrations/schema definitions.
-2. Verify the current Supabase project has the required tables, indexes, RLS policies, and storage policies without exposing secrets.
-3. Trace the existing upload path end-to-end (client → Worker/API → Supabase Storage → feed).
-4. Confirm route entry and the canonical production URL for the Talent Unbound experience.
-5. Only then add Capacitor configuration and Android platform files.
+1. Obtain and review the Supabase SQL audit output before applying any migration or changing any policy.
+2. Run end-to-end tests against the live Worker/Supabase environment, including approval enforcement and media upload.
+3. Install the debug APK on real Android devices and test mobile-specific behavior.
+4. Address any findings, rerun CI, then configure signing and produce a Play Store-ready AAB.
+5. Keep the pull request in draft until database, security, and device checks are complete.
