@@ -393,3 +393,117 @@
 @media (prefers-reduced-motion: reduce) {
   .native-app-shell * { scroll-behavior: auto !important; }
 }
+
+/* Native app top utility bar: live, chats and activity */
+.native-app-shell .tu-native-quickbar {
+  position: fixed;
+  z-index: 60;
+  top: env(safe-area-inset-top);
+  left: 0;
+  right: 0;
+  min-height: 54px;
+  padding: 7px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #fffaff;
+  background: linear-gradient(180deg, rgba(9,7,17,.98), rgba(9,7,17,.88));
+  border-bottom: 1px solid rgba(196,181,253,.14);
+  backdrop-filter: blur(18px);
+}
+.native-app-shell .tu-quickbar-brand {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-weight: 850;
+  letter-spacing: -.045em;
+  white-space: nowrap;
+  font-size: 15px;
+}
+.native-app-shell .tu-quickbar-brand span {
+  background: linear-gradient(100deg,#f472b6,#a78bfa);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.native-app-shell .tu-quickbar-actions { display:flex; align-items:center; gap:9px; }
+.native-app-shell .tu-quick-action,
+.native-app-shell .tu-icon-action {
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  min-width:38px;
+  height:36px;
+  padding:0 10px;
+  border-radius:12px;
+  color:#e8dff2;
+  background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.08);
+}
+.native-app-shell .tu-quick-action { font-size:11px; font-weight:850; letter-spacing:.06em; }
+.native-app-shell .tu-quick-action.is-live { color:#f9a8d4; }
+.native-app-shell .tu-quick-action.is-live i {
+  width:7px; height:7px; border-radius:50%; background:#fb4c91;
+  box-shadow:0 0 0 4px rgba(251,76,145,.13);
+}
+.native-app-shell .tu-quick-action.active,
+.native-app-shell .tu-icon-action.active {
+  color:#fff;
+  border-color:rgba(244,114,182,.42);
+  background:linear-gradient(120deg,rgba(236,72,153,.22),rgba(139,92,246,.24));
+}
+.native-app-shell .tu-action-dot {
+  position:absolute; width:7px; height:7px; top:5px; right:5px;
+  border-radius:50%; background:#fb4c91; box-shadow:0 0 0 2px #090711;
+}
+.native-app-shell .tu-activity-panel {
+  position:absolute; top:calc(100% + 8px); right:10px; width:min(340px,calc(100vw - 20px));
+  padding:15px; border:1px solid rgba(196,181,253,.2); border-radius:18px;
+  background:#171121; color:#fffaff; box-shadow:0 22px 60px rgba(0,0,0,.5);
+}
+.native-app-shell .tu-activity-panel > div:first-child { padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,.1); }
+.native-app-shell .tu-activity-panel > div:first-child button { color:#d8cce8; }
+.native-app-shell .tu-activity-link {
+  display:flex; align-items:center; gap:11px; width:100%; text-align:left;
+  padding:12px 4px; color:#f0eafa; border-bottom:1px solid rgba(255,255,255,.07);
+}
+.native-app-shell .tu-activity-link > svg { color:#f472b6; flex:none; }
+.native-app-shell .tu-activity-link span { display:flex; flex-direction:column; gap:2px; }
+.native-app-shell .tu-activity-link small { color:#b9adc9; font-size:11px; }
+.native-app-shell .tu-activity-note { margin:11px 0 0; color:#aa9dbd; font-size:10px; line-height:1.45; }
+.native-app-shell .tu-native-app-inner { padding-top:calc(54px + env(safe-area-inset-top)); }
+.native-app-shell .tu-native-topbar { height:calc(66px + env(safe-area-inset-bottom)); }
+.native-app-shell .tu-native-topbar nav button { min-width:48px; }
+.native-app-shell .tu-native-topbar nav button span { font-size:10px; }
+
+/* Premium creator profile and dashboard surfaces */
+.native-app-shell #creator-portal .bg-white {
+  background:#151020 !important;
+  border-color:rgba(196,181,253,.16) !important;
+  color:#fffaff;
+}
+.native-app-shell #creator-portal .text-slate-500,
+.native-app-shell #creator-portal .text-slate-600 { color:#b9adc9 !important; }
+.native-app-shell #creator-portal .text-\[\#0A2240\] { color:#fffaff !important; }
+.native-app-shell #creator-portal .border-slate-200,
+.native-app-shell #creator-portal .border-slate-100 { border-color:rgba(196,181,253,.16) !important; }
+.native-app-shell #creator-portal .bg-slate-100 { background:#241b31 !important; color:#f4eafa !important; }
+.native-app-shell #creator-portal .hover\\:bg-slate-50:hover { background:#241b31 !important; }
+.native-app-shell #creator-portal .rounded-2xl.overflow-hidden > .h-44,
+.native-app-shell #creator-portal .rounded-2xl.overflow-hidden > .sm\\:h-56 {
+  background:linear-gradient(120deg,#4c1d65 0%,#9d246d 48%,#5b3bb4 100%) !important;
+}
+.native-app-shell #creator-portal .ring-white { --tw-ring-color:#151020 !important; }
+.native-app-shell #creator-portal .bg-\\[\\#0A2240\\] { background:linear-gradient(120deg,#8b5cf6,#ec4899) !important; }
+.native-app-shell #creator-portal .bg-\\[\\#15803D\\] { background:linear-gradient(120deg,#8b5cf6,#ec4899) !important; }
+.native-app-shell #creator-portal .text-\\[\\#0072CE\\] { color:#c4b5fd !important; }
+.native-app-shell #creator-portal .text-\\[\\#15803D\\] { color:#f9a8d4 !important; }
+.native-app-shell #creator-portal .tu-native-feed-wrap { padding-top:0; }
+@media (max-width:380px) {
+  .native-app-shell .tu-quickbar-brand { font-size:13px; }
+  .native-app-shell .tu-native-quickbar { padding-left:8px; padding-right:8px; }
+  .native-app-shell .tu-quick-action { padding:0 7px; }
+}
