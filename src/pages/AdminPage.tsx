@@ -53,7 +53,6 @@ import {
 } from '../lib/supabase';
 import {
   fetchAuthProviderStatus,
-  fetchAllTalentAdminFromSupabase,
   type AuthProviderStatus,
 } from '../lib/talentSupabase';
 import { DEFAULT_CMS_STATE, ORGANIZATION_INFO, PROGRAMME_CATEGORIES } from '../data/defaults';
@@ -325,19 +324,19 @@ export function AdminPage() {
         setTalentTablesReady(true);
         return;
       }
-      const supaData = await fetchAllTalentAdminFromSupabase();
-      setTalentCreators(supaData.creators);
-      setTalentPosts(supaData.posts);
-      setTalentTablesReady(supaData.tablesReady);
+      setTalentCreators([]);
+      setTalentPosts([]);
+      setTalentTablesReady(false);
+      showNotice('err', 'Secure Talent Unbound admin service is unavailable. Creator records were not loaded.');
     } catch {
-      const supaData = await fetchAllTalentAdminFromSupabase();
-      setTalentCreators(supaData.creators);
-      setTalentPosts(supaData.posts);
-      setTalentTablesReady(supaData.tablesReady);
+      setTalentCreators([]);
+      setTalentPosts([]);
+      setTalentTablesReady(false);
+      showNotice('err', 'Secure Talent Unbound admin service could not be reached. Creator records were not loaded.');
     } finally {
       setTalentLoading(false);
     }
-  }, []);
+  }, [showNotice]);
 
   useEffect(() => {
     if (session && isAuthorizedAdmin(session.user)) {
