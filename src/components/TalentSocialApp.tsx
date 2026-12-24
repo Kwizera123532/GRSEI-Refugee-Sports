@@ -1504,7 +1504,6 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
                       if (
                         (item.id === 'post' ||
                           item.id === 'studio' ||
-                          item.id === 'messages' ||
                           item.id === 'saved' ||
                           item.id === 'profile') &&
                         !session
@@ -1517,11 +1516,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
                     }}
                     className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl transition-colors cursor-pointer ${
                       active
-                        ? item.id === 'live'
-                          ? 'bg-rose-600 text-white'
-                          : 'bg-[#0A2240] text-white'
-                        : item.id === 'live'
-                        ? 'text-rose-600 hover:bg-rose-50'
+                        ? 'bg-[#0A2240] text-white'
                         : 'text-slate-600 hover:bg-slate-100 hover:text-[#0A2240]'
                     }`}
                   >
