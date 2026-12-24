@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import type { Session } from '@supabase/supabase-js';
 import {
   BadgeCheck,
+  Bell,
   Bookmark,
   Camera,
   Check,
@@ -264,6 +265,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
   const [teamMessages, setTeamMessages] = useState<TalentChatMessage[]>([]);
   const [teamDraft, setTeamDraft] = useState('');
   const [teamSending, setTeamSending] = useState(false);
+  const [showActivityPanel, setShowActivityPanel] = useState(false);
   const msgBottomRef = useRef<HTMLDivElement | null>(null);
 
   const flash = useCallback((type: 'ok' | 'err', text: string) => {
@@ -1428,6 +1430,41 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
           </div>
         )}
 
+        {nativeApp && (
+          <div className="tu-native-quickbar" role="toolbar" aria-label="Live and activity">
+            <button type="button" className={tab === 'live' ? 'tu-quick-action is-live active' : 'tu-quick-action is-live'} onClick={() => setTab('live')}>
+              <Radio className="w-4 h-4" /><span>LIVE</span><i />
+            </button>
+            <div className="tu-quickbar-brand">Talent <span>Unbound</span></div>
+            <div className="tu-quickbar-actions">
+              <button type="button" className={tab === 'messages' ? 'tu-icon-action active' : 'tu-icon-action'} aria-label="Messages and chats" onClick={() => { if (!requireSignIn()) return; setTab('messages'); }}>
+                <MessageCircle className="w-5 h-5" />
+                {peerThreads.length > 0 && <span className="tu-action-dot" />}
+              </button>
+              <button type="button" className={showActivityPanel ? 'tu-icon-action active' : 'tu-icon-action'} aria-label="Activity and notifications" onClick={() => { if (!requireSignIn()) return; setShowActivityPanel((v) => !v); void loadMessages(); }}>
+                <Bell className="w-5 h-5" />
+                {(peerThreads.length + teamMessages.length) > 0 && <span className="tu-action-dot" />}
+              </button>
+            </div>
+            {showActivityPanel && (
+              <div className="tu-activity-panel">
+                <div className="flex items-center justify-between gap-3">
+                  <strong>Activity & updates</strong>
+                  <button type="button" aria-label="Close activity" onClick={() => setShowActivityPanel(false)}><X className="w-4 h-4" /></button>
+                </div>
+                <button type="button" className="tu-activity-link" onClick={() => { setShowActivityPanel(false); if (requireSignIn()) setTab('messages'); }}>
+                  <MessageCircle className="w-4 h-4" />
+                  <span><b>Messages & chats</b><small>{peerThreads.length} conversations available</small></span>
+                </button>
+                <button type="button" className="tu-activity-link" onClick={() => { setShowActivityPanel(false); setTab('live'); }}>
+                  <Radio className="w-4 h-4" />
+                  <span><b>LIVE</b><small>Explore live sessions</small></span>
+                </button>
+                <p className="tu-activity-note">New account, creator and platform notifications will appear here when the notifications service is connected.</p>
+              </div>
+            )}
+          </div>
+        )}
         {/* Top Bar */}
         <div className={nativeApp ? "tu-native-topbar bg-black text-white flex items-center justify-between gap-2" : "bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 shadow-xs flex flex-wrap items-center justify-between gap-3"}>
           <div className="flex items-center gap-2.5">
@@ -1439,12 +1476,10 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
             <nav className={nativeApp ? "tu-native-nav flex items-center justify-around gap-1" : "flex flex-wrap items-center gap-1"}>
               {(
                 [
-                  { id: 'feed', label: 'Feed', icon: Home },
-                  { id: 'live', label: 'LIVE', icon: Radio },
-                  { id: 'creators', label: 'Creators', icon: Users },
-                  { id: 'post', label: 'Post', icon: PlusSquare },
+                  { id: 'feed', label: 'Home', icon: Home },
+                  { id: 'creators', label: 'Discover', icon: Search },
+                  { id: 'post', label: 'Create', icon: PlusSquare },
                   { id: 'studio', label: 'Studio', icon: Crown },
-                  { id: 'messages', label: 'Messages', icon: MessageCircle },
                   { id: 'saved', label: 'Saved', icon: Bookmark },
                   { id: 'profile', label: 'Profile', icon: User },
                 ] as const
