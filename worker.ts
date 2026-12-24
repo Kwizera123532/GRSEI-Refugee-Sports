@@ -280,16 +280,14 @@ async function sendTalentCreatorWelcomeEmail(
   const emailPayloadBase = {
     to: [creatorEmail],
     reply_to: `noreply@grseirefugeesports.org`,
-    subject: 'Welcome to GRSEI Talent Unbound — Your Account Is Ready!',
+    subject: 'We received your Talent Unbound creator application',
     text: [
       `Hello ${fullName},`,
       '',
-      'Welcome to GRSEI Talent Unbound! Your creator account has been created and is now active.',
+      'Welcome to GRSEI Talent Unbound! We have received your creator application.',
       '',
-      'Inside your dashboard you can:',
-      '- Upload Shorts videos (15 seconds minimum, 1 minute / 60 seconds maximum)',
-      '- Share photos and YouTube performances',
-      '- Chat live with the GRSEI team anytime',
+      'Your application is pending review by the GRSEI team. You can sign in and use Live Team Chat while we review your profile.',
+      'Uploading photos/videos and publishing posts will become available only after GRSEI approves your creator account.',
       '',
       `Your personal invite code: ${referralCode}`,
       `Open your dashboard: ${GRSEI_WEBSITE_BASE}/talent-unbound`,
@@ -306,12 +304,8 @@ async function sendTalentCreatorWelcomeEmail(
           <h2 style="margin: 0; font-size: 22px; font-weight: 600;">Welcome, ${escapeHtml(fullName)}!</h2>
         </div>
         <div style="padding: 24px; background: #FFFFFF; font-size: 14px; line-height: 1.7;">
-          <p>Your <strong>GRSEI Talent Unbound</strong> account is now active and ready to use.</p>
-          <ul style="padding-left: 18px; color: #334155;">
-            <li>Post <strong>Shorts videos</strong> (15 seconds minimum, 60 seconds / 1 minute maximum).</li>
-            <li>Share photos or YouTube performances directly to the showcase.</li>
-            <li>Message our team directly through <strong>Live Team Chat</strong> inside your dashboard.</li>
-          </ul>
+          <p>We have received your <strong>GRSEI Talent Unbound</strong> creator application. Your application is now <strong>pending review</strong> by the GRSEI team.</p>
+          <p>You may sign in and contact our team through <strong>Live Team Chat</strong> while your profile is reviewed. Uploading media and publishing posts will be enabled only after GRSEI approves your account.</p>
           <p style="margin-top: 16px;">Your personal invite code: <strong style="color:#0A2240;">${escapeHtml(referralCode)}</strong></p>
           <p style="margin: 20px 0;">
             <a href="${GRSEI_WEBSITE_BASE}/talent-unbound#creator-portal" style="display:inline-block;padding:12px 20px;background:#15803D;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:600;">Go to My Creator Dashboard</a>
@@ -2469,7 +2463,10 @@ export default {
             >;
             const social = buildWorkerSocialSummary(socialRows, viewer?.id);
 
-            const posts = rawPosts.map((p) => {
+            const approvedCreatorIds = new Set(creators.map((creator) => String(creator.id || '')));
+            const posts = rawPosts
+              .filter((post) => approvedCreatorIds.has(String(post.creator_id || '')))
+              .map((p) => {
               const pid = String(p.id || '');
               const cid = String(p.creator_id || '');
               const meta = metaMap.get(cid);
