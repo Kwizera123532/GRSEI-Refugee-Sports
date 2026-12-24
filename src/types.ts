@@ -302,6 +302,8 @@ export interface TalentCreator {
   stageName?: string;
   category: string;
   bio?: string;
+  avatarUrl?: string;
+  coverUrl?: string;
   authProvider: 'google' | 'facebook' | 'email';
   socialLink1?: string;
   socialLink2?: string;
@@ -312,12 +314,32 @@ export interface TalentCreator {
   referredByCode?: string;
   referralCount: number;
   level: TalentLevel;
+  followersCount?: number;
+  followingCount?: number;
+  postsCount?: number;
+}
+
+export interface TalentPublicProfile {
+  id: string;
+  fullName: string;
+  stageName?: string;
+  category: string;
+  bio?: string;
+  avatarUrl?: string;
+  coverUrl?: string;
+  level: TalentLevel;
+  followersCount: number;
+  followingCount: number;
+  postsCount: number;
+  isFollowing?: boolean;
+  joinedAt?: string;
 }
 
 export interface TalentPost {
   id: string;
   creatorId: string;
   creatorName: string;
+  creatorAvatarUrl?: string;
   creatorCategory: string;
   creatorLevel: TalentLevel;
   title: string;
@@ -328,6 +350,56 @@ export interface TalentPost {
   durationSeconds?: number;
   published: boolean;
   createdAt: string;
+  viewsCount?: number;
+  likesCount?: number;
+  commentsCount?: number;
+  likedByMe?: boolean;
+  savedByMe?: boolean;
+}
+
+export interface TalentComment {
+  id: string;
+  postId: string;
+  creatorId: string;
+  creatorName: string;
+  creatorAvatarUrl?: string;
+  text: string;
+  createdAt: string;
+}
+
+export interface TalentPeerMessage {
+  id: string;
+  threadKey: string;
+  senderId: string;
+  senderName: string;
+  recipientId: string;
+  recipientName: string;
+  message: string;
+  flagged?: boolean;
+  createdAt: string;
+}
+
+export interface TalentPeerThread {
+  threadKey: string;
+  otherId: string;
+  otherName: string;
+  otherAvatarUrl?: string;
+  lastMessage: string;
+  lastSenderId: string;
+  lastAt: string;
+  messages: TalentPeerMessage[];
+}
+
+export interface AdminPeerThread {
+  threadKey: string;
+  userAId: string;
+  userAName: string;
+  userBId: string;
+  userBName: string;
+  lastMessage: string;
+  lastAt: string;
+  flaggedCount: number;
+  messages: TalentPeerMessage[];
 }
 
 export interface TalentChatMessage {

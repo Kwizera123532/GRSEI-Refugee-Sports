@@ -29,6 +29,7 @@ const SUBMISSIONS_FILE = path.resolve(DATA_DIR, 'submissions.json');
 const TALENT_CREATORS_FILE = path.resolve(DATA_DIR, 'talent-creators.json');
 const TALENT_POSTS_FILE = path.resolve(DATA_DIR, 'talent-posts.json');
 const TALENT_CHAT_FILE = path.resolve(DATA_DIR, 'talent-chat.json');
+const TALENT_SOCIAL_FILE = path.resolve(DATA_DIR, 'talent-social.json');
 const TALENT_UPLOADS_DIR = path.resolve(DATA_DIR, 'talent-uploads');
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -491,6 +492,8 @@ interface TalentCreatorRecord {
   stageName?: string;
   category: string;
   bio?: string;
+  avatarUrl?: string;
+  coverUrl?: string;
   authProvider: 'google' | 'facebook' | 'email';
   socialLink1?: string;
   socialLink2?: string;
@@ -501,6 +504,147 @@ interface TalentCreatorRecord {
   referredByCode?: string;
   referralCount: number;
   level: TalentLevel;
+}
+
+interface TalentCommentRecord {
+  id: string;
+  postId: string;
+  creatorId: string;
+  creatorName: string;
+  creatorAvatarUrl?: string;
+  text: string;
+  createdAt: string;
+}
+
+interface TalentPeerMessageRecord {
+  id: string;
+  threadKey: string;
+  senderId: string;
+  senderName: string;
+  recipientId: string;
+  recipientName: string;
+  message: string;
+  flagged?: boolean;
+  createdAt: string;
+}
+
+interface TalentSocialStore {
+  follows: Record<string, string[]>; // followerId -> targetCreatorId[]
+  likes: Record<string, string[]>; // postId -> userId[]
+  saves: Record<string, string[]>; // postId -> userId[]
+  views: Record<string, number>; // postId -> count
+  comments: TalentCommentRecord[];
+  peerMessages: TalentPeerMessageRecord[];
+}
+
+const SERVER_SPAM_REGEX =
+  /https?:\/\/|bit\.ly|tinyurl\.com|t\.me\/|wa\.me\/|whatsapp|telegram|free money|crypto|bitcoin|usdt|forex|investment|click here|win prize|send money|western union|m-?pesa/i;
+
+function isServerSpamMessage(text: string): boolean {
+  return Boolean(text && SERVER_SPAM_REGEX.test(text));
+}
+
+function sanitizeServerProfileImg(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('/talent-uploads/')) {
+    return /^[a-z0-9._/-]+$/i.test(trimmed) ? trimmed : '';
+  }
+  if (/^data:image\/(jpeg|jpg|png|webp|gif);base64,[a-z0-9+/=]+$/i.test(trimmed)) {
+    return trimmed.length <= 450000 ? trimmed : '';
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return trimmed.slice(0, 1000);
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+function readSocialStore(): TalentSocialStore {
+  const empty: TalentSocialStore = {
+    follows: {},
+    likes: {},
+    saves: {},
+    views: {},
+    comments: [],
+    peerMessages: [],
+  };
+  const data = readJsonSafe<Partial<TalentSocialStore>>(TALENT_SOCIAL_FILE, empty);
+  return {
+    follows: data.follows && typeof data.follows === 'object' ? data.follows : {},
+    likes: data.likes && typeof data.likes === 'object' ? data.likes : {},
+    saves: data.saves && typeof data.saves === 'object' ? data.saves : {},
+    views: data.views && typeof data.views === 'object' ? data.views : {},
+    comments: Array.isArray(data.comments) ? data.comments : [],
+    peerMessages: Array.isArray(data.peerMessages) ? data.peerMessages : [],
+  };
+}
+
+function buildServerSocialSummary(store: TalentSocialStore, viewerId?: string) {
+  const followersMap: Record<string, string[]> = {};
+  const followingMap: Record<string, string[]> = {};
+  for (const [followerId, targets] of Object.entries(store.follows)) {
+    const clean = Array.from(new Set((targets || []).filter((t) => t && t !== followerId)));
+    if (clean.length > 0) followingMap[followerId] = clean;
+    for (const tid of clean) {
+      if (!followersMap[tid]) followersMap[tid] = [];
+      if (!followersMap[tid].includes(followerId)) followersMap[tid].push(followerId);
+    }
+  }
+  const commentCounts: Record<string, number> = {};
+  for (const c of store.comments) {
+    commentCounts[c.postId] = (commentCounts[c.postId] || 0) + 1;
+  }
+  const postIds = new Set<string>([
+    ...Object.keys(store.likes),
+    ...Object.keys(store.saves),
+    ...Object.keys(store.views),
+    ...Object.keys(commentCounts),
+  ]);
+  const postStats: Record<
+    string,
+    {
+      viewsCount: number;
+      likesCount: number;
+      commentsCount: number;
+      likedByMe: boolean;
+      savedByMe: boolean;
+    }
+  > = {};
+  const savedPostIds: string[] = [];
+  for (const pid of postIds) {
+    const likes = Array.from(new Set(store.likes[pid] || []));
+    const saves = Array.from(new Set(store.saves[pid] || []));
+    const savedByMe = Boolean(viewerId && saves.includes(viewerId));
+    if (savedByMe) savedPostIds.push(pid);
+    postStats[pid] = {
+      viewsCount: Math.max(0, Number(store.views[pid] || 0)),
+      likesCount: likes.length,
+      commentsCount: commentCounts[pid] || 0,
+      likedByMe: Boolean(viewerId && likes.includes(viewerId)),
+      savedByMe,
+    };
+  }
+  return { postStats, followersMap, followingMap, savedPostIds };
+}
+
+async function resolveOptionalCreatorId(req: Request): Promise<string | undefined> {
+  const authHeader = String(req.headers.authorization || '');
+  if (!authHeader.startsWith('Bearer ')) return undefined;
+  const token = authHeader.slice(7).trim();
+  if (!token) return undefined;
+  try {
+    const { data, error } = await supabaseAuthClient.auth.getUser(token);
+    if (error || !data?.user?.id) return undefined;
+    return data.user.id;
+  } catch {
+    return undefined;
+  }
 }
 
 interface TalentPostRecord {
@@ -1693,27 +1837,36 @@ async function startServer() {
   // ---------------------------------------------------------------------------
 
   // Public Talent Unbound Showcase Feed
-  app.get('/api/talent/feed', (_req, res) => {
+  app.get('/api/talent/feed', async (req, res) => {
+    const viewerId = await resolveOptionalCreatorId(req);
     const rawCreators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
     const creators = enrichCreatorsWithLevels(rawCreators);
-    const approvedIds = new Set(creators.filter((c) => c.status === 'approved').map((c) => c.id));
+    const approvedIds = new Set(creators.filter((c) => c.status !== 'rejected').map((c) => c.id));
     const creatorMap = new Map(creators.map((c) => [c.id, c]));
+    const social = buildServerSocialSummary(readSocialStore(), viewerId);
 
     const rawPosts = readJsonSafe<TalentPostRecord[]>(TALENT_POSTS_FILE, []);
     const posts = rawPosts
-      .filter((p) => p.published && approvedIds.has(p.creatorId))
+      .filter((p) => p.published && (approvedIds.has(p.creatorId) || !creatorMap.has(p.creatorId)))
       .map((p) => {
         const owner = creatorMap.get(p.creatorId);
+        const stats = social.postStats[p.id];
         return {
           ...p,
           creatorName: owner?.stageName?.trim() || owner?.fullName || p.creatorName,
+          creatorAvatarUrl: owner?.avatarUrl || undefined,
           creatorLevel: owner?.level || p.creatorLevel,
           creatorCategory: owner?.category || p.creatorCategory,
+          viewsCount: stats?.viewsCount || 0,
+          likesCount: stats?.likesCount || 0,
+          commentsCount: stats?.commentsCount || 0,
+          likedByMe: Boolean(stats?.likedByMe),
+          savedByMe: Boolean(stats?.savedByMe),
         };
       });
 
     const featuredCreators = creators
-      .filter((c) => c.status === 'approved')
+      .filter((c) => c.status !== 'rejected')
       .map((c) => ({
         id: c.id,
         displayName: c.stageName?.trim() || c.fullName,
@@ -1722,6 +1875,7 @@ async function startServer() {
         referralCount: c.referralCount,
         socialLink1: c.socialLink1,
         socialLink2: c.socialLink2,
+        avatarUrl: c.avatarUrl || undefined,
       }));
 
     res.json({
@@ -2404,7 +2558,7 @@ async function startServer() {
     res.status(201).json({ ok: true, message: msg });
   });
 
-  // Live Team Chat (Admin endpoints)
+  // Live Team Chat + Silent Peer-to-Peer Anti-Spam Monitor (Admin endpoint)
   app.get('/api/admin/chat', requireAdmin, (_req, res) => {
     const all = readJsonSafe<TalentChatRecord[]>(TALENT_CHAT_FILE, []);
     const byCreator = new Map<
@@ -2444,7 +2598,52 @@ async function startServer() {
     const threads = Array.from(byCreator.values()).sort((a, b) =>
       b.lastAt.localeCompare(a.lastAt)
     );
-    res.json({ threads });
+
+    const store = readSocialStore();
+    const byPeer = new Map<
+      string,
+      {
+        threadKey: string;
+        userAId: string;
+        userAName: string;
+        userBId: string;
+        userBName: string;
+        lastMessage: string;
+        lastAt: string;
+        flaggedCount: number;
+        messages: TalentPeerMessageRecord[];
+      }
+    >();
+    for (const pm of store.peerMessages) {
+      const [idA, idB] = [pm.senderId, pm.recipientId].sort();
+      const nameForId = (id: string) =>
+        pm.senderId === id ? pm.senderName : pm.recipientName;
+      const flagged = Boolean(pm.flagged) || isServerSpamMessage(pm.message);
+      const existing = byPeer.get(pm.threadKey);
+      if (!existing) {
+        byPeer.set(pm.threadKey, {
+          threadKey: pm.threadKey,
+          userAId: idA,
+          userAName: nameForId(idA),
+          userBId: idB,
+          userBName: nameForId(idB),
+          lastMessage: pm.message,
+          lastAt: pm.createdAt,
+          flaggedCount: flagged ? 1 : 0,
+          messages: [{ ...pm, flagged }],
+        });
+      } else {
+        existing.messages.push({ ...pm, flagged });
+        existing.lastMessage = pm.message;
+        existing.lastAt = pm.createdAt;
+        if (flagged) existing.flaggedCount += 1;
+      }
+    }
+    const peerThreads = Array.from(byPeer.values()).sort((a, b) =>
+      b.lastAt.localeCompare(a.lastAt)
+    );
+
+    res.json({ threads, peerThreads });
   });
 
   app.post('/api/admin/chat', requireAdmin, (req, res) => {
@@ -2481,6 +2680,373 @@ async function startServer() {
     writeJsonSafe(TALENT_CHAT_FILE, [...existing, reply]);
     res.status(201).json({ ok: true, message: reply });
   });
+
+  // Public Talent Unbound Creators Directory (strictly omits email & phone)
+  app.get('/api/talent/creators', async (req, res) => {
+    const viewerId = await resolveOptionalCreatorId(req);
+    const rawCreators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
+    const creators = enrichCreatorsWithLevels(rawCreators).filter(
+      (c) => c.status !== 'rejected'
+    );
+    const posts = readJsonSafe<TalentPostRecord[]>(TALENT_POSTS_FILE, []).filter(
+      (p) => p.published
+    );
+    const social = buildServerSocialSummary(readSocialStore(), viewerId);
+    const postCounts = new Map<string, number>();
+    for (const p of posts) {
+      postCounts.set(p.creatorId, (postCounts.get(p.creatorId) || 0) + 1);
+    }
+    res.json({
+      creators: creators.map((c) => {
+        const followerIds = social.followersMap[c.id] || [];
+        const followingIds = social.followingMap[c.id] || [];
+        return {
+          id: c.id,
+          fullName: c.fullName,
+          stageName: c.stageName || undefined,
+          category: c.category,
+          bio: c.bio || undefined,
+          avatarUrl: c.avatarUrl || undefined,
+          coverUrl: c.coverUrl || undefined,
+          level: c.level,
+          followersCount: followerIds.length,
+          followingCount: followingIds.length,
+          postsCount: postCounts.get(c.id) || 0,
+          isFollowing: Boolean(viewerId && followerIds.includes(viewerId)),
+          joinedAt: c.submittedAt,
+        };
+      }),
+    });
+  });
+
+  // Update Own Creator Profile (Avatar, Cover, Bio, Stage Name, Category)
+  app.post('/api/talent/profile', requireCreatorUser, (req, res) => {
+    const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    const body = (req.body || {}) as Record<string, unknown>;
+    const creators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
+    const idx = creators.findIndex((c) => c.id === authUser.id);
+    const prev = idx >= 0 ? creators[idx] : undefined;
+
+    const fullName =
+      typeof body.fullName === 'string' && body.fullName.trim()
+        ? stripHeaderNewlines(body.fullName).slice(0, 120)
+        : prev?.fullName || authUser.email.split('@')[0] || 'Creator';
+    const stageName =
+      body.stageName !== undefined
+        ? typeof body.stageName === 'string'
+          ? stripHeaderNewlines(body.stageName).slice(0, 120)
+          : ''
+        : prev?.stageName || '';
+    const category =
+      typeof body.category === 'string' && body.category.trim()
+        ? stripHeaderNewlines(body.category).slice(0, 80)
+        : prev?.category || 'Creator';
+    const bio =
+      body.bio !== undefined
+        ? typeof body.bio === 'string'
+          ? body.bio.trim().slice(0, 400)
+          : ''
+        : prev?.bio || '';
+    const avatarUrl =
+      body.avatarUrl !== undefined
+        ? sanitizeServerProfileImg(body.avatarUrl)
+        : prev?.avatarUrl || '';
+    const coverUrl =
+      body.coverUrl !== undefined
+        ? sanitizeServerProfileImg(body.coverUrl)
+        : prev?.coverUrl || '';
+
+    if (idx >= 0) {
+      creators[idx] = {
+        ...creators[idx],
+        fullName,
+        stageName: stageName || undefined,
+        category,
+        bio: bio || undefined,
+        avatarUrl: avatarUrl || undefined,
+        coverUrl: coverUrl || undefined,
+      };
+      writeJsonSafe(TALENT_CREATORS_FILE, creators);
+    } else {
+      creators.unshift({
+        id: authUser.id,
+        email: authUser.email,
+        fullName,
+        stageName: stageName || undefined,
+        category,
+        bio: bio || undefined,
+        avatarUrl: avatarUrl || undefined,
+        coverUrl: coverUrl || undefined,
+        authProvider: authUser.provider || 'email',
+        status: 'approved',
+        submittedAt: new Date().toISOString(),
+        referralCode: crypto.randomBytes(3).toString('hex').toUpperCase(),
+        referralCount: 0,
+        level: 'Starter',
+      });
+      writeJsonSafe(TALENT_CREATORS_FILE, creators);
+    }
+
+    res.json({
+      ok: true,
+      profile: { fullName, stageName, category, bio, avatarUrl, coverUrl },
+    });
+  });
+
+  // Social Summary
+  app.get('/api/talent/social', async (req, res) => {
+    const viewerId = await resolveOptionalCreatorId(req);
+    res.json(buildServerSocialSummary(readSocialStore(), viewerId));
+  });
+
+  // Follow / Unfollow toggle
+  app.post('/api/talent/follow', requireCreatorUser, (req, res) => {
+    const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    const targetCreatorId =
+      typeof req.body?.targetCreatorId === 'string'
+        ? req.body.targetCreatorId.trim().slice(0, 120)
+        : '';
+    if (!targetCreatorId || targetCreatorId === authUser.id) {
+      res.status(400).json({ error: 'Invalid target creator.' });
+      return;
+    }
+    const store = readSocialStore();
+    const list = new Set(store.follows[authUser.id] || []);
+    let following = false;
+    if (list.has(targetCreatorId)) {
+      list.delete(targetCreatorId);
+      following = false;
+    } else {
+      list.add(targetCreatorId);
+      following = true;
+    }
+    store.follows[authUser.id] = Array.from(list);
+    writeJsonSafe(TALENT_SOCIAL_FILE, store);
+    const summary = buildServerSocialSummary(store, authUser.id);
+    res.json({
+      ok: true,
+      following,
+      followersCount: (summary.followersMap[targetCreatorId] || []).length,
+    });
+  });
+
+  // Live View counter
+  app.post('/api/talent/posts/:id/view', (req, res) => {
+    const postId = String(req.params.id || '').slice(0, 120);
+    const store = readSocialStore();
+    const nextCount = Math.max(0, Number(store.views[postId] || 0)) + 1;
+    store.views[postId] = nextCount;
+    writeJsonSafe(TALENT_SOCIAL_FILE, store);
+    res.json({ ok: true, viewsCount: nextCount });
+  });
+
+  // Like / Save toggle
+  app.post('/api/talent/posts/:id/like', requireCreatorUser, (req, res) => {
+    const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    const postId = String(req.params.id || '').slice(0, 120);
+    const store = readSocialStore();
+    const set = new Set(store.likes[postId] || []);
+    let liked = false;
+    if (set.has(authUser.id)) {
+      set.delete(authUser.id);
+    } else {
+      set.add(authUser.id);
+      liked = true;
+    }
+    store.likes[postId] = Array.from(set);
+    writeJsonSafe(TALENT_SOCIAL_FILE, store);
+    res.json({ ok: true, liked, likesCount: set.size });
+  });
+
+  app.post('/api/talent/posts/:id/save', requireCreatorUser, (req, res) => {
+    const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    const postId = String(req.params.id || '').slice(0, 120);
+    const store = readSocialStore();
+    const set = new Set(store.saves[postId] || []);
+    let saved = false;
+    if (set.has(authUser.id)) {
+      set.delete(authUser.id);
+    } else {
+      set.add(authUser.id);
+      saved = true;
+    }
+    store.saves[postId] = Array.from(set);
+    writeJsonSafe(TALENT_SOCIAL_FILE, store);
+    res.json({ ok: true, saved, savesCount: set.size });
+  });
+
+  // Comments
+  app.get('/api/talent/posts/:id/comments', (req, res) => {
+    const postId = String(req.params.id || '').slice(0, 120);
+    const store = readSocialStore();
+    const creators = new Map(
+      readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []).map((c) => [c.id, c])
+    );
+    const comments = store.comments
+      .filter((c) => c.postId === postId)
+      .map((c) => {
+        const owner = creators.get(c.creatorId);
+        return {
+          ...c,
+          creatorName: owner?.stageName || owner?.fullName || c.creatorName,
+          creatorAvatarUrl: owner?.avatarUrl || c.creatorAvatarUrl,
+        };
+      });
+    res.json({ comments });
+  });
+
+  app.post('/api/talent/posts/:id/comments', requireCreatorUser, (req, res) => {
+    const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    const postId = String(req.params.id || '').slice(0, 120);
+    const text = typeof req.body?.text === 'string' ? req.body.text.trim().slice(0, 600) : '';
+    if (!text) {
+      res.status(400).json({ error: 'Please write a comment.' });
+      return;
+    }
+    const creators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
+    const owner = creators.find((c) => c.id === authUser.id);
+    const creatorName =
+      typeof req.body?.creatorName === 'string' && req.body.creatorName.trim()
+        ? stripHeaderNewlines(req.body.creatorName).slice(0, 120)
+        : owner?.stageName || owner?.fullName || authUser.email.split('@')[0] || 'Creator';
+    const comment: TalentCommentRecord = {
+      id: crypto.randomUUID(),
+      postId,
+      creatorId: authUser.id,
+      creatorName,
+      creatorAvatarUrl: owner?.avatarUrl || undefined,
+      text,
+      createdAt: new Date().toISOString(),
+    };
+    const store = readSocialStore();
+    store.comments.push(comment);
+    writeJsonSafe(TALENT_SOCIAL_FILE, store);
+    res.status(201).json({ ok: true, comment });
+  });
+
+  app.delete('/api/talent/comments/:commentId', requireCreatorUser, (req, res) => {
+    const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    const commentId = String(req.params.commentId || '');
+    const store = readSocialStore();
+    const target = store.comments.find((c) => c.id === commentId);
+    if (!target) {
+      res.status(404).json({ error: 'Comment not found.' });
+      return;
+    }
+    if (
+      target.creatorId !== authUser.id &&
+      authUser.email.toLowerCase() !== AUTHORIZED_ADMIN_EMAIL
+    ) {
+      res.status(403).json({ error: 'Forbidden.' });
+      return;
+    }
+    store.comments = store.comments.filter((c) => c.id !== commentId);
+    writeJsonSafe(TALENT_SOCIAL_FILE, store);
+    res.json({ ok: true });
+  });
+
+  // Creator-to-Creator Peer Direct Messages (silently flagged for admin spam review)
+  app.get('/api/talent/dm', requireCreatorUser, (req, res) => {
+    const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    const store = readSocialStore();
+    const creators = new Map(
+      readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []).map((c) => [c.id, c])
+    );
+    const mine = store.peerMessages.filter(
+      (m) => m.senderId === authUser.id || m.recipientId === authUser.id
+    );
+    const byThread = new Map<
+      string,
+      {
+        threadKey: string;
+        otherId: string;
+        otherName: string;
+        otherAvatarUrl?: string;
+        lastMessage: string;
+        lastSenderId: string;
+        lastAt: string;
+        messages: Array<Omit<TalentPeerMessageRecord, 'flagged'>>;
+      }
+    >();
+    for (const pm of mine) {
+      const otherId = pm.senderId === authUser.id ? pm.recipientId : pm.senderId;
+      const other = creators.get(otherId);
+      const otherFallback = pm.senderId === authUser.id ? pm.recipientName : pm.senderName;
+      const cleanMsg = {
+        id: pm.id,
+        threadKey: pm.threadKey,
+        senderId: pm.senderId,
+        senderName: pm.senderName,
+        recipientId: pm.recipientId,
+        recipientName: pm.recipientName,
+        message: pm.message,
+        createdAt: pm.createdAt,
+      };
+      const existing = byThread.get(pm.threadKey);
+      if (!existing) {
+        byThread.set(pm.threadKey, {
+          threadKey: pm.threadKey,
+          otherId,
+          otherName: other?.stageName || other?.fullName || otherFallback,
+          otherAvatarUrl: other?.avatarUrl || undefined,
+          lastMessage: pm.message,
+          lastSenderId: pm.senderId,
+          lastAt: pm.createdAt,
+          messages: [cleanMsg],
+        });
+      } else {
+        existing.messages.push(cleanMsg);
+        existing.lastMessage = pm.message;
+        existing.lastSenderId = pm.senderId;
+        existing.lastAt = pm.createdAt;
+      }
+    }
+    const threads = Array.from(byThread.values()).sort((a, b) =>
+      b.lastAt.localeCompare(a.lastAt)
+    );
+    res.json({ threads });
+  });
+
+  app.post('/api/talent/dm', requireCreatorUser, (req, res) => {
+    const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    const recipientId =
+      typeof req.body?.recipientId === 'string'
+        ? req.body.recipientId.trim().slice(0, 120)
+        : '';
+    const recipientName =
+      typeof req.body?.recipientName === 'string' && req.body.recipientName.trim()
+        ? stripHeaderNewlines(req.body.recipientName).slice(0, 120)
+        : 'Creator';
+    const senderName =
+      typeof req.body?.senderName === 'string' && req.body.senderName.trim()
+        ? stripHeaderNewlines(req.body.senderName).slice(0, 120)
+        : authUser.email.split('@')[0] || 'Creator';
+    const text =
+      typeof req.body?.message === 'string' ? req.body.message.trim().slice(0, 1200) : '';
+    if (!recipientId || recipientId === authUser.id || !text) {
+      res.status(400).json({ error: 'Please select a member and write a message.' });
+      return;
+    }
+    const threadKey = [authUser.id, recipientId].sort().join('::');
+    const msg: TalentPeerMessageRecord = {
+      id: crypto.randomUUID(),
+      threadKey,
+      senderId: authUser.id,
+      senderName,
+      recipientId,
+      recipientName,
+      message: text,
+      flagged: isServerSpamMessage(text),
+      createdAt: new Date().toISOString(),
+    };
+    const store = readSocialStore();
+    store.peerMessages.push(msg);
+    writeJsonSafe(TALENT_SOCIAL_FILE, store);
+    const { flagged: _omitFlag, ...publicMsg } = msg;
+    void _omitFlag;
+    res.status(201).json({ ok: true, message: publicMsg });
+  });
+
 
   // Admin: List all Talent Unbound creators and posts
   app.get('/api/admin/talent', requireAdmin, (_req, res) => {

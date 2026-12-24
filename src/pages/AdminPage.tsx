@@ -33,6 +33,7 @@ import {
   Home,
   MessageSquare,
   Menu,
+  LayoutDashboard,
 } from 'lucide-react';
 import {
   AUTHORIZED_ADMIN_EMAIL,
@@ -77,6 +78,7 @@ import { AdminSiteEditor } from '../components/AdminSiteEditor';
 import { NewsletterStudioPanel } from '../components/NewsletterStudioPanel';
 import { AdminHomeUpdatesPanel } from '../components/AdminHomeUpdatesPanel';
 import { AdminTeamChatPanel } from '../components/AdminTeamChatPanel';
+import { AdminOverviewPanel } from '../components/AdminOverviewPanel';
 import {
   isValidGaMeasurementId,
   isValidGoogleAdsId,
@@ -84,6 +86,7 @@ import {
 } from '../lib/googleAds';
 
 type AdminTab =
+  | 'overview'
   | 'home_updates'
   | 'partners'
   | 'media'
@@ -120,7 +123,7 @@ export function AdminPage() {
   const [newAdminPassword, setNewAdminPassword] = useState('');
   const [updatingPassword, setUpdatingPassword] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<AdminTab>('home_updates');
+  const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [statusNotice, setStatusNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -1409,6 +1412,11 @@ export function AdminPage() {
       title: 'Home & Growth',
       items: [
         {
+          id: 'overview',
+          label: 'Overview Dashboard',
+          icon: LayoutDashboard,
+        },
+        {
           id: 'home_updates',
           label: 'Home Updates & Posts',
           icon: Home,
@@ -1464,7 +1472,7 @@ export function AdminPage() {
   ];
 
   const isDarkLegacyTab =
-    activeTab !== 'home_updates' && activeTab !== 'chat';
+    activeTab !== 'overview' && activeTab !== 'home_updates' && activeTab !== 'chat';
 
   return (
     <>
@@ -1611,6 +1619,29 @@ export function AdminPage() {
                     <X className="w-4 h-4" />
                   </button>
                 </div>
+              )}
+
+              {/* OVERVIEW DASHBOARD */}
+              {activeTab === 'overview' && (
+                <AdminOverviewPanel
+                  accessToken={session.access_token}
+                  homeUpdatesCount={(cmsDraft.homeUpdates || []).length}
+                  partnersCount={cmsDraft.partners.length}
+                  creatorsCount={talentCreators.length}
+                  postsCount={talentPosts.length}
+                  unreadInboxCount={
+                    submissions.filter((s) => !s.reviewed && s.type !== 'newsletter').length
+                  }
+                  subscribersCount={
+                    submissions.filter(
+                      (s) =>
+                        s.type === 'newsletter' &&
+                        s.subscriptionStatus !== 'unsubscribed' &&
+                        s.organizationType !== 'unsubscribed'
+                    ).length
+                  }
+                  onNavigate={(t) => setActiveTab(t)}
+                />
               )}
 
               {/* NEW TAB: HOME UPDATES & SPOTLIGHT */}

@@ -8,11 +8,16 @@ import {
   isSafeHttpUrl,
 } from './supabase';
 import type {
+  AdminPeerThread,
   TalentChatMessage,
   TalentChatThread,
+  TalentComment,
   TalentCreator,
   TalentLevel,
+  TalentPeerMessage,
+  TalentPeerThread,
   TalentPost,
+  TalentPublicProfile,
 } from '../types';
 
 export const TALENT_CREATORS_TABLE = 'talent_creators';
@@ -678,16 +683,22 @@ export async function sendTalentChatMessage(
 
 export async function fetchAdminChatThreads(
   accessToken: string
-): Promise<TalentChatThread[]> {
+): Promise<{ teamThreads: TalentChatThread[]; peerThreads: AdminPeerThread[] }> {
   try {
     const res = await fetch('/api/admin/chat', {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
-    if (!res.ok) return [];
-    const data = (await res.json()) as { threads?: TalentChatThread[] };
-    return Array.isArray(data.threads) ? data.threads : [];
+    if (!res.ok) return { teamThreads: [], peerThreads: [] };
+    const data = (await res.json()) as {
+      threads?: TalentChatThread[];
+      peerThreads?: AdminPeerThread[];
+    };
+    return {
+      teamThreads: Array.isArray(data.threads) ? data.threads : [],
+      peerThreads: Array.isArray(data.peerThreads) ? data.peerThreads : [],
+    };
   } catch {
-    return [];
+    return { teamThreads: [], peerThreads: [] };
   }
 }
 
@@ -722,3 +733,330 @@ export async function sendAdminChatReply(
     return { ok: false, error: 'Network error while sending reply.' };
   }
 }
+
+export interface TalentSocialSummary {
+  postStats: Record<
+    string,
+    {
+      viewsCount: number;
+      likesCount: number;
+      commentsCount: number;
+      likedByMe: boolean;
+      savedByMe: boolean;
+    }
+  >;
+  followersMap: Record<string, string[]>;
+  followingMap: Record<string, string[]>;
+  savedPostIds: string[];
+}
+
+export async function compressImageToDataUrl(
+  file: File,
+  maxWidth = 900,
+  quality = 0.8
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read image file.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Invalid image file.'));
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / Math.max(img.width, 1));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Canvas unavailable.'));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+export async function fetchTalentCreatorsDirectory(
+  accessToken?: string
+): Promise<TalentPublicProfile[]> {
+  try {
+    const headers: Record<string, string> = {};
+    if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+    const res = await fetch('/api/talent/creators', { headers });
+    if (!res.ok) return [];
+    const data = (await res.json()) as { creators?: TalentPublicProfile[] };
+    return Array.isArray(data.creators) ? data.creators : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function updateTalentProfile(
+  accessToken: string,
+  payload: {
+    fullName?: string;
+    stageName?: string;
+    category?: string;
+    bio?: string;
+    avatarUrl?: string;
+    coverUrl?: string;
+  }
+): Promise<{
+  ok: boolean;
+  profile?: {
+    fullName: string;
+    stageName: string;
+    category: string;
+    bio: string;
+    avatarUrl: string;
+    coverUrl: string;
+  };
+  error?: string;
+}> {
+  try {
+    const res = await fetch('/api/talent/profile', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      profile?: {
+        fullName: string;
+        stageName: string;
+        category: string;
+        bio: string;
+        avatarUrl: string;
+        coverUrl: string;
+      };
+      error?: string;
+    };
+    if (res.ok && data.ok) {
+      return { ok: true, profile: data.profile };
+    }
+    return { ok: false, error: data.error || 'Could not update profile.' };
+  } catch {
+    return { ok: false, error: 'Network error while updating profile.' };
+  }
+}
+
+export async function fetchTalentSocialState(
+  accessToken?: string
+): Promise<TalentSocialSummary> {
+  const empty: TalentSocialSummary = {
+    postStats: {},
+    followersMap: {},
+    followingMap: {},
+    savedPostIds: [],
+  };
+  try {
+    const headers: Record<string, string> = {};
+    if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+    const res = await fetch('/api/talent/social', { headers });
+    if (!res.ok) return empty;
+    const data = (await res.json()) as Partial<TalentSocialSummary>;
+    return {
+      postStats: data.postStats || {},
+      followersMap: data.followersMap || {},
+      followingMap: data.followingMap || {},
+      savedPostIds: Array.isArray(data.savedPostIds) ? data.savedPostIds : [],
+    };
+  } catch {
+    return empty;
+  }
+}
+
+export async function toggleFollowCreator(
+  accessToken: string,
+  targetCreatorId: string
+): Promise<{ ok: boolean; following?: boolean; followersCount?: number }> {
+  try {
+    const res = await fetch('/api/talent/follow', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ targetCreatorId }),
+    });
+    if (!res.ok) return { ok: false };
+    return (await res.json()) as {
+      ok: boolean;
+      following?: boolean;
+      followersCount?: number;
+    };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export async function toggleLikePost(
+  accessToken: string,
+  postId: string
+): Promise<{ ok: boolean; liked?: boolean; likesCount?: number }> {
+  try {
+    const res = await fetch(`/api/talent/posts/${encodeURIComponent(postId)}/like`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!res.ok) return { ok: false };
+    return (await res.json()) as {
+      ok: boolean;
+      liked?: boolean;
+      likesCount?: number;
+    };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export async function toggleSavePost(
+  accessToken: string,
+  postId: string
+): Promise<{ ok: boolean; saved?: boolean; savesCount?: number }> {
+  try {
+    const res = await fetch(`/api/talent/posts/${encodeURIComponent(postId)}/save`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!res.ok) return { ok: false };
+    return (await res.json()) as {
+      ok: boolean;
+      saved?: boolean;
+      savesCount?: number;
+    };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export async function incrementPostView(postId: string): Promise<number | null> {
+  try {
+    const res = await fetch(`/api/talent/posts/${encodeURIComponent(postId)}/view`, {
+      method: 'POST',
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { viewsCount?: number };
+    return typeof data.viewsCount === 'number' ? data.viewsCount : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchPostComments(postId: string): Promise<TalentComment[]> {
+  try {
+    const res = await fetch(
+      `/api/talent/posts/${encodeURIComponent(postId)}/comments`
+    );
+    if (!res.ok) return [];
+    const data = (await res.json()) as { comments?: TalentComment[] };
+    return Array.isArray(data.comments) ? data.comments : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function addPostComment(
+  accessToken: string,
+  postId: string,
+  text: string,
+  creatorName: string
+): Promise<{ ok: boolean; comment?: TalentComment; error?: string }> {
+  try {
+    const res = await fetch(
+      `/api/talent/posts/${encodeURIComponent(postId)}/comments`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ text, creatorName }),
+      }
+    );
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      comment?: TalentComment;
+      error?: string;
+    };
+    if (res.ok && data.ok) {
+      return { ok: true, comment: data.comment };
+    }
+    return { ok: false, error: data.error || 'Could not post comment.' };
+  } catch {
+    return { ok: false, error: 'Network error.' };
+  }
+}
+
+export async function deletePostComment(
+  accessToken: string,
+  commentId: string
+): Promise<boolean> {
+  try {
+    const res = await fetch(
+      `/api/talent/comments/${encodeURIComponent(commentId)}`,
+      {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      }
+    );
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function fetchPeerDmThreads(
+  accessToken: string
+): Promise<TalentPeerThread[]> {
+  try {
+    const res = await fetch('/api/talent/dm', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!res.ok) return [];
+    const data = (await res.json()) as { threads?: TalentPeerThread[] };
+    return Array.isArray(data.threads) ? data.threads : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function sendPeerDmMessage(
+  accessToken: string,
+  payload: {
+    recipientId: string;
+    recipientName: string;
+    senderName: string;
+    message: string;
+  }
+): Promise<{ ok: boolean; message?: TalentPeerMessage; error?: string }> {
+  try {
+    const res = await fetch('/api/talent/dm', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      message?: TalentPeerMessage;
+      error?: string;
+    };
+    if (res.ok && data.ok) {
+      return { ok: true, message: data.message };
+    }
+    return { ok: false, error: data.error || 'Could not send message.' };
+  } catch {
+    return { ok: false, error: 'Network error.' };
+  }
+}
+

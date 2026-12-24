@@ -528,6 +528,297 @@ async function saveWorkerChatMessage(
   }
 }
 
+const SPAM_FLAG_REGEX =
+  /https?:\/\/|bit\.ly|tinyurl\.com|t\.me\/|wa\.me\/|whatsapp|telegram|free money|crypto|bitcoin|usdt|forex|investment|click here|win prize|send money|western union|m-?pesa/i;
+
+function isPotentialSpamMessage(text: string): boolean {
+  if (!text) return false;
+  return SPAM_FLAG_REGEX.test(text);
+}
+
+function sanitizeProfileImageUrl(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('/talent-uploads/')) {
+    return /^[a-z0-9._/-]+$/i.test(trimmed) ? trimmed : '';
+  }
+  if (/^data:image\/(jpeg|jpg|png|webp|gif);base64,[a-z0-9+/=]+$/i.test(trimmed)) {
+    return trimmed.length <= 450000 ? trimmed : '';
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return trimmed.slice(0, 1000);
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+function makePeerThreadKey(a: string, b: string): string {
+  return [a, b].sort().join('::');
+}
+
+interface WorkerSocialRow {
+  id: string;
+  organization_type?: string;
+  subject?: string;
+  organization?: string;
+  name?: string;
+  email?: string;
+  message?: string;
+  reviewed?: boolean;
+  created_at?: string;
+}
+
+async function listWorkerSocialRows(
+  env: WorkerEnv,
+  orgTypeFilter?: string
+): Promise<WorkerSocialRow[]> {
+  try {
+    const filter = orgTypeFilter
+      ? `?organization_type=eq.${encodeURIComponent(orgTypeFilter)}&order=created_at.asc&limit=2000`
+      : `?organization_type=in.(tu_follow,tu_like,tu_save,tu_comment,tu_view,tu_dm)&order=created_at.asc&limit=5000`;
+    const res = await supabaseSubmissionsRequest(env, filter);
+    if (!res.ok) return [];
+    return (await res.json()) as WorkerSocialRow[];
+  } catch {
+    return [];
+  }
+}
+
+async function fetchWorkerCreatorProfileMetaMap(
+  env: WorkerEnv
+): Promise<
+  Map<
+    string,
+    {
+      avatarUrl?: string;
+      coverUrl?: string;
+      bio?: string;
+      stageName?: string;
+      category?: string;
+      fullName?: string;
+    }
+  >
+> {
+  const map = new Map<
+    string,
+    {
+      avatarUrl?: string;
+      coverUrl?: string;
+      bio?: string;
+      stageName?: string;
+      category?: string;
+      fullName?: string;
+    }
+  >();
+  try {
+    const res = await supabaseServiceRequest(
+      env,
+      '/auth/v1/admin/users?page=1&per_page=200'
+    );
+    if (!res.ok) return map;
+    const data = (await res.json()) as {
+      users?: Array<{
+        id?: string;
+        user_metadata?: Record<string, unknown>;
+      }>;
+    };
+    for (const u of data.users || []) {
+      if (!u.id) continue;
+      const meta = (u.user_metadata || {}) as Record<string, unknown>;
+      const profile = (meta.talent_profile || {}) as Record<string, unknown>;
+      const avatarUrl = sanitizeProfileImageUrl(
+        profile.avatarUrl ?? meta.avatar_url ?? meta.picture
+      );
+      const coverUrl = sanitizeProfileImageUrl(profile.coverUrl);
+      const bio =
+        typeof profile.bio === 'string' ? profile.bio.trim().slice(0, 400) : undefined;
+      const stageName =
+        typeof profile.stageName === 'string'
+          ? profile.stageName.trim().slice(0, 120)
+          : undefined;
+      const category =
+        typeof profile.category === 'string'
+          ? profile.category.trim().slice(0, 80)
+          : undefined;
+      const fullName =
+        typeof profile.fullName === 'string'
+          ? profile.fullName.trim().slice(0, 120)
+          : typeof meta.full_name === 'string'
+          ? meta.full_name.trim().slice(0, 120)
+          : undefined;
+      map.set(u.id, {
+        ...(avatarUrl ? { avatarUrl } : {}),
+        ...(coverUrl ? { coverUrl } : {}),
+        ...(bio !== undefined ? { bio } : {}),
+        ...(stageName !== undefined ? { stageName } : {}),
+        ...(category !== undefined ? { category } : {}),
+        ...(fullName ? { fullName } : {}),
+      });
+    }
+  } catch {
+    // ignore metadata read failures
+  }
+  return map;
+}
+
+function buildWorkerSocialSummary(
+  rows: WorkerSocialRow[],
+  viewerId?: string
+): {
+  postStats: Record<
+    string,
+    {
+      viewsCount: number;
+      likesCount: number;
+      commentsCount: number;
+      likedByMe: boolean;
+      savedByMe: boolean;
+    }
+  >;
+  followersMap: Record<string, string[]>;
+  followingMap: Record<string, string[]>;
+  savedPostIds: string[];
+} {
+  const likesByPost = new Map<string, Set<string>>();
+  const savesByPost = new Map<string, Set<string>>();
+  const commentsByPost = new Map<string, number>();
+  const viewsByPost = new Map<string, number>();
+  const followers = new Map<string, Set<string>>();
+  const following = new Map<string, Set<string>>();
+  const savedSet = new Set<string>();
+
+  for (const r of rows) {
+    const type = String(r.organization_type || '');
+    const subj = String(r.subject || '');
+    const org = String(r.organization || '');
+
+    if (type === 'tu_like' && subj.startsWith('__TU_LIKE__:')) {
+      const postId = subj.slice('__TU_LIKE__:'.length);
+      if (!postId || !org) continue;
+      if (!likesByPost.has(postId)) likesByPost.set(postId, new Set());
+      likesByPost.get(postId)!.add(org);
+    } else if (type === 'tu_save' && subj.startsWith('__TU_SAVE__:')) {
+      const postId = subj.slice('__TU_SAVE__:'.length);
+      if (!postId || !org) continue;
+      if (!savesByPost.has(postId)) savesByPost.set(postId, new Set());
+      savesByPost.get(postId)!.add(org);
+      if (viewerId && org === viewerId) savedSet.add(postId);
+    } else if (type === 'tu_comment' && subj.startsWith('__TU_COMMENT__:')) {
+      const postId = subj.slice('__TU_COMMENT__:'.length);
+      if (!postId) continue;
+      commentsByPost.set(postId, (commentsByPost.get(postId) || 0) + 1);
+    } else if (type === 'tu_view' && subj.startsWith('__TU_VIEW__:')) {
+      const postId = subj.slice('__TU_VIEW__:'.length);
+      if (!postId) continue;
+      const count = Math.max(0, Number(r.message || 0) || 0);
+      viewsByPost.set(postId, Math.max(viewsByPost.get(postId) || 0, count));
+    } else if (type === 'tu_follow' && subj.startsWith('__TU_FOLLOW__:')) {
+      const followerId = subj.slice('__TU_FOLLOW__:'.length);
+      const targetId = org;
+      if (!followerId || !targetId || followerId === targetId) continue;
+      if (!followers.has(targetId)) followers.set(targetId, new Set());
+      followers.get(targetId)!.add(followerId);
+      if (!following.has(followerId)) following.set(followerId, new Set());
+      following.get(followerId)!.add(targetId);
+    }
+  }
+
+  const allPostIds = new Set<string>([
+    ...likesByPost.keys(),
+    ...savesByPost.keys(),
+    ...commentsByPost.keys(),
+    ...viewsByPost.keys(),
+  ]);
+  const postStats: Record<
+    string,
+    {
+      viewsCount: number;
+      likesCount: number;
+      commentsCount: number;
+      likedByMe: boolean;
+      savedByMe: boolean;
+    }
+  > = {};
+  for (const pid of allPostIds) {
+    const likeSet = likesByPost.get(pid);
+    const saveSet = savesByPost.get(pid);
+    postStats[pid] = {
+      viewsCount: viewsByPost.get(pid) || 0,
+      likesCount: likeSet ? likeSet.size : 0,
+      commentsCount: commentsByPost.get(pid) || 0,
+      likedByMe: Boolean(viewerId && likeSet?.has(viewerId)),
+      savedByMe: Boolean(viewerId && saveSet?.has(viewerId)),
+    };
+  }
+
+  const followersMap: Record<string, string[]> = {};
+  for (const [k, s] of followers.entries()) followersMap[k] = Array.from(s);
+  const followingMap: Record<string, string[]> = {};
+  for (const [k, s] of following.entries()) followingMap[k] = Array.from(s);
+
+  return {
+    postStats,
+    followersMap,
+    followingMap,
+    savedPostIds: Array.from(savedSet),
+  };
+}
+
+interface WorkerPeerMessage {
+  id: string;
+  threadKey: string;
+  senderId: string;
+  senderName: string;
+  recipientId: string;
+  recipientName: string;
+  message: string;
+  flagged?: boolean;
+  createdAt: string;
+}
+
+function parsePeerMessageRow(row: WorkerSocialRow): WorkerPeerMessage | null {
+  const subj = String(row.subject || '');
+  if (!subj.startsWith('__TU_DM__:')) return null;
+  const threadKey = subj.slice('__TU_DM__:'.length);
+  let meta: {
+    senderId?: string;
+    senderName?: string;
+    recipientId?: string;
+    recipientName?: string;
+  } = {};
+  try {
+    meta = JSON.parse(String(row.organization || '{}'));
+  } catch {
+    return null;
+  }
+  if (!meta.senderId || !meta.recipientId) return null;
+  const message = String(row.message || '');
+  return {
+    id: String(row.id || ''),
+    threadKey,
+    senderId: String(meta.senderId),
+    senderName: String(meta.senderName || row.name || 'Creator'),
+    recipientId: String(meta.recipientId),
+    recipientName: String(meta.recipientName || 'Creator'),
+    message,
+    flagged: Boolean(row.reviewed) || isPotentialSpamMessage(message),
+    createdAt: String(row.created_at || new Date().toISOString()),
+  };
+}
+
+async function listWorkerPeerMessages(env: WorkerEnv): Promise<WorkerPeerMessage[]> {
+  const rows = await listWorkerSocialRows(env, 'tu_dm');
+  return rows
+    .map(parsePeerMessageRow)
+    .filter((m): m is WorkerPeerMessage => Boolean(m));
+}
+
+
 async function supabaseSubmissionsRequest(
   env: WorkerEnv,
   path: string,
@@ -1197,9 +1488,7 @@ export default {
           }
 
           const rows = allRows.filter(
-            (r) =>
-              r.organization_type !== 'tu_chat_creator' &&
-              r.organization_type !== 'tu_chat_admin'
+            (r) => !String(r.organization_type || '').startsWith('tu_')
           );
 
           const submissions = rows.map((row) => {
@@ -2100,7 +2389,10 @@ export default {
         request.method === 'GET'
       ) {
         try {
-          const [creatorsRes, postsRes] = await Promise.all([
+          const viewer = await verifySupabaseJwt(
+            request.headers.get('Authorization')
+          );
+          const [creatorsRes, postsRes, socialRows, metaMap] = await Promise.all([
             fetch(
               `${SUPABASE_URL}/rest/v1/talent_creators?status=eq.approved&select=id,full_name,stage_name,category,level,referral_count,social_link_1,social_link_2&order=submitted_at.desc`,
               {
@@ -2117,42 +2409,67 @@ export default {
                 },
               }
             ),
+            env.SUPABASE_SECRET_KEY?.trim()
+              ? listWorkerSocialRows(env)
+              : Promise.resolve([] as WorkerSocialRow[]),
+            env.SUPABASE_SECRET_KEY?.trim()
+              ? fetchWorkerCreatorProfileMetaMap(env)
+              : Promise.resolve(new Map()),
           ]);
 
           if (creatorsRes.ok && postsRes.ok) {
             const creators = (await creatorsRes.json()) as Array<
               Record<string, unknown>
             >;
-
             const rawPosts = (await postsRes.json()) as Array<
               Record<string, unknown>
             >;
+            const social = buildWorkerSocialSummary(socialRows, viewer?.id);
 
-            const posts = rawPosts.map((p) => ({
-              id: p.id,
-              creatorId: p.creator_id,
-              creatorName: p.creator_name,
-              creatorCategory: p.creator_category,
-              creatorLevel: p.creator_level,
-              title: p.title,
-              caption: p.caption || '',
-              mediaType: p.media_type,
-              mediaUrl: p.media_url,
-              youtubeUrl: p.youtube_url || undefined,
-              published: Boolean(p.published),
-              createdAt: p.created_at,
-            }));
+            const posts = rawPosts.map((p) => {
+              const pid = String(p.id || '');
+              const cid = String(p.creator_id || '');
+              const meta = metaMap.get(cid);
+              const stats = social.postStats[pid];
+              return {
+                id: p.id,
+                creatorId: p.creator_id,
+                creatorName: meta?.stageName || p.creator_name,
+                creatorAvatarUrl: meta?.avatarUrl || undefined,
+                creatorCategory: meta?.category || p.creator_category,
+                creatorLevel: p.creator_level,
+                title: p.title,
+                caption: p.caption || '',
+                mediaType: p.media_type,
+                mediaUrl: p.media_url,
+                youtubeUrl: p.youtube_url || undefined,
+                published: Boolean(p.published),
+                createdAt: p.created_at,
+                viewsCount: stats?.viewsCount || 0,
+                likesCount: stats?.likesCount || 0,
+                commentsCount: stats?.commentsCount || 0,
+                likedByMe: Boolean(stats?.likedByMe),
+                savedByMe: Boolean(stats?.savedByMe),
+              };
+            });
 
-            const featuredCreators = creators.map((c) => ({
-              id: c.id,
-              displayName:
-                String(c.stage_name || '').trim() || c.full_name,
-              category: c.category,
-              level: c.level || 'Starter',
-              referralCount: Number(c.referral_count) || 0,
-              socialLink1: c.social_link_1,
-              socialLink2: c.social_link_2,
-            }));
+            const featuredCreators = creators.map((c) => {
+              const cid = String(c.id || '');
+              const meta = metaMap.get(cid);
+              return {
+                id: c.id,
+                displayName:
+                  meta?.stageName ||
+                  String(c.stage_name || '').trim() ||
+                  c.full_name,
+                category: meta?.category || c.category,
+                level: c.level || 'Starter',
+                referralCount: Number(c.referral_count) || 0,
+                socialLink1: c.social_link_1,
+                socialLink2: c.social_link_2,
+                avatarUrl: meta?.avatarUrl || undefined,
+              };
+            });
 
             return jsonResponse({
               posts,
@@ -3450,10 +3767,10 @@ export default {
         return jsonResponse({ ok: true, message: saved }, 201);
       }
 
-      // Admin Live Team Chat Threads & Replies (GET/POST)
+      // Admin Live Team Chat Threads + Silent Peer-to-Peer Anti-Spam Monitor
       if (url.pathname === '/api/admin/chat' && request.method === 'GET') {
         if (!env.SUPABASE_SECRET_KEY?.trim()) {
-          return jsonResponse({ threads: [] });
+          return jsonResponse({ threads: [], peerThreads: [] });
         }
         const authUser = await verifySupabaseJwt(
           request.headers.get('Authorization')
@@ -3461,7 +3778,10 @@ export default {
         if (!authUser || authUser.email !== FOUNDER_EMAIL) {
           return jsonResponse({ error: 'Forbidden.' }, 403);
         }
-        const allMessages = await listWorkerChatMessages(env);
+        const [allMessages, allPeerMessages] = await Promise.all([
+          listWorkerChatMessages(env),
+          listWorkerPeerMessages(env),
+        ]);
         const byCreator = new Map<
           string,
           {
@@ -3501,7 +3821,50 @@ export default {
         const threads = Array.from(byCreator.values()).sort((a, b) =>
           b.lastAt.localeCompare(a.lastAt)
         );
-        return jsonResponse({ threads });
+
+        const byPeer = new Map<
+          string,
+          {
+            threadKey: string;
+            userAId: string;
+            userAName: string;
+            userBId: string;
+            userBName: string;
+            lastMessage: string;
+            lastAt: string;
+            flaggedCount: number;
+            messages: WorkerPeerMessage[];
+          }
+        >();
+        for (const pm of allPeerMessages) {
+          const [idA, idB] = [pm.senderId, pm.recipientId].sort();
+          const nameForId = (id: string) =>
+            pm.senderId === id ? pm.senderName : pm.recipientName;
+          const existing = byPeer.get(pm.threadKey);
+          if (!existing) {
+            byPeer.set(pm.threadKey, {
+              threadKey: pm.threadKey,
+              userAId: idA,
+              userAName: nameForId(idA),
+              userBId: idB,
+              userBName: nameForId(idB),
+              lastMessage: pm.message,
+              lastAt: pm.createdAt,
+              flaggedCount: pm.flagged ? 1 : 0,
+              messages: [pm],
+            });
+          } else {
+            existing.messages.push(pm);
+            existing.lastMessage = pm.message;
+            existing.lastAt = pm.createdAt;
+            if (pm.flagged) existing.flaggedCount += 1;
+          }
+        }
+        const peerThreads = Array.from(byPeer.values()).sort((a, b) =>
+          b.lastAt.localeCompare(a.lastAt)
+        );
+
+        return jsonResponse({ threads, peerThreads });
       }
 
       if (url.pathname === '/api/admin/chat' && request.method === 'POST') {
@@ -3556,6 +3919,676 @@ export default {
         }
         return jsonResponse({ ok: true, message: saved }, 201);
       }
+
+      // Talent Unbound Public Creators Directory (strictly omits email & phone)
+      if (url.pathname === '/api/talent/creators' && request.method === 'GET') {
+        if (!env.SUPABASE_SECRET_KEY?.trim()) {
+          return jsonResponse({ creators: [] });
+        }
+        const viewer = await verifySupabaseJwt(
+          request.headers.get('Authorization')
+        );
+        try {
+          const [creatorsRes, postsRes, socialRows, metaMap] = await Promise.all([
+            supabaseServiceRequest(
+              env,
+              '/rest/v1/talent_creators?select=id,full_name,stage_name,category,bio,level,status,submitted_at&order=submitted_at.desc'
+            ),
+            supabaseServiceRequest(
+              env,
+              '/rest/v1/talent_posts?published=eq.true&select=id,creator_id'
+            ),
+            listWorkerSocialRows(env),
+            fetchWorkerCreatorProfileMetaMap(env),
+          ]);
+          const social = buildWorkerSocialSummary(socialRows, viewer?.id);
+          const rawCreators = creatorsRes.ok
+            ? ((await creatorsRes.json()) as Array<Record<string, unknown>>)
+            : [];
+          const rawPosts = postsRes.ok
+            ? ((await postsRes.json()) as Array<Record<string, unknown>>)
+            : [];
+          const postCounts = new Map<string, number>();
+          for (const p of rawPosts) {
+            const cid = String(p.creator_id || '');
+            if (cid) postCounts.set(cid, (postCounts.get(cid) || 0) + 1);
+          }
+
+          const creators = rawCreators
+            .filter((c) => String(c.status || 'approved') !== 'rejected')
+            .map((c) => {
+              const id = String(c.id || '');
+              const meta = metaMap.get(id);
+              const followerIds = social.followersMap[id] || [];
+              const followingIds = social.followingMap[id] || [];
+              return {
+                id,
+                fullName: meta?.fullName || String(c.full_name || 'Creator'),
+                stageName:
+                  meta?.stageName ||
+                  (typeof c.stage_name === 'string' && c.stage_name.trim()
+                    ? c.stage_name.trim()
+                    : undefined),
+                category: meta?.category || String(c.category || 'Creator'),
+                bio:
+                  meta?.bio !== undefined
+                    ? meta.bio
+                    : typeof c.bio === 'string'
+                    ? c.bio
+                    : undefined,
+                avatarUrl: meta?.avatarUrl || undefined,
+                coverUrl: meta?.coverUrl || undefined,
+                level: String(c.level || 'Starter'),
+                followersCount: followerIds.length,
+                followingCount: followingIds.length,
+                postsCount: postCounts.get(id) || 0,
+                isFollowing: Boolean(viewer && followerIds.includes(viewer.id)),
+                joinedAt: String(c.submitted_at || ''),
+              };
+            });
+          return jsonResponse({ creators });
+        } catch {
+          return jsonResponse({ creators: [] });
+        }
+      }
+
+      // Talent Unbound Update Own Profile (Avatar, Cover, Bio, Stage Name, Category)
+      if (url.pathname === '/api/talent/profile' && request.method === 'POST') {
+        if (!env.SUPABASE_SECRET_KEY?.trim()) {
+          return jsonResponse({ error: 'Profile service unavailable.' }, 503);
+        }
+        const authUser = await verifySupabaseJwt(
+          request.headers.get('Authorization')
+        );
+        if (!authUser) {
+          return jsonResponse({ error: 'Authentication required.' }, 401);
+        }
+        let body: Record<string, unknown> = {};
+        try {
+          body = (await request.json()) as Record<string, unknown>;
+        } catch {
+          return jsonResponse({ error: 'Invalid JSON body.' }, 400);
+        }
+
+        const existingMetaRes = await supabaseServiceRequest(
+          env,
+          `/auth/v1/admin/users/${encodeURIComponent(authUser.id)}`
+        );
+        const existingUser = existingMetaRes.ok
+          ? ((await existingMetaRes.json()) as {
+              user_metadata?: Record<string, unknown>;
+            })
+          : {};
+        const prevMeta = (existingUser.user_metadata || {}) as Record<
+          string,
+          unknown
+        >;
+        const prevProfile = (prevMeta.talent_profile || {}) as Record<
+          string,
+          unknown
+        >;
+
+        const fullName =
+          typeof body.fullName === 'string' && body.fullName.trim()
+            ? stripHeaderNewlines(body.fullName).slice(0, 120)
+            : typeof prevProfile.fullName === 'string'
+            ? prevProfile.fullName
+            : authUser.email.split('@')[0] || 'Creator';
+        const stageName =
+          body.stageName !== undefined
+            ? typeof body.stageName === 'string'
+              ? stripHeaderNewlines(body.stageName).slice(0, 120)
+              : ''
+            : String(prevProfile.stageName || '');
+        const category =
+          typeof body.category === 'string' && body.category.trim()
+            ? stripHeaderNewlines(body.category).slice(0, 80)
+            : String(prevProfile.category || 'Creator');
+        const bio =
+          body.bio !== undefined
+            ? typeof body.bio === 'string'
+              ? body.bio.trim().slice(0, 400)
+              : ''
+            : String(prevProfile.bio || '');
+        const avatarUrl =
+          body.avatarUrl !== undefined
+            ? sanitizeProfileImageUrl(body.avatarUrl)
+            : sanitizeProfileImageUrl(prevProfile.avatarUrl);
+        const coverUrl =
+          body.coverUrl !== undefined
+            ? sanitizeProfileImageUrl(body.coverUrl)
+            : sanitizeProfileImageUrl(prevProfile.coverUrl);
+
+        const nextProfile = {
+          fullName,
+          stageName,
+          category,
+          bio,
+          avatarUrl,
+          coverUrl,
+        };
+
+        await supabaseServiceRequest(
+          env,
+          `/auth/v1/admin/users/${encodeURIComponent(authUser.id)}`,
+          {
+            method: 'PUT',
+            body: JSON.stringify({
+              user_metadata: {
+                ...prevMeta,
+                full_name: fullName,
+                talent_profile: nextProfile,
+              },
+            }),
+          }
+        );
+
+        // Best-effort sync to talent_creators table
+        await supabaseServiceRequest(
+          env,
+          `/rest/v1/talent_creators?id=eq.${encodeURIComponent(authUser.id)}`,
+          {
+            method: 'PATCH',
+            body: JSON.stringify({
+              full_name: fullName,
+              stage_name: stageName || null,
+              category,
+              bio: bio || null,
+            }),
+          }
+        ).catch(() => null);
+
+        return jsonResponse({ ok: true, profile: nextProfile });
+      }
+
+      // Talent Unbound Social Summary (likes, saves, views, comments counts, follows)
+      if (url.pathname === '/api/talent/social' && request.method === 'GET') {
+        if (!env.SUPABASE_SECRET_KEY?.trim()) {
+          return jsonResponse({
+            postStats: {},
+            followersMap: {},
+            followingMap: {},
+            savedPostIds: [],
+          });
+        }
+        const viewer = await verifySupabaseJwt(
+          request.headers.get('Authorization')
+        );
+        const rows = await listWorkerSocialRows(env);
+        return jsonResponse(buildWorkerSocialSummary(rows, viewer?.id));
+      }
+
+      // Toggle Follow / Unfollow a creator
+      if (url.pathname === '/api/talent/follow' && request.method === 'POST') {
+        if (!env.SUPABASE_SECRET_KEY?.trim()) {
+          return jsonResponse({ error: 'Social service unavailable.' }, 503);
+        }
+        const authUser = await verifySupabaseJwt(
+          request.headers.get('Authorization')
+        );
+        if (!authUser) {
+          return jsonResponse({ error: 'Authentication required.' }, 401);
+        }
+        let body: Record<string, unknown> = {};
+        try {
+          body = (await request.json()) as Record<string, unknown>;
+        } catch {
+          return jsonResponse({ error: 'Invalid JSON body.' }, 400);
+        }
+        const targetCreatorId =
+          typeof body.targetCreatorId === 'string'
+            ? body.targetCreatorId.trim().slice(0, 120)
+            : '';
+        if (!targetCreatorId || targetCreatorId === authUser.id) {
+          return jsonResponse({ error: 'Invalid target creator.' }, 400);
+        }
+        const subject = `__TU_FOLLOW__:${authUser.id}`;
+        const existingRes = await supabaseSubmissionsRequest(
+          env,
+          `?organization_type=eq.tu_follow&subject=eq.${encodeURIComponent(subject)}&organization=eq.${encodeURIComponent(targetCreatorId)}`
+        );
+        const existingRows = existingRes.ok
+          ? ((await existingRes.json()) as Array<{ id: string }>)
+          : [];
+        let following = false;
+        if (existingRows.length > 0) {
+          for (const row of existingRows) {
+            await supabaseSubmissionsRequest(
+              env,
+              `?id=eq.${encodeURIComponent(row.id)}`,
+              { method: 'DELETE' }
+            );
+          }
+          following = false;
+        } else {
+          await supabaseSubmissionsRequest(env, '', {
+            method: 'POST',
+            body: JSON.stringify({
+              type: 'contact',
+              name: 'follow',
+              email: authUser.email,
+              organization: targetCreatorId,
+              organization_type: 'tu_follow',
+              subject,
+              message: '1',
+              reviewed: true,
+              email_delivered: false,
+              email_channel: 'none',
+              created_at: new Date().toISOString(),
+            }),
+          });
+          following = true;
+        }
+        const targetFollowersRes = await supabaseSubmissionsRequest(
+          env,
+          `?organization_type=eq.tu_follow&organization=eq.${encodeURIComponent(targetCreatorId)}&select=id`
+        );
+        const followersCount = targetFollowersRes.ok
+          ? ((await targetFollowersRes.json()) as unknown[]).length
+          : 0;
+        return jsonResponse({ ok: true, following, followersCount });
+      }
+
+      // Post Like / Save / View / Comments routes
+      const postActionMatch = url.pathname.match(
+        /^\/api\/talent\/posts\/([^/]+)\/(like|save|view|comments)$/
+      );
+      if (postActionMatch) {
+        const postId = decodeURIComponent(postActionMatch[1]).slice(0, 120);
+        const action = postActionMatch[2];
+        if (!env.SUPABASE_SECRET_KEY?.trim()) {
+          if (action === 'comments' && request.method === 'GET') {
+            return jsonResponse({ comments: [] });
+          }
+          return jsonResponse({ error: 'Social service unavailable.' }, 503);
+        }
+
+        if (action === 'view' && request.method === 'POST') {
+          const subject = `__TU_VIEW__:${postId}`;
+          const existingRes = await supabaseSubmissionsRequest(
+            env,
+            `?organization_type=eq.tu_view&subject=eq.${encodeURIComponent(subject)}`
+          );
+          const existingRows = existingRes.ok
+            ? ((await existingRes.json()) as Array<{ id: string; message?: string }>)
+            : [];
+          if (existingRows[0]) {
+            const nextCount = (Number(existingRows[0].message || 0) || 0) + 1;
+            await supabaseSubmissionsRequest(
+              env,
+              `?id=eq.${encodeURIComponent(existingRows[0].id)}`,
+              {
+                method: 'PATCH',
+                body: JSON.stringify({ message: String(nextCount) }),
+              }
+            );
+            return jsonResponse({ ok: true, viewsCount: nextCount });
+          }
+          await supabaseSubmissionsRequest(env, '', {
+            method: 'POST',
+            body: JSON.stringify({
+              type: 'contact',
+              name: 'view',
+              email: 'views@grseirefugeesports.org',
+              organization: postId,
+              organization_type: 'tu_view',
+              subject,
+              message: '1',
+              reviewed: true,
+              email_delivered: false,
+              email_channel: 'none',
+              created_at: new Date().toISOString(),
+            }),
+          });
+          return jsonResponse({ ok: true, viewsCount: 1 });
+        }
+
+        if ((action === 'like' || action === 'save') && request.method === 'POST') {
+          const authUser = await verifySupabaseJwt(
+            request.headers.get('Authorization')
+          );
+          if (!authUser) {
+            return jsonResponse({ error: 'Authentication required.' }, 401);
+          }
+          const orgType = action === 'like' ? 'tu_like' : 'tu_save';
+          const subject =
+            action === 'like' ? `__TU_LIKE__:${postId}` : `__TU_SAVE__:${postId}`;
+          const existingRes = await supabaseSubmissionsRequest(
+            env,
+            `?organization_type=eq.${orgType}&subject=eq.${encodeURIComponent(subject)}&organization=eq.${encodeURIComponent(authUser.id)}`
+          );
+          const existingRows = existingRes.ok
+            ? ((await existingRes.json()) as Array<{ id: string }>)
+            : [];
+          let active = false;
+          if (existingRows.length > 0) {
+            for (const row of existingRows) {
+              await supabaseSubmissionsRequest(
+                env,
+                `?id=eq.${encodeURIComponent(row.id)}`,
+                { method: 'DELETE' }
+              );
+            }
+            active = false;
+          } else {
+            await supabaseSubmissionsRequest(env, '', {
+              method: 'POST',
+              body: JSON.stringify({
+                type: 'contact',
+                name: action,
+                email: authUser.email,
+                organization: authUser.id,
+                organization_type: orgType,
+                subject,
+                message: '1',
+                reviewed: true,
+                email_delivered: false,
+                email_channel: 'none',
+                created_at: new Date().toISOString(),
+              }),
+            });
+            active = true;
+          }
+          const countRes = await supabaseSubmissionsRequest(
+            env,
+            `?organization_type=eq.${orgType}&subject=eq.${encodeURIComponent(subject)}&select=id`
+          );
+          const count = countRes.ok
+            ? ((await countRes.json()) as unknown[]).length
+            : 0;
+          return jsonResponse(
+            action === 'like'
+              ? { ok: true, liked: active, likesCount: count }
+              : { ok: true, saved: active, savesCount: count }
+          );
+        }
+
+        if (action === 'comments' && request.method === 'GET') {
+          const subject = `__TU_COMMENT__:${postId}`;
+          const [res, metaMap] = await Promise.all([
+            supabaseSubmissionsRequest(
+              env,
+              `?organization_type=eq.tu_comment&subject=eq.${encodeURIComponent(subject)}&order=created_at.asc&limit=300`
+            ),
+            fetchWorkerCreatorProfileMetaMap(env),
+          ]);
+          const rows = res.ok
+            ? ((await res.json()) as WorkerSocialRow[])
+            : [];
+          const comments = rows.map((r) => {
+            const cid = String(r.organization || '');
+            const meta = metaMap.get(cid);
+            return {
+              id: String(r.id || ''),
+              postId,
+              creatorId: cid,
+              creatorName: meta?.stageName || String(r.name || 'Creator'),
+              creatorAvatarUrl: meta?.avatarUrl || undefined,
+              text: String(r.message || ''),
+              createdAt: String(r.created_at || new Date().toISOString()),
+            };
+          });
+          return jsonResponse({ comments });
+        }
+
+        if (action === 'comments' && request.method === 'POST') {
+          const authUser = await verifySupabaseJwt(
+            request.headers.get('Authorization')
+          );
+          if (!authUser) {
+            return jsonResponse({ error: 'Authentication required.' }, 401);
+          }
+          let body: Record<string, unknown> = {};
+          try {
+            body = (await request.json()) as Record<string, unknown>;
+          } catch {
+            return jsonResponse({ error: 'Invalid JSON body.' }, 400);
+          }
+          const text =
+            typeof body.text === 'string' ? body.text.trim().slice(0, 600) : '';
+          if (!text) {
+            return jsonResponse({ error: 'Please write a comment.' }, 400);
+          }
+          const creatorName =
+            typeof body.creatorName === 'string' && body.creatorName.trim()
+              ? stripHeaderNewlines(body.creatorName).slice(0, 120)
+              : authUser.email.split('@')[0] || 'Creator';
+          const createdAt = new Date().toISOString();
+          const saveRes = await supabaseSubmissionsRequest(env, '', {
+            method: 'POST',
+            headers: { Prefer: 'return=representation' },
+            body: JSON.stringify({
+              type: 'contact',
+              name: creatorName,
+              email: authUser.email,
+              organization: authUser.id,
+              organization_type: 'tu_comment',
+              subject: `__TU_COMMENT__:${postId}`,
+              message: text,
+              reviewed: !isPotentialSpamMessage(text),
+              email_delivered: false,
+              email_channel: 'none',
+              created_at: createdAt,
+            }),
+          });
+          if (!saveRes.ok) {
+            return jsonResponse({ error: 'Could not post comment.' }, 500);
+          }
+          const inserted = (await saveRes.json()) as WorkerSocialRow[];
+          const metaMap = await fetchWorkerCreatorProfileMetaMap(env);
+          const meta = metaMap.get(authUser.id);
+          return jsonResponse(
+            {
+              ok: true,
+              comment: {
+                id: String(inserted[0]?.id || crypto.randomUUID()),
+                postId,
+                creatorId: authUser.id,
+                creatorName: meta?.stageName || creatorName,
+                creatorAvatarUrl: meta?.avatarUrl || undefined,
+                text,
+                createdAt,
+              },
+            },
+            201
+          );
+        }
+      }
+
+      // Delete own comment (or admin)
+      const deleteCommentMatch = url.pathname.match(
+        /^\/api\/talent\/comments\/([^/]+)$/
+      );
+      if (deleteCommentMatch && request.method === 'DELETE') {
+        if (!env.SUPABASE_SECRET_KEY?.trim()) {
+          return jsonResponse({ error: 'Social service unavailable.' }, 503);
+        }
+        const authUser = await verifySupabaseJwt(
+          request.headers.get('Authorization')
+        );
+        if (!authUser) {
+          return jsonResponse({ error: 'Authentication required.' }, 401);
+        }
+        const commentId = decodeURIComponent(deleteCommentMatch[1]);
+        const getRes = await supabaseSubmissionsRequest(
+          env,
+          `?id=eq.${encodeURIComponent(commentId)}&organization_type=eq.tu_comment`
+        );
+        const rows = getRes.ok ? ((await getRes.json()) as WorkerSocialRow[]) : [];
+        if (!rows[0]) {
+          return jsonResponse({ error: 'Comment not found.' }, 404);
+        }
+        if (
+          rows[0].organization !== authUser.id &&
+          authUser.email !== FOUNDER_EMAIL
+        ) {
+          return jsonResponse({ error: 'Forbidden.' }, 403);
+        }
+        await supabaseSubmissionsRequest(
+          env,
+          `?id=eq.${encodeURIComponent(commentId)}`,
+          { method: 'DELETE' }
+        );
+        return jsonResponse({ ok: true });
+      }
+
+      // Creator-to-Creator Peer Direct Messages (silently flagged on spam for admin review)
+      if (url.pathname === '/api/talent/dm' && request.method === 'GET') {
+        if (!env.SUPABASE_SECRET_KEY?.trim()) {
+          return jsonResponse({ threads: [] });
+        }
+        const authUser = await verifySupabaseJwt(
+          request.headers.get('Authorization')
+        );
+        if (!authUser) {
+          return jsonResponse({ error: 'Authentication required.' }, 401);
+        }
+        const [allPeer, metaMap] = await Promise.all([
+          listWorkerPeerMessages(env),
+          fetchWorkerCreatorProfileMetaMap(env),
+        ]);
+        const mine = allPeer.filter(
+          (m) => m.senderId === authUser.id || m.recipientId === authUser.id
+        );
+        const byThread = new Map<
+          string,
+          {
+            threadKey: string;
+            otherId: string;
+            otherName: string;
+            otherAvatarUrl?: string;
+            lastMessage: string;
+            lastSenderId: string;
+            lastAt: string;
+            messages: Array<Omit<WorkerPeerMessage, 'flagged'>>;
+          }
+        >();
+        for (const pm of mine) {
+          const otherId =
+            pm.senderId === authUser.id ? pm.recipientId : pm.senderId;
+          const otherFallbackName =
+            pm.senderId === authUser.id ? pm.recipientName : pm.senderName;
+          const otherMeta = metaMap.get(otherId);
+          const cleanMsg = {
+            id: pm.id,
+            threadKey: pm.threadKey,
+            senderId: pm.senderId,
+            senderName: pm.senderName,
+            recipientId: pm.recipientId,
+            recipientName: pm.recipientName,
+            message: pm.message,
+            createdAt: pm.createdAt,
+          };
+          const existing = byThread.get(pm.threadKey);
+          if (!existing) {
+            byThread.set(pm.threadKey, {
+              threadKey: pm.threadKey,
+              otherId,
+              otherName: otherMeta?.stageName || otherMeta?.fullName || otherFallbackName,
+              otherAvatarUrl: otherMeta?.avatarUrl || undefined,
+              lastMessage: pm.message,
+              lastSenderId: pm.senderId,
+              lastAt: pm.createdAt,
+              messages: [cleanMsg],
+            });
+          } else {
+            existing.messages.push(cleanMsg);
+            existing.lastMessage = pm.message;
+            existing.lastSenderId = pm.senderId;
+            existing.lastAt = pm.createdAt;
+          }
+        }
+        const threads = Array.from(byThread.values()).sort((a, b) =>
+          b.lastAt.localeCompare(a.lastAt)
+        );
+        return jsonResponse({ threads });
+      }
+
+      if (url.pathname === '/api/talent/dm' && request.method === 'POST') {
+        if (!env.SUPABASE_SECRET_KEY?.trim()) {
+          return jsonResponse({ error: 'Messaging service unavailable.' }, 503);
+        }
+        const authUser = await verifySupabaseJwt(
+          request.headers.get('Authorization')
+        );
+        if (!authUser) {
+          return jsonResponse({ error: 'Authentication required.' }, 401);
+        }
+        let body: Record<string, unknown> = {};
+        try {
+          body = (await request.json()) as Record<string, unknown>;
+        } catch {
+          return jsonResponse({ error: 'Invalid JSON body.' }, 400);
+        }
+        const recipientId =
+          typeof body.recipientId === 'string'
+            ? body.recipientId.trim().slice(0, 120)
+            : '';
+        const recipientName =
+          typeof body.recipientName === 'string' && body.recipientName.trim()
+            ? stripHeaderNewlines(body.recipientName).slice(0, 120)
+            : 'Creator';
+        const senderName =
+          typeof body.senderName === 'string' && body.senderName.trim()
+            ? stripHeaderNewlines(body.senderName).slice(0, 120)
+            : authUser.email.split('@')[0] || 'Creator';
+        const text =
+          typeof body.message === 'string'
+            ? body.message.trim().slice(0, 1200)
+            : '';
+        if (!recipientId || recipientId === authUser.id || !text) {
+          return jsonResponse(
+            { error: 'Please select a member and write a message.' },
+            400
+          );
+        }
+        const threadKey = makePeerThreadKey(authUser.id, recipientId);
+        const flagged = isPotentialSpamMessage(text);
+        const createdAt = new Date().toISOString();
+        const saveRes = await supabaseSubmissionsRequest(env, '', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify({
+            type: 'contact',
+            name: senderName,
+            email: authUser.email,
+            organization: JSON.stringify({
+              senderId: authUser.id,
+              senderName,
+              recipientId,
+              recipientName,
+            }),
+            organization_type: 'tu_dm',
+            subject: `__TU_DM__:${threadKey}`,
+            message: text,
+            reviewed: flagged,
+            email_delivered: false,
+            email_channel: 'none',
+            created_at: createdAt,
+          }),
+        });
+        if (!saveRes.ok) {
+          return jsonResponse({ error: 'Could not send message.' }, 500);
+        }
+        const inserted = (await saveRes.json()) as WorkerSocialRow[];
+        return jsonResponse(
+          {
+            ok: true,
+            message: {
+              id: String(inserted[0]?.id || crypto.randomUUID()),
+              threadKey,
+              senderId: authUser.id,
+              senderName,
+              recipientId,
+              recipientName,
+              message: text,
+              createdAt,
+            },
+          },
+          201
+        );
+      }
+
 
       // Talent approval notification
       if (

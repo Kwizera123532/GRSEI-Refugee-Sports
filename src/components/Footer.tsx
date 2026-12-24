@@ -4,7 +4,6 @@ import {
   Mail,
   Phone,
   MapPin,
-  Lock,
   Send,
   CheckCircle2,
   ExternalLink,
@@ -395,10 +394,9 @@ export function Footer() {
             </Link>
             <Link
               to="/admin"
-              className="inline-flex items-center gap-1.5 text-slate-400 hover:text-white transition-colors"
+              className="text-slate-500/80 hover:text-slate-200 transition-colors tracking-wide"
             >
-              <Lock className="w-3 h-3" aria-hidden="true" />
-              <span>Staff Sign In</span>
+              GRSEI
             </Link>
           </div>
         </div>
