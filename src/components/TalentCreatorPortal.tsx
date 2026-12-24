@@ -23,7 +23,6 @@ import {
 import { supabase, isSafeHttpUrl } from '../lib/supabase';
 import {
   signupTalentViaBackend,
-  saveTalentProfileToSupabase,
   fetchMyTalentFromSupabase,
   deleteTalentPostInSupabase,
   fetchTalentChatMessages,
@@ -300,54 +299,10 @@ export function TalentCreatorPortal({
         return;
       }
 
-      // Direct Supabase fallback if backend route unavailable
-      const { data: signUpData, error: signUpErr } = await supabase.auth.signUp({
-        email: trimmedEmail,
-        password,
-        options: {
-          data: {
-            full_name: trimmedName,
-            phone: trimmedPhone,
-          },
-        },
-      });
-      if (signUpErr) {
-        setAuthError(signUpErr.message);
-        return;
-      }
-
-      if (signUpData.user && signUpData.session) {
-        const saved = await saveTalentProfileToSupabase(
-          signUpData.user,
-          { fullName: trimmedName, phone: trimmedPhone, category },
-          null
-        );
-        setCreator(saved.creator);
-        void fetch('/api/talent/notify', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${signUpData.session.access_token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            fullName: trimmedName,
-            phone: trimmedPhone,
-            category,
-            referralCode: saved.creator.referralCode,
-          }),
-        }).catch(() => undefined);
-        setPassword('');
-        setConfirmPassword('');
-        setDashNotice({
-          type: 'ok',
-          text: 'Your Talent Unbound application has been submitted and is awaiting GRSEI approval.',
-        });
-      } else {
-        setAuthSuccess(
-          'Account created! Please check your email inbox to confirm your address, then log in.'
-        );
-        setAuthMode('login');
-      }
+      setAuthError(
+        'Secure creator registration is temporarily unavailable. Please try again later. Your application has not been submitted.'
+      );
+      return;
     } catch {
       setAuthError('Network error while creating your account. Please try again.');
     } finally {
