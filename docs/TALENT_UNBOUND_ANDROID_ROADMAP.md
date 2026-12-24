@@ -35,14 +35,14 @@ See [Creator Economy & Trust Specification](TALENT_UNBOUND_CREATOR_ECONOMY_SPEC.
 - Added a GitHub Actions Android debug build with Java 21, Android SDK 36, TypeScript lint/type-check, Vite production build, Capacitor project generation/sync, Gradle debug APK assembly, and artifact upload.
 - Earlier successful run: [GitHub Actions run 51652002284](https://github.com/Kwizera123532/GRSEI-Refugee-Sports/actions/runs/51652002284), commit `37607ed1edd96dc3b55cfa0b4cf010cbbce9e4b9`; all 13 build/upload steps passed.
 - Debug APK artifact: `talent-unbound-android-debug` (35,049,999 bytes; expires 2027-01-07). This is a debug/test APK, not a Play Store-signed release.
-- Previous security hardening changed registration defaults to `pending`, required approval for uploads/publishing, and restricted the public feed to approved creators. These controls are the current code behavior, not the final product decision; they conflict with the newly approved instant-onboarding model and must be refactored before release.
+- Registration records may retain the legacy `pending` status, but the latest branch now allows any non-rejected creator to upload, publish and appear in the public feed/directory immediately. Explicitly rejected creators remain blocked. The legacy status vocabulary still needs to be separated into account/moderation/KYC/verification/monetization states after the live database audit.
 - Admin creator approval, post moderation, and creator post deletion use authenticated backend routes; direct client-side Supabase moderation fallbacks were removed.
 - Added read-only Supabase diagnostics in `docs/TALENT_UNBOUND_SUPABASE_AUDIT.sql`, including schema, constraints, RLS, policies, grants, Storage bucket/object policies, triggers, and aggregate counts.
 - Added this creator-economy specification. It documents the approved revenue split, payout threshold/date, KYC separation, 1,000-follower gift gate, view integrity, financial ledger, and release dependencies.
 
 ### Important findings / gaps
 
-- Current registration and creator portal still require manual GRSEI approval before publishing. Worker and Express upload/publish routes enforce `status === 'approved'`. This must be replaced with distinct account, moderation, KYC, verification and monetization states; do not simply mark every account as monetized or verified.
+- The latest branch no longer requires manual approval before publishing: pending creators are active unless explicitly rejected. The old status enum still mixes onboarding and moderation concepts; replace it with distinct account, moderation, KYC, verification and monetization states after the Supabase audit. Do not mark every account as monetized or verified.
 - Current public feed and directory expose only approved creators. They must be changed to show active creators while respecting restricted/suspended states.
 - Current view endpoint increments a shared per-post counter on each unauthenticated request and does not deduplicate viewers. It is not a genuine or monetization-safe view counter.
 - Current monetization/verification requests are stored in the general submissions table; they are not a complete KYC, ad-revenue attribution, financial ledger or payout implementation.
