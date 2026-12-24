@@ -12,102 +12,78 @@ Build Talent Unbound as a reliable, creator-first global platform for discoverin
 
 The Android application must reuse the existing React/Vite, Supabase, and Cloudflare Worker capabilities where they are sound. The existing GRSEI website must remain stable; Android changes are developed on this isolated branch and reviewed before merging.
 
+## Approved creator-economy decisions (2026-12-24)
+
+See [Creator Economy & Trust Specification](TALENT_UNBOUND_CREATOR_ECONOMY_SPEC.md) for the full implementation contract.
+
+- Revenue model: hybrid — advertising, subscriptions, gifts/tips, sponsorships and competitions.
+- GRSEI owns platform revenue and operations.
+- Video advertising revenue share: 50% creator / 50% GRSEI, calculated only from attributable net ad revenue actually settled and received, not from views alone.
+- Minimum creator withdrawal: USD 100 in settled available earnings.
+- Payout schedule: monthly on the 25th, subject to a published cut-off, completed KYC, supported payout method, compliance checks and successful provider processing.
+- Creators can register, use the platform and publish immediately after basic account security checks; GRSEI must not manually approve every new creator.
+- KYC is required when applying for monetization/payouts or requesting the verified tick. KYC approval and verified-badge approval are separate decisions.
+- The Cadeaux/gift action appears on creator videos only once the server-confirmed genuine follower count reaches 1,000. The rule must also be enforced by the API.
+- Views must be genuine, server-recorded, deduplicated and protected against bots/replay/refresh inflation.
+
 ## Current implementation status (2026-12-24)
 
 ### Completed on `talent-unbound-android`
 
 - Added Capacitor 9.2.1 configuration and native launch routing to `/talent-unbound`.
 - Added a native API bridge so relative Worker/API calls from the Android WebView use the configured GRSEI production API origin.
-- Added a GitHub Actions Android debug build with Java 21, Android SDK 36, TypeScript lint/type-check, Vite production build, Capacitor project generation/sync, Gradle APK assembly, and artifact upload.
-- Latest observed run: [GitHub Actions run 51652002284](https://github.com/Kwizera123532/GRSEI-Refugee-Sports/actions/runs/51652002284), commit `37607ed1edd96dc3b55cfa0b4cf010cbbce9e4b9`; all 13 build/upload steps passed.
+- Added a GitHub Actions Android debug build with Java 21, Android SDK 36, TypeScript lint/type-check, Vite production build, Capacitor project generation/sync, Gradle debug APK assembly, and artifact upload.
+- Earlier successful run: [GitHub Actions run 51652002284](https://github.com/Kwizera123532/GRSEI-Refugee-Sports/actions/runs/51652002284), commit `37607ed1edd96dc3b55cfa0b4cf010cbbce9e4b9`; all 13 build/upload steps passed.
 - Debug APK artifact: `talent-unbound-android-debug` (35,049,999 bytes; expires 2027-01-07). This is a debug/test APK, not a Play Store-signed release.
-- New creator registrations default to `pending`; profile updates preserve existing approval status.
-- Worker and Express upload/publish routes require an approved creator. Client flows fail closed and do not fall back to direct Supabase Storage uploads or direct post inserts.
-- Public feed and creator directory expose only approved creators and posts belonging to approved creators.
-- Admin creator approval, post moderation, and creator post deletion use authenticated backend routes; direct client-side Supabase moderation fallbacks have been removed.
+- Previous security hardening changed registration defaults to `pending`, required approval for uploads/publishing, and restricted the public feed to approved creators. These controls are the current code behavior, not the final product decision; they conflict with the newly approved instant-onboarding model and must be refactored before release.
+- Admin creator approval, post moderation, and creator post deletion use authenticated backend routes; direct client-side Supabase moderation fallbacks were removed.
 - Added read-only Supabase diagnostics in `docs/TALENT_UNBOUND_SUPABASE_AUDIT.sql`, including schema, constraints, RLS, policies, grants, Storage bucket/object policies, triggers, and aggregate counts.
+- Added this creator-economy specification. It documents the approved revenue split, payout threshold/date, KYC separation, 1,000-follower gift gate, view integrity, financial ledger, and release dependencies.
 
-### Still required before public release
+### Important findings / gaps
 
-- Run the read-only SQL audit against the actual Supabase project and review the results. No live database schema or policy change has been made by this branch.
-- Test real registration, email confirmation, sign-in, approval/rejection, upload, publish, public feed, and admin moderation against the deployed Worker and actual Supabase data.
-- Confirm production Worker secrets/bindings and API origin, and verify CORS behavior from the Android WebView on a real device.
-- Test playback, file picker, keyboard/back navigation, poor-network retry, upload interruption, accessibility, and different Android versions/devices.
-- Review privacy policy, terms, community rules, reporting/blocking, age safeguards, and account deletion/export.
-- Configure secure signing credentials and produce a signed release AAB/APK only after the above checks pass.
-
-## Existing repository findings (initial code inspection)
-
-- React 19 + Vite 8 application.
-- Supabase JS client and authentication integration already exist.
-- Talent Unbound UI is implemented in `src/components/TalentSocialApp.tsx`.
-- Creator upload/dashboard UI exists in `src/components/TalentCreatorPortal.tsx`.
-- Shared Talent data access is in `src/lib/talentSupabase.ts`.
-- The Cloudflare Worker contains Talent API routes and uses Supabase service credentials from Worker environment bindings.
-- PWA support is configured through `vite-plugin-pwa` in `vite.config.ts`.
-- `package.json` does not currently declare Capacitor packages; a native Android project has not yet been verified.
-- Existing code references Supabase tables `talent_creators` and `talent_posts`; the admin UI itself contains a warning that the required SQL migration may not have been applied. Database schema and deployed environment must be verified before launch.
-- Existing creator upload logic has a 50 MB video file limit in the portal. The current platform's short-video duration rules and storage path must be reviewed before changing limits.
+- Current registration and creator portal still require manual GRSEI approval before publishing. Worker and Express upload/publish routes enforce `status === 'approved'`. This must be replaced with distinct account, moderation, KYC, verification and monetization states; do not simply mark every account as monetized or verified.
+- Current public feed and directory expose only approved creators. They must be changed to show active creators while respecting restricted/suspended states.
+- Current view endpoint increments a shared per-post counter on each unauthenticated request and does not deduplicate viewers. It is not a genuine or monetization-safe view counter.
+- Current monetization/verification requests are stored in the general submissions table; they are not a complete KYC, ad-revenue attribution, financial ledger or payout implementation.
+- Current gifts use internal coins/diamonds and live-room events. This is not a settled cash gifting system, and the 1,000-follower video gift gate is not enforced end-to-end.
+- Supabase schema/RLS has not yet been verified. No production schema or policy changes have been made by this branch.
+- Android debug build success does not establish payment, KYC, view integrity, load capacity or Play Store release readiness.
 
 ## Target application experience
 
 1. **Discovery:** full-screen vertical video feed, swipe navigation, playback controls, captions, creator attribution, and category/language discovery.
 2. **Creator identity:** profiles, bios, creator categories, follow graph, public portfolio, and account settings.
 3. **Publishing:** resilient upload flow, progress, validation, retry handling, captions, thumbnails, and clear publishing status.
-4. **Engagement:** likes, comments, saves, shares, follows, and notifications.
-5. **Community:** messaging and live experiences only after access controls, abuse reporting, and moderation requirements are verified.
-6. **Creator Studio:** creator statistics and transparent eligibility information. No earnings or payouts should be promised until a real, compliant payment system is implemented.
-7. **Administration:** moderation queues, report handling, account actions, audit trail, and operational visibility.
+4. **Engagement:** likes, comments, saves, shares, follows, notifications, and genuine view statistics.
+5. **Community:** messaging and live experiences with access controls, abuse reporting and moderation.
+6. **Creator Studio:** estimated versus settled earnings, per-video ad statements, KYC/verification status, $100 withdrawal threshold and payout history.
+7. **Administration:** moderation queues, report handling, KYC/monetization review, fraud queues, payout reconciliation, account actions and audit trail.
 
 ## Global launch requirements
 
-- Internationalization-ready strings; launch English first, with language selection designed for future French, Swahili, and Kirundi support.
-- Locale-aware dates, numbers, and time zones.
-- Accessible contrast, scalable text, screen-reader labels, and usable touch targets.
-- Efficient video delivery, adaptive playback where supported, thumbnail-first loading, pagination, and low-bandwidth resilience.
+- Internationalization-ready strings; launch English first, with language selection designed for future French, Swahili and Kirundi support.
+- Locale-aware dates, numbers and time zones.
+- Accessible contrast, scalable text, screen-reader labels and usable touch targets.
+- Efficient video delivery, adaptive playback where supported, thumbnail-first loading, pagination and low-bandwidth resilience.
 - Privacy-by-design, data minimization, account deletion/export process, clear privacy and community rules.
 - Age-appropriate protections and stricter defaults for minors; no unrestricted direct messaging for minors.
-- Reporting, blocking, moderation escalation, spam/rate limiting, and content review workflows.
+- Reporting, blocking, moderation escalation, spam/rate limiting and content review workflows.
 - Secure authentication/session handling; never ship Supabase service-role/secret keys in the Android app.
 - Crash/error monitoring and release/version management before public distribution.
 
-## Delivery phases
+## Immediate engineering sequence
 
-### Phase 0 — Audit and safety baseline
-- Verify current routes, data contracts, SQL migrations, Supabase RLS/storage policies, Worker bindings, upload validation, and moderation controls.
-- Identify any production-breaking risks and document required environment changes.
-- Confirm the deployed web app continues to build before native integration.
-
-### Phase 1 — Android foundation
-- Add Capacitor with Android platform support on this branch.
-- Configure application ID, display name, icons/splash assets, status/navigation bars, deep links, and production server origin strategy.
-- Preserve the web/PWA build and avoid exposing server-only secrets in the client bundle.
-- Add a repeatable Android build workflow and document local Android Studio requirements.
-
-### Phase 2 — Mobile experience
-- Tune responsive layouts for phones and tablets.
-- Implement/verify vertical feed behavior, playback lifecycle, upload progress, keyboard handling, back navigation, safe areas, and network recovery.
-- Test on a range of Android screen sizes and Android versions.
-
-### Phase 3 — Trust, performance, and quality
-- Complete moderation/report/block flows and privacy/age-safety review.
-- Test RLS and authorization for every user-generated action.
-- Test large/slow uploads, interrupted networks, feed pagination, and playback performance.
-- Add automated checks and a documented release checklist.
-
-### Phase 4 — Controlled release
-- Produce signed Android App Bundle (AAB) for Google Play and APK for direct testing when signing credentials are configured securely.
-- Complete Play Store listing, privacy/data-safety declarations, content rating, support contact, and review requirements.
-- Roll out gradually and monitor crashes, abuse reports, retention, and performance.
+1. Obtain and review the read-only Supabase audit output before applying migrations or changing policies.
+2. Design versioned migrations for account states, KYC references, monetization applications, unique view events, gift eligibility, ad settlements, earnings ledger and payout records.
+3. Refactor instant creator onboarding and publishing across Worker, Express fallback, portal, public feed and admin moderation. Keep suspended/restricted controls server-side.
+4. Replace the unauthenticated increment-only view endpoint with qualified, deduplicated, atomic server-side view events and fraud controls.
+5. Select KYC, ad monetization and payout providers that support GRSEI's legal entity, bank account, countries and currencies. Verify legal and provider requirements before activation.
+6. Implement server-side 1,000-follower gift eligibility, real payment settlement, ledger entries, refund/chargeback handling and creator statements.
+7. Implement the 50/50 video-ad revenue split only from attributable net revenue confirmed by the ad provider; implement $100 minimum withdrawals and the monthly 25th payout workflow with idempotent reconciliation.
+8. Test concurrency/load, authentication, abuse, KYC retry, duplicate events, chargebacks, failed payouts and real Android devices.
+9. Keep payments disabled until database, provider, compliance, sandbox and production end-to-end checks pass; then configure signing and produce a Play Store-ready AAB.
 
 ## Definition of done
 
-The Android app is not considered launch-ready merely because an APK builds. Release requires verified production database schema and policies, tested authentication and media flows, effective safety/moderation, privacy disclosures, stable playback on real devices, and a reproducible signed release process.
-
-## Immediate next engineering tasks
-
-1. Obtain and review the Supabase SQL audit output before applying any migration or changing any policy.
-2. Run end-to-end tests against the live Worker/Supabase environment, including approval enforcement and media upload.
-3. Install the debug APK on real Android devices and test mobile-specific behavior.
-4. Address any findings, rerun CI, then configure signing and produce a Play Store-ready AAB.
-5. Keep the pull request in draft until database, security, and device checks are complete.
+The Android app is not launch-ready merely because an APK builds. Release requires verified production database schema and policies, instant onboarding with effective moderation, genuine view accounting, compliant KYC, real settled revenue attribution, reconciled payout workflows, privacy disclosures, stable playback on real devices, and a reproducible signed release process.
