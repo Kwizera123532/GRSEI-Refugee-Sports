@@ -514,10 +514,11 @@ export function TalentCreatorPortal({
       let finalMediaUrl = youtubeUrl.trim();
 
       if ((mediaType === 'video' || mediaType === 'photo') && postFile) {
-        // Prefer backend upload route first
-        let uploadedUrl: string | null = null;
+        // Upload through the authenticated Worker route only. Do not fall back
+        // to direct client-side Storage writes, which could bypass creator approval.
+        let uploadRes: Response;
         try {
-          const uploadRes = await fetch('/api/talent/upload', {
+          uploadRes = await fetch('/api/talent/upload', {
             method: 'POST',
             headers: {
               Authorization: `Bearer ${session.access_token}`,
@@ -525,26 +526,26 @@ export function TalentCreatorPortal({
             },
             body: postFile,
           });
-          if (uploadRes.ok) {
-            const data = (await uploadRes.json()) as { url?: string };
-            uploadedUrl = data.url || null;
-          }
         } catch {
-          // Fall through to Supabase storage
+          setDashNotice({
+            type: 'err',
+            text: 'Secure upload service is unavailable. Please try again later.',
+          });
+          return;
         }
 
-        if (!uploadedUrl) {
-          const supaUpload = await uploadTalentMediaToSupabase(session.user.id, postFile);
-          if (supaUpload.error || !supaUpload.url) {
-            setDashNotice({
-              type: 'err',
-              text: supaUpload.error || 'Could not upload file. Please try again.',
-            });
-            return;
-          }
-          uploadedUrl = supaUpload.url;
+        const uploadData = (await uploadRes.json().catch(() => ({}))) as {
+          url?: string;
+          error?: string;
+        };
+        if (!uploadRes.ok || !uploadData.url) {
+          setDashNotice({
+            type: 'err',
+            text: uploadData.error || 'Secure upload failed. Please try again.',
+          });
+          return;
         }
-        finalMediaUrl = uploadedUrl;
+        finalMediaUrl = uploadData.url;
       }
 
       let createdPost: TalentPost | null = null;
