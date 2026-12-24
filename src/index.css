@@ -279,3 +279,200 @@
     animation: none !important;
   }
 }
+
+
+/* =========================================================
+   GRSEI WEBSITE THEME — Obsidian / Neon Pink / Purple
+   Theme-only layer: preserves page content, routes and logic.
+   ========================================================= */
+:root {
+  color-scheme: dark;
+  --grsei-bg: #080610;
+  --grsei-surface: #120e1c;
+  --grsei-surface-raised: #191326;
+  --grsei-border: rgba(211, 190, 235, 0.16);
+  --grsei-text: #f8f5ff;
+  --grsei-muted: #c2b8d2;
+  --grsei-pink: #ec3ca7;
+  --grsei-purple: #9252ed;
+  --grsei-neon-gradient: linear-gradient(110deg, #ed3ba6 0%, #bd43c7 48%, #8752ef 100%);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--grsei-bg);
+    color: var(--grsei-text);
+  }
+  body {
+    background:
+      radial-gradient(ellipse at 12% 0%, rgba(166, 46, 179, .13), transparent 34rem),
+      radial-gradient(ellipse at 90% 16%, rgba(236, 60, 167, .08), transparent 32rem),
+      var(--grsei-bg);
+    color: var(--grsei-text);
+  }
+  :focus-visible {
+    outline-color: #ec3ca7;
+  }
+  ::selection {
+    color: #fff;
+    background: rgba(191, 61, 190, .55);
+  }
+}
+
+/* Replace light page and card surfaces without changing layout. */
+.bg-white,
+.bg-slate-50,
+.bg-gray-50,
+.bg-zinc-50,
+.bg-neutral-50,
+.bg-stone-50,
+.bg-alabaster,
+.bg-ivory {
+  background-color: var(--grsei-surface) !important;
+}
+.bg-slate-100,
+.bg-gray-100,
+.bg-zinc-100,
+.bg-neutral-100,
+.bg-stone-100 {
+  background-color: var(--grsei-surface-raised) !important;
+}
+.grsei-3d-card,
+.grsei-card-editorial,
+.grsei-slider-3d-card {
+  background: linear-gradient(155deg, #191326 0%, #100c19 100%) !important;
+  border-color: var(--grsei-border) !important;
+  box-shadow: 0 16px 42px rgba(0, 0, 0, .34), inset 0 1px 0 rgba(255,255,255,.035) !important;
+}
+.grsei-3d-card:hover,
+.grsei-card-editorial:hover,
+.grsei-slider-3d-card:hover {
+  border-color: rgba(236, 60, 167, .48) !important;
+  box-shadow: 0 20px 48px rgba(0,0,0,.42), 0 0 24px rgba(146,82,237,.12) !important;
+}
+
+/* Typography: keep hierarchy, improve contrast on dark surfaces. */
+.text-slate-950,
+.text-slate-900,
+.text-slate-800,
+.text-gray-950,
+.text-gray-900,
+.text-gray-800,
+.text-zinc-900,
+.text-neutral-900,
+.text-stone-900 {
+  color: #fbf8ff !important;
+}
+.text-slate-700,
+.text-gray-700,
+.text-zinc-700,
+.text-neutral-700,
+.text-stone-700 {
+  color: #ded5eb !important;
+}
+.text-slate-600,
+.text-gray-600,
+.text-zinc-600,
+.text-neutral-600,
+.text-stone-600,
+.text-slate-500,
+.text-gray-500 {
+  color: var(--grsei-muted) !important;
+}
+.border-slate-100,
+.border-slate-200,
+.border-slate-300,
+.border-gray-100,
+.border-gray-200,
+.border-gray-300,
+.border-zinc-200,
+.border-neutral-200,
+.border-stone-200 {
+  border-color: var(--grsei-border) !important;
+}
+hr {
+  border-color: var(--grsei-border);
+}
+
+/* Consistent neon gradient for primary brand actions and highlights. */
+.bg-navy-900,
+.bg-navy-800,
+.bg-emerald-brand,
+.bg-emerald-600,
+.bg-emerald-700,
+.bg-gold-brand,
+.bg-gold-warm {
+  background: var(--grsei-neon-gradient) !important;
+}
+.text-navy-900,
+.text-navy-800,
+.text-cerulean-brand {
+  color: #d7a4ff !important;
+}
+.text-gold-brand,
+.text-gold-warm {
+  color: #ff83ca !important;
+}
+.border-gold-brand,
+.border-emerald-brand,
+.border-navy-900 {
+  border-color: rgba(207, 76, 202, .48) !important;
+}
+a:not([class*="text-"]) {
+  color: #e7a0e9;
+}
+a:hover {
+  color: #ff83ca;
+}
+
+/* Forms and interactive controls. */
+input,
+select,
+textarea {
+  color: #fbf8ff !important;
+  background-color: #171122 !important;
+  border-color: var(--grsei-border) !important;
+}
+input::placeholder,
+textarea::placeholder {
+  color: #9e93b0 !important;
+}
+button,
+[role="button"] {
+  -webkit-tap-highlight-color: rgba(236, 60, 167, .16);
+}
+button[class*="bg-navy"],
+button[class*="bg-emerald"],
+button[class*="bg-gold"],
+a[class*="bg-navy"],
+a[class*="bg-emerald"],
+a[class*="bg-gold"] {
+  color: #fff !important;
+  background: var(--grsei-neon-gradient) !important;
+  border-color: transparent !important;
+}
+button:disabled,
+[aria-disabled="true"] {
+  opacity: .58;
+}
+
+/* Keep image-led sections and media visible; only tint their overlays. */
+.grsei-wash-warm {
+  background:
+    radial-gradient(circle at 10% 15%, rgba(146, 82, 237, .17), transparent 45%),
+    radial-gradient(circle at 92% 20%, rgba(236, 60, 167, .11), transparent 42%),
+    linear-gradient(180deg, #100c19 0%, #080610 100%) !important;
+}
+.grsei-wash-seasonal {
+  background:
+    radial-gradient(circle at 12% 14%, rgba(146, 82, 237, .24), transparent 38%),
+    radial-gradient(circle at 88% 18%, rgba(236, 60, 167, .18), transparent 40%),
+    linear-gradient(140deg, #080610 0%, #171024 55%, #100b1b 100%) !important;
+}
+.grsei-3d-glass {
+  border-color: rgba(219, 117, 230, .3) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
