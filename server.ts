@@ -1861,13 +1861,13 @@ async function startServer() {
     const viewerId = await resolveOptionalCreatorId(req);
     const rawCreators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
     const creators = enrichCreatorsWithLevels(rawCreators);
-    const approvedIds = new Set(creators.filter((c) => c.status !== 'rejected').map((c) => c.id));
+    const approvedIds = new Set(creators.filter((c) => c.status === 'approved').map((c) => c.id));
     const creatorMap = new Map(creators.map((c) => [c.id, c]));
     const social = buildServerSocialSummary(readSocialStore(), viewerId);
 
     const rawPosts = readJsonSafe<TalentPostRecord[]>(TALENT_POSTS_FILE, []);
     const posts = rawPosts
-      .filter((p) => p.published && (approvedIds.has(p.creatorId) || !creatorMap.has(p.creatorId)))
+      .filter((p) => p.published && approvedIds.has(p.creatorId))
       .map((p) => {
         const owner = creatorMap.get(p.creatorId);
         const stats = social.postStats[p.id];
@@ -1886,7 +1886,7 @@ async function startServer() {
       });
 
     const featuredCreators = creators
-      .filter((c) => c.status !== 'rejected')
+      .filter((c) => c.status === 'approved')
       .map((c) => ({
         id: c.id,
         displayName: c.stageName?.trim() || c.fullName,
@@ -2165,17 +2165,18 @@ async function startServer() {
       to: [email],
       fromOverride: 'no-reply GRSEI <noreply@grseirefugeesports.org>',
       replyTo: 'noreply@grseirefugeesports.org',
-      subject: 'Welcome to GRSEI Talent Unbound — Your Account Is Ready!',
+      subject: 'We received your Talent Unbound creator application',
       text: [
         `Hello ${fullName},`,
         '',
-        'Welcome to GRSEI Talent Unbound! Your creator account is now active.',
-        'You can upload Shorts videos (15s minimum, 60s / 1 minute maximum), share photos, and chat live with our team.',
+        'Welcome to GRSEI Talent Unbound! We have received your creator application.',
+        'Your application is pending review by the GRSEI team. You may sign in and use Live Team Chat while we review your profile.',
+        'Uploading photos/videos and publishing posts will become available only after GRSEI approves your creator account.',
         `Portal: ${GRSEI_WEBSITE_BASE}/talent-unbound#creator-portal`,
         '',
         'This automated message was sent from no-reply GRSEI.',
       ].join('\n'),
-      html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #E2E8F0;border-radius:12px;overflow:hidden;"><div style="background:#0A2240;color:#fff;padding:22px;"><p style="margin:0 0 4px;font-size:11px;color:#FDE68A;text-transform:uppercase;letter-spacing:0.08em;">no-reply GRSEI · Talent Unbound</p><h2 style="margin:0;font-size:20px;">Welcome, ${escapeHtml(fullName)}!</h2></div><div style="padding:22px;color:#0F172A;font-size:14px;line-height:1.6;"><p>Your Talent Unbound account is now active. Upload <strong>Shorts videos (15s – 60s)</strong>, share photos, or talk to our team using <strong>Live Team Chat</strong>.</p><p><a href="${GRSEI_WEBSITE_BASE}/talent-unbound#creator-portal" style="display:inline-block;padding:10px 18px;background:#15803D;color:#fff;text-decoration:none;border-radius:8px;font-weight:600;">Open My Dashboard</a></p><p style="font-size:12px;color:#64748B;">Automated email from no-reply GRSEI.</p></div></div>`,
+      html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #E2E8F0;border-radius:12px;overflow:hidden;"><div style="background:#0A2240;color:#fff;padding:22px;"><p style="margin:0 0 4px;font-size:11px;color:#FDE68A;text-transform:uppercase;letter-spacing:0.08em;">no-reply GRSEI · Talent Unbound</p><h2 style="margin:0;font-size:20px;">Welcome, ${escapeHtml(fullName)}!</h2></div><div style="padding:22px;color:#0F172A;font-size:14px;line-height:1.6;"><p>We have received your Talent Unbound creator application. Your application is <strong>pending review</strong>. You may sign in and contact our team through <strong>Live Team Chat</strong>. Uploading media and publishing posts will be enabled only after GRSEI approves your account.</p><p><a href="${GRSEI_WEBSITE_BASE}/talent-unbound#creator-portal" style="display:inline-block;padding:10px 18px;background:#15803D;color:#fff;text-decoration:none;border-radius:8px;font-weight:600;">Open My Dashboard</a></p><p style="font-size:12px;color:#64748B;">Automated email from no-reply GRSEI.</p></div></div>`,
     });
 
     const updatedCreator = enriched.find((c) => c.id === userId) || savedCreator;
