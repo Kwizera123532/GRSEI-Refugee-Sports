@@ -8,6 +8,7 @@ import { SeoHead } from '../components/SeoHead';
 import { TalentUnboundHistory } from '../components/TalentUnboundHistory';
 import { TalentSocialApp } from '../components/TalentSocialApp';
 import { FestiveLights } from '../components/FestiveLights';
+import { PWAInstallButton } from '../components/PWAInstallButton';
 
 export function TalentUnboundPage() {
   const { cms } = useCms();
@@ -37,16 +38,23 @@ export function TalentUnboundPage() {
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 grsei-3d-stage">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-7 space-y-5">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#FDE68A]">
-                GRSEI Talent Development &amp; Creative Arts · {talentConfig.slogan}
-              </p>
+              <div className="flex items-center gap-3.5">
+                <img
+                  src="/talent-unbound-icon.png"
+                  alt="Talent Unbound app icon"
+                  className="w-14 h-14 rounded-2xl shadow-lg border border-amber-300/40 shrink-0"
+                />
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#FDE68A]">
+                  GRSEI Talent Development &amp; Creative Arts · {talentConfig.slogan}
+                </p>
+              </div>
               <h1 className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight leading-[1.08] text-white">
                 Talent Unbound
               </h1>
               <p className="text-base sm:text-lg text-slate-200 leading-relaxed max-w-2xl">
-                Music, dance, comedy, visual arts, and storytelling created by youth in Giharo, Burundi.
+                Music, dance, comedy, visual arts, LIVE streams, artist sounds, and creator rewards built for youth in Giharo and beyond.
               </p>
-              <div className="pt-2 flex flex-wrap items-center gap-3.5">
+              <div className="pt-2 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   onClick={() => scrollToSection('creator-portal')}
@@ -55,11 +63,12 @@ export function TalentUnboundPage() {
                   <span>Explore Creators &amp; Feed</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </button>
+                <PWAInstallButton variant="primary" />
                 <Link
                   to="/our-work#talent-development-creative-arts"
-                  className="inline-flex items-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white bg-[#15803D] hover:bg-[#166534] border border-[#FDE68A]/35 rounded-xl transition-colors"
+                  className="inline-flex items-center gap-2 px-5 py-3.5 text-sm sm:text-base font-semibold text-white bg-[#15803D] hover:bg-[#166534] border border-[#FDE68A]/35 rounded-xl transition-colors"
                 >
-                  <span>Explore Our Work Pillar</span>
+                  <span>Our Work Pillar</span>
                 </Link>
               </div>
             </div>

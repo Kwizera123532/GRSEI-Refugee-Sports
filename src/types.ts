@@ -426,4 +426,114 @@ export interface TalentChatThread {
   messages: TalentChatMessage[];
 }
 
+export interface TalentSound {
+  id: string;
+  title: string;
+  artistName: string;
+  creatorId: string;
+  genre: string;
+  audioUrl?: string;
+  durationSeconds: number;
+  workWithArtists: boolean;
+  usesCount: number;
+  createdAt: string;
+}
+
+export interface TalentLiveRoom {
+  id: string;
+  hostId: string;
+  hostName: string;
+  hostAvatarUrl?: string;
+  hostVerified?: boolean;
+  title: string;
+  category: string;
+  goalLabel?: string;
+  status: 'live' | 'ended';
+  viewersCount: number;
+  giftsReceivedCoins: number;
+  startedAt: string;
+  endedAt?: string;
+}
+
+export interface TalentLiveEvent {
+  id: string;
+  roomId: string;
+  type: 'chat' | 'gift';
+  senderId: string;
+  senderName: string;
+  message: string;
+  giftId?: string;
+  giftName?: string;
+  giftCoins?: number;
+  createdAt: string;
+}
+
+export interface TalentStudioStatus {
+  followersCount: number;
+  totalViews: number;
+  totalLikes: number;
+  postsCount: number;
+  thresholds: {
+    followers: number;
+    views: number;
+    likes: number;
+  };
+  eligibleForMonetization: boolean;
+  verifiedBadge: boolean;
+  verificationStatus: 'none' | 'pending' | 'approved' | 'rejected';
+  monetizationStatus: 'none' | 'pending' | 'approved' | 'rejected';
+  coinBalance: number;
+  earnedDiamonds: number;
+  verifiedCreatorIds: string[];
+  monetizedCreatorIds: string[];
+  recentRequests: Array<{
+    id: string;
+    kind: 'verification' | 'monetization' | 'coins';
+    status: 'pending' | 'approved' | 'rejected';
+    detail: string;
+    createdAt: string;
+  }>;
+}
+
+export interface AdminEcosystemData {
+  verificationRequests: Array<{
+    id: string;
+    creatorId: string;
+    creatorName: string;
+    creatorEmail: string;
+    reason: string;
+    socialProofUrl?: string;
+    status: 'pending' | 'approved' | 'rejected';
+    createdAt: string;
+  }>;
+  monetizationRequests: Array<{
+    id: string;
+    creatorId: string;
+    creatorName: string;
+    creatorEmail: string;
+    payoutMethod: string;
+    payoutDetails: string;
+    followersCount: number;
+    totalViews: number;
+    totalLikes: number;
+    status: 'pending' | 'approved' | 'rejected';
+    createdAt: string;
+  }>;
+  coinRequests: Array<{
+    id: string;
+    creatorId: string;
+    creatorName: string;
+    creatorEmail: string;
+    packageId: string;
+    coins: number;
+    priceUsd: number;
+    reference: string;
+    status: 'pending' | 'approved' | 'rejected';
+    createdAt: string;
+  }>;
+  soundsCount: number;
+  liveRoomsCount: number;
+}
+
+
 

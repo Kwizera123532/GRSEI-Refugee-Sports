@@ -208,16 +208,20 @@ function sanitizePhone(raw: unknown): string {
   return stripHeaderNewlines(raw).replace(/[^0-9+\-()\s]/g, '').trim().slice(0, 40);
 }
 
+const NO_REPLY_EMAIL = 'noreply@grseirefugeesports.org';
+const INFO_EMAIL = 'info@grseirefugeesports.org';
+const ALLOWED_SENDER_EMAILS = new Set([NO_REPLY_EMAIL, GENERAL_EMAIL, INFO_EMAIL]);
+
 function buildNoReplyFromAddress(env: WorkerEnv): { primary: string; fallback: string } {
-  const primary = 'no-reply GRSEI <noreply@grseirefugeesports.org>';
+  const primary = `GRSEI Refugee Sports Entertainment Initiative <${NO_REPLY_EMAIL}>`;
   const configured = stripHeaderNewlines(
-    env.RESEND_FROM || env.SMTP_FROM || `no-reply GRSEI <${GENERAL_EMAIL}>`
+    env.RESEND_FROM || env.SMTP_FROM || primary
   );
   const angleMatch = configured.match(/<([^>]+)>/);
   const fallbackAddr = angleMatch ? angleMatch[1].trim() : configured;
   const fallback = isValidEmail(fallbackAddr)
-    ? `no-reply GRSEI <${fallbackAddr}>`
-    : `no-reply GRSEI <${GENERAL_EMAIL}>`;
+    ? `GRSEI Refugee Sports Entertainment Initiative <${fallbackAddr}>`
+    : primary;
   return { primary, fallback };
 }
 
@@ -2142,9 +2146,15 @@ export default {
           );
         }
 
-        const fromAddress = stripHeaderNewlines(
-          env.RESEND_FROM || env.SMTP_FROM || `GRSEI Website <${GENERAL_EMAIL}>`
-        );
+        const requestedSender =
+          typeof (body as Record<string, unknown>)?.senderEmail === 'string'
+            ? String((body as Record<string, unknown>).senderEmail).trim().toLowerCase()
+            : NO_REPLY_EMAIL;
+        const activeSenderAddr = ALLOWED_SENDER_EMAILS.has(requestedSender)
+          ? requestedSender
+          : NO_REPLY_EMAIL;
+        const fromAddress = `GRSEI Refugee Sports Entertainment Initiative <${activeSenderAddr}>`;
+        const replyToAddress = activeSenderAddr;
         const secret = getUnsubscribeSecret(env);
 
         if (isTestSend) {
@@ -2170,7 +2180,7 @@ export default {
               body: JSON.stringify({
                 from: fromAddress,
                 to: [FOUNDER_EMAIL],
-                reply_to: GENERAL_EMAIL,
+                reply_to: replyToAddress,
                 subject: testSubject,
                 text: rendered.text,
                 html: rendered.html,
@@ -2292,7 +2302,7 @@ export default {
               return {
                 from: fromAddress,
                 to: [recipientEmail],
-                reply_to: GENERAL_EMAIL,
+                reply_to: replyToAddress,
                 subject: rendered.subject,
                 text: rendered.text,
                 html: rendered.html,
@@ -2335,9 +2345,9 @@ export default {
                 },
                 body: JSON.stringify({
                   from: fromAddress,
-                  to: [GENERAL_EMAIL],
+                  to: [activeSenderAddr],
                   bcc: batch,
-                  reply_to: GENERAL_EMAIL,
+                  reply_to: replyToAddress,
                   subject: fallbackRendered.subject,
                   text: fallbackRendered.text,
                   html: fallbackRendered.html,
@@ -3531,9 +3541,7 @@ export default {
           env.RESEND_API_KEY?.trim() &&
           isValidEmail(updatedCreator.email)
         ) {
-          const fromAddress = stripHeaderNewlines(
-            env.RESEND_FROM || env.SMTP_FROM || `GRSEI Website <${GENERAL_EMAIL}>`
-          );
+          const { primary: noReplyFrom } = buildNoReplyFromAddress(env);
           await fetch('https://api.resend.com/emails', {
             method: 'POST',
             headers: {
@@ -3541,9 +3549,9 @@ export default {
               'Content-Type': 'application/json',
             },
             body: JSON.stringify({
-              from: fromAddress,
+              from: noReplyFrom,
               to: [updatedCreator.email],
-              reply_to: GENERAL_EMAIL,
+              reply_to: NO_REPLY_EMAIL,
               subject:
                 'Congratulations! Your GRSEI Talent Unbound Account Is Verified',
               text: [
@@ -4589,6 +4597,901 @@ export default {
         );
       }
 
+
+      // -----------------------------------------------------------------------
+      // TALENT UNBOUND ECOSYSTEM: Monetization, Verification, Sounds, LIVE, Coins
+      // -----------------------------------------------------------------------
+      const ECO_THRESHOLDS = { followers: 1000, views: 50000, likes: 1000 };
+      const ECO_GIFTS: Record<string, { name: string; coins: number }> = {
+        rose: { name: 'Rose', coins: 5 },
+        heart: { name: 'Gold Heart', coins: 10 },
+        star: { name: 'Rising Star', coins: 20 },
+        mic: { name: 'Studio Mic', coins: 50 },
+        trophy: { name: 'Champion Cup', coins: 150 },
+        crown: { name: 'Royal Crown', coins: 500 },
+      };
+      const ECO_COIN_PACKAGES: Record<string, { coins: number; priceUsd: number }> = {
+        'starter-100': { coins: 100, priceUsd: 1 },
+        'creator-500': { coins: 550, priceUsd: 5 },
+        'fan-1200': { coins: 1350, priceUsd: 10 },
+        'patron-3000': { coins: 3500, priceUsd: 25 },
+      };
+      const DEFAULT_WORKER_SOUNDS = [
+        {
+          id: 'tu-sound-giharo-pulse',
+          title: 'Giharo Sunrise Beat (Instrumental)',
+          artistName: 'Talent Unbound Studio',
+          creatorId: 'grsei-studio',
+          genre: 'Afrobeat',
+          durationSeconds: 45,
+          workWithArtists: true,
+          usesCount: 1,
+          createdAt: '2025-12-01T08:00:00.000Z',
+        },
+        {
+          id: 'tu-sound-peace-drums',
+          title: 'Ingoma Peace Rhythm',
+          artistName: 'Giharo Youth Drummers',
+          creatorId: 'grsei-studio',
+          genre: 'Traditional Percussion',
+          durationSeconds: 60,
+          workWithArtists: true,
+          usesCount: 1,
+          createdAt: '2025-12-02T08:00:00.000Z',
+        },
+      ];
+
+      if (url.pathname === '/api/talent/studio' && request.method === 'GET') {
+        const viewer = await verifySupabaseJwt(request.headers.get('Authorization'));
+        if (!env.SUPABASE_SECRET_KEY?.trim()) {
+          return jsonResponse({
+            followersCount: 0,
+            totalViews: 0,
+            totalLikes: 0,
+            postsCount: 0,
+            thresholds: ECO_THRESHOLDS,
+            eligibleForMonetization: false,
+            verifiedBadge: false,
+            verificationStatus: 'none',
+            monetizationStatus: 'none',
+            coinBalance: 0,
+            earnedDiamonds: 0,
+            verifiedCreatorIds: [],
+            monetizedCreatorIds: [],
+            recentRequests: [],
+          });
+        }
+        const [ecoRes, socialRows, postsRes] = await Promise.all([
+          supabaseSubmissionsRequest(
+            env,
+            '?organization_type=in.(tu_eco_ver,tu_eco_mon,tu_eco_coins,tu_eco_ledger)&order=created_at.desc&limit=2000'
+          ),
+          listWorkerSocialRows(env),
+          supabaseServiceRequest(
+            env,
+            viewer
+              ? `/rest/v1/talent_posts?published=eq.true&creator_id=eq.${encodeURIComponent(viewer.id)}&select=id`
+              : '/rest/v1/talent_posts?published=eq.true&select=id&limit=1'
+          ),
+        ]);
+        const ecoRows = ecoRes.ok ? ((await ecoRes.json()) as WorkerSocialRow[]) : [];
+        const verifiedIds = new Set<string>();
+        const monetizedIds = new Set<string>();
+        let coinBalance = 0;
+        let earnedDiamonds = 0;
+        let verificationStatus: 'none' | 'pending' | 'approved' | 'rejected' = 'none';
+        let monetizationStatus: 'none' | 'pending' | 'approved' | 'rejected' = 'none';
+        const recentRequests: Array<{
+          id: string;
+          kind: 'verification' | 'monetization' | 'coins';
+          status: 'pending' | 'approved' | 'rejected';
+          detail: string;
+          createdAt: string;
+        }> = [];
+
+        for (const r of ecoRows) {
+          const t = String(r.organization_type || '');
+          const uid = String(r.organization || '');
+          let payload: Record<string, unknown> = {};
+          try {
+            payload = JSON.parse(String(r.message || '{}'));
+          } catch {
+            payload = {};
+          }
+          const st = String(payload.status || 'pending') as
+            | 'pending'
+            | 'approved'
+            | 'rejected';
+          if (t === 'tu_eco_ver') {
+            if (st === 'approved' && uid) verifiedIds.add(uid);
+            if (viewer && uid === viewer.id) {
+              if (verificationStatus === 'none') verificationStatus = st;
+              recentRequests.push({
+                id: String(r.id),
+                kind: 'verification',
+                status: st,
+                detail: 'Blue Tick Verification',
+                createdAt: String(r.created_at || ''),
+              });
+            }
+          } else if (t === 'tu_eco_mon') {
+            if (st === 'approved' && uid) monetizedIds.add(uid);
+            if (viewer && uid === viewer.id) {
+              if (monetizationStatus === 'none') monetizationStatus = st;
+              recentRequests.push({
+                id: String(r.id),
+                kind: 'monetization',
+                status: st,
+                detail: `Partner Program (${String(payload.payoutMethod || '')})`,
+                createdAt: String(r.created_at || ''),
+              });
+            }
+          } else if (t === 'tu_eco_coins' && viewer && uid === viewer.id) {
+            if (st === 'approved') coinBalance += Number(payload.coins || 0);
+            recentRequests.push({
+              id: String(r.id),
+              kind: 'coins',
+              status: st,
+              detail: `${Number(payload.coins || 0)} Coins ($${Number(payload.priceUsd || 0)})`,
+              createdAt: String(r.created_at || ''),
+            });
+          } else if (t === 'tu_eco_ledger' && viewer && uid === viewer.id) {
+            coinBalance += Number(payload.coinDelta || 0);
+            earnedDiamonds += Number(payload.diamondDelta || 0);
+          }
+        }
+
+        const social = buildWorkerSocialSummary(socialRows, viewer?.id);
+        const myPosts =
+          viewer && postsRes.ok
+            ? ((await postsRes.json()) as Array<{ id: string }>)
+            : [];
+        let totalViews = 0;
+        let totalLikes = 0;
+        for (const p of myPosts) {
+          totalViews += social.postStats[p.id]?.viewsCount || 0;
+          totalLikes += social.postStats[p.id]?.likesCount || 0;
+        }
+        const followersCount = viewer ? (social.followersMap[viewer.id] || []).length : 0;
+        const eligibleForMonetization =
+          followersCount >= ECO_THRESHOLDS.followers &&
+          totalViews >= ECO_THRESHOLDS.views &&
+          totalLikes >= ECO_THRESHOLDS.likes;
+
+        return jsonResponse({
+          followersCount,
+          totalViews,
+          totalLikes,
+          postsCount: myPosts.length,
+          thresholds: ECO_THRESHOLDS,
+          eligibleForMonetization,
+          verifiedBadge: Boolean(viewer && verifiedIds.has(viewer.id)),
+          verificationStatus:
+            viewer && verifiedIds.has(viewer.id) ? 'approved' : verificationStatus,
+          monetizationStatus:
+            viewer && monetizedIds.has(viewer.id) ? 'approved' : monetizationStatus,
+          coinBalance: Math.max(0, coinBalance),
+          earnedDiamonds: Math.max(0, earnedDiamonds),
+          verifiedCreatorIds: Array.from(verifiedIds),
+          monetizedCreatorIds: Array.from(monetizedIds),
+          recentRequests: recentRequests.slice(0, 15),
+        });
+      }
+
+      if (
+        (url.pathname === '/api/talent/verification/apply' ||
+          url.pathname === '/api/talent/monetization/apply' ||
+          url.pathname === '/api/talent/coins/request') &&
+        request.method === 'POST'
+      ) {
+        if (!env.SUPABASE_SECRET_KEY?.trim()) {
+          return jsonResponse({ error: 'Service unavailable.' }, 503);
+        }
+        const authUser = await verifySupabaseJwt(request.headers.get('Authorization'));
+        if (!authUser) {
+          return jsonResponse({ error: 'Authentication required.' }, 401);
+        }
+        let body: Record<string, unknown> = {};
+        try {
+          body = (await request.json()) as Record<string, unknown>;
+        } catch {
+          return jsonResponse({ error: 'Invalid JSON body.' }, 400);
+        }
+        const creatorName =
+          typeof body.creatorName === 'string' && body.creatorName.trim()
+            ? stripHeaderNewlines(body.creatorName).slice(0, 120)
+            : authUser.email.split('@')[0] || 'Creator';
+
+        if (url.pathname === '/api/talent/verification/apply') {
+          const reason = typeof body.reason === 'string' ? body.reason.trim().slice(0, 500) : '';
+          const socialProofUrl =
+            typeof body.socialProofUrl === 'string' ? body.socialProofUrl.trim().slice(0, 400) : '';
+          if (!reason) {
+            return jsonResponse({ error: 'Please describe your verification request.' }, 400);
+          }
+          await supabaseSubmissionsRequest(env, '', {
+            method: 'POST',
+            body: JSON.stringify({
+              type: 'contact',
+              name: creatorName,
+              email: authUser.email,
+              organization: authUser.id,
+              organization_type: 'tu_eco_ver',
+              subject: `__TU_ECO_VER__:${authUser.id}`,
+              message: JSON.stringify({
+                reason,
+                socialProofUrl,
+                status: 'pending',
+              }),
+              reviewed: false,
+              email_delivered: false,
+              email_channel: 'none',
+              created_at: new Date().toISOString(),
+            }),
+          });
+          return jsonResponse({ ok: true, status: 'pending' }, 201);
+        }
+
+        if (url.pathname === '/api/talent/monetization/apply') {
+          const [socialRows, postsRes] = await Promise.all([
+            listWorkerSocialRows(env),
+            supabaseServiceRequest(
+              env,
+              `/rest/v1/talent_posts?published=eq.true&creator_id=eq.${encodeURIComponent(authUser.id)}&select=id`
+            ),
+          ]);
+          const social = buildWorkerSocialSummary(socialRows, authUser.id);
+          const myPosts = postsRes.ok ? ((await postsRes.json()) as Array<{ id: string }>) : [];
+          let totalViews = 0;
+          let totalLikes = 0;
+          for (const p of myPosts) {
+            totalViews += social.postStats[p.id]?.viewsCount || 0;
+            totalLikes += social.postStats[p.id]?.likesCount || 0;
+          }
+          const followersCount = (social.followersMap[authUser.id] || []).length;
+          if (
+            followersCount < ECO_THRESHOLDS.followers ||
+            totalViews < ECO_THRESHOLDS.views ||
+            totalLikes < ECO_THRESHOLDS.likes
+          ) {
+            return jsonResponse(
+              {
+                error:
+                  'You need 1,000 followers, 50,000 total views, and 1,000 total likes to apply for Partner Program monetization.',
+              },
+              400
+            );
+          }
+          const payoutMethod =
+            typeof body.payoutMethod === 'string' ? body.payoutMethod.trim().slice(0, 80) : '';
+          const payoutDetails =
+            typeof body.payoutDetails === 'string' ? body.payoutDetails.trim().slice(0, 240) : '';
+          if (!payoutMethod || !payoutDetails) {
+            return jsonResponse({ error: 'Provide your payout method and details.' }, 400);
+          }
+          await supabaseSubmissionsRequest(env, '', {
+            method: 'POST',
+            body: JSON.stringify({
+              type: 'contact',
+              name: creatorName,
+              email: authUser.email,
+              organization: authUser.id,
+              organization_type: 'tu_eco_mon',
+              subject: `__TU_ECO_MON__:${authUser.id}`,
+              message: JSON.stringify({
+                payoutMethod,
+                payoutDetails,
+                followersCount,
+                totalViews,
+                totalLikes,
+                status: 'pending',
+              }),
+              reviewed: false,
+              email_delivered: false,
+              email_channel: 'none',
+              created_at: new Date().toISOString(),
+            }),
+          });
+          return jsonResponse({ ok: true, status: 'pending' }, 201);
+        }
+
+        const packageId = typeof body.packageId === 'string' ? body.packageId.trim() : '';
+        const reference = typeof body.reference === 'string' ? body.reference.trim().slice(0, 160) : '';
+        const pkg = ECO_COIN_PACKAGES[packageId];
+        if (!pkg || !reference) {
+          return jsonResponse({ error: 'Choose a valid coin package and enter payment reference.' }, 400);
+        }
+        await supabaseSubmissionsRequest(env, '', {
+          method: 'POST',
+          body: JSON.stringify({
+            type: 'contact',
+            name: creatorName,
+            email: authUser.email,
+            organization: authUser.id,
+            organization_type: 'tu_eco_coins',
+            subject: `__TU_ECO_COINS__:${authUser.id}`,
+            message: JSON.stringify({
+              packageId,
+              coins: pkg.coins,
+              priceUsd: pkg.priceUsd,
+              reference,
+              status: 'pending',
+            }),
+            reviewed: false,
+            email_delivered: false,
+            email_channel: 'none',
+            created_at: new Date().toISOString(),
+          }),
+        });
+        return jsonResponse({ ok: true, status: 'pending' }, 201);
+      }
+
+      if (url.pathname === '/api/talent/sounds' && request.method === 'GET') {
+        if (!env.SUPABASE_SECRET_KEY?.trim()) {
+          return jsonResponse({ sounds: DEFAULT_WORKER_SOUNDS });
+        }
+        const res = await supabaseSubmissionsRequest(
+          env,
+          '?organization_type=eq.tu_eco_sound&order=created_at.desc&limit=200'
+        );
+        const rows = res.ok ? ((await res.json()) as WorkerSocialRow[]) : [];
+        const custom = rows.map((r) => {
+          let p: Record<string, unknown> = {};
+          try {
+            p = JSON.parse(String(r.message || '{}'));
+          } catch {
+            p = {};
+          }
+          return {
+            id: String(r.id),
+            title: String(p.title || 'Sound'),
+            artistName: String(p.artistName || r.name || 'Artist'),
+            creatorId: String(r.organization || ''),
+            genre: String(p.genre || 'Afrobeat'),
+            audioUrl: typeof p.audioUrl === 'string' ? p.audioUrl : undefined,
+            durationSeconds: Number(p.durationSeconds || 30),
+            workWithArtists: Boolean(p.workWithArtists ?? true),
+            usesCount: Number(p.usesCount || 0),
+            createdAt: String(r.created_at || ''),
+          };
+        });
+        return jsonResponse({ sounds: [...custom, ...DEFAULT_WORKER_SOUNDS] });
+      }
+
+      if (url.pathname === '/api/talent/sounds' && request.method === 'POST') {
+        if (!env.SUPABASE_SECRET_KEY?.trim()) {
+          return jsonResponse({ error: 'Unavailable.' }, 503);
+        }
+        const authUser = await verifySupabaseJwt(request.headers.get('Authorization'));
+        if (!authUser) {
+          return jsonResponse({ error: 'Authentication required.' }, 401);
+        }
+        let body: Record<string, unknown> = {};
+        try {
+          body = (await request.json()) as Record<string, unknown>;
+        } catch {
+          return jsonResponse({ error: 'Invalid JSON.' }, 400);
+        }
+        const title = typeof body.title === 'string' ? body.title.trim().slice(0, 120) : '';
+        const artistName =
+          typeof body.artistName === 'string' ? body.artistName.trim().slice(0, 100) : '';
+        if (!title || !artistName) {
+          return jsonResponse({ error: 'Sound title and artist name are required.' }, 400);
+        }
+        const soundPayload = {
+          title,
+          artistName,
+          genre: typeof body.genre === 'string' ? body.genre.trim().slice(0, 60) : 'Afrobeat',
+          durationSeconds: Math.max(5, Math.min(180, Math.round(Number(body.durationSeconds || 30)))),
+          workWithArtists: Boolean(body.workWithArtists ?? true),
+          usesCount: 0,
+        };
+        const createdAt = new Date().toISOString();
+        const saveRes = await supabaseSubmissionsRequest(env, '', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify({
+            type: 'contact',
+            name: artistName,
+            email: authUser.email,
+            organization: authUser.id,
+            organization_type: 'tu_eco_sound',
+            subject: `__TU_ECO_SOUND__:${authUser.id}`,
+            message: JSON.stringify(soundPayload),
+            reviewed: true,
+            email_delivered: false,
+            email_channel: 'none',
+            created_at: createdAt,
+          }),
+        });
+        const inserted = saveRes.ok ? ((await saveRes.json()) as WorkerSocialRow[]) : [];
+        return jsonResponse(
+          {
+            ok: true,
+            sound: {
+              id: String(inserted[0]?.id || crypto.randomUUID()),
+              creatorId: authUser.id,
+              ...soundPayload,
+              createdAt,
+            },
+          },
+          201
+        );
+      }
+
+      if (
+        url.pathname.startsWith('/api/talent/sounds/') &&
+        url.pathname.endsWith('/use') &&
+        request.method === 'POST'
+      ) {
+        if (!env.SUPABASE_SECRET_KEY?.trim()) {
+          return jsonResponse({ ok: false, error: 'Unavailable.' }, 503);
+        }
+        const soundId = decodeURIComponent(
+          url.pathname.slice('/api/talent/sounds/'.length, -'/use'.length)
+        );
+        if (!soundId) {
+          return jsonResponse({ ok: false, error: 'Sound ID required.' }, 400);
+        }
+        const getRes = await supabaseSubmissionsRequest(
+          env,
+          `?id=eq.${encodeURIComponent(soundId)}&organization_type=eq.tu_eco_sound&limit=1`
+        );
+        const rows = getRes.ok ? ((await getRes.json()) as WorkerSocialRow[]) : [];
+        if (rows.length === 0) {
+          // Built-in curated sounds return ok gracefully without persisting
+          return jsonResponse({ ok: true, usesCount: 1 });
+        }
+        let payload: Record<string, unknown> = {};
+        try {
+          payload = JSON.parse(String(rows[0].message || '{}'));
+        } catch {
+          payload = {};
+        }
+        const nextCount = Math.max(0, Number(payload.usesCount || 0)) + 1;
+        payload.usesCount = nextCount;
+        await supabaseSubmissionsRequest(
+          env,
+          `?id=eq.${encodeURIComponent(soundId)}`,
+          {
+            method: 'PATCH',
+            body: JSON.stringify({ message: JSON.stringify(payload) }),
+          }
+        );
+        return jsonResponse({ ok: true, usesCount: nextCount });
+      }
+
+      if (url.pathname === '/api/talent/live' && request.method === 'GET') {
+        if (!env.SUPABASE_SECRET_KEY?.trim()) {
+          return jsonResponse({ rooms: [] });
+        }
+        const res = await supabaseSubmissionsRequest(
+          env,
+          '?organization_type=eq.tu_eco_live&order=created_at.desc&limit=50'
+        );
+        const rows = res.ok ? ((await res.json()) as WorkerSocialRow[]) : [];
+        const rooms = rows
+          .map((r) => {
+            let p: Record<string, unknown> = {};
+            try {
+              p = JSON.parse(String(r.message || '{}'));
+            } catch {
+              p = {};
+            }
+            return {
+              id: String(r.id),
+              hostId: String(r.organization || ''),
+              hostName: String(r.name || 'Creator'),
+              title: String(p.title || 'Live Session'),
+              category: String(p.category || 'Live Talent'),
+              goalLabel: typeof p.goalLabel === 'string' ? p.goalLabel : undefined,
+              status: String(p.status || 'live'),
+              viewersCount: Number(p.viewersCount || 1),
+              giftsReceivedCoins: Number(p.giftsReceivedCoins || 0),
+              startedAt: String(r.created_at || ''),
+            };
+          })
+          .filter((r) => r.status === 'live');
+        return jsonResponse({ rooms });
+      }
+
+      if (url.pathname === '/api/talent/live' && request.method === 'POST') {
+        if (!env.SUPABASE_SECRET_KEY?.trim()) {
+          return jsonResponse({ error: 'Unavailable.' }, 503);
+        }
+        const authUser = await verifySupabaseJwt(request.headers.get('Authorization'));
+        if (!authUser) {
+          return jsonResponse({ error: 'Authentication required.' }, 401);
+        }
+        let body: Record<string, unknown> = {};
+        try {
+          body = (await request.json()) as Record<string, unknown>;
+        } catch {
+          return jsonResponse({ error: 'Invalid JSON.' }, 400);
+        }
+        const title = typeof body.title === 'string' ? body.title.trim().slice(0, 120) : '';
+        if (!title) {
+          return jsonResponse({ error: 'Enter a title for your LIVE session.' }, 400);
+        }
+        const hostName =
+          typeof body.hostName === 'string' && body.hostName.trim()
+            ? stripHeaderNewlines(body.hostName).slice(0, 120)
+            : authUser.email.split('@')[0] || 'Creator';
+        const roomData = {
+          title,
+          category:
+            typeof body.category === 'string' ? body.category.trim().slice(0, 60) : 'Live Talent',
+          goalLabel:
+            typeof body.goalLabel === 'string' ? body.goalLabel.trim().slice(0, 100) : '',
+          status: 'live',
+          viewersCount: 1,
+          giftsReceivedCoins: 0,
+        };
+        const createdAt = new Date().toISOString();
+        const saveRes = await supabaseSubmissionsRequest(env, '', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify({
+            type: 'contact',
+            name: hostName,
+            email: authUser.email,
+            organization: authUser.id,
+            organization_type: 'tu_eco_live',
+            subject: `__TU_ECO_LIVE__:${authUser.id}`,
+            message: JSON.stringify(roomData),
+            reviewed: true,
+            email_delivered: false,
+            email_channel: 'none',
+            created_at: createdAt,
+          }),
+        });
+        const inserted = saveRes.ok ? ((await saveRes.json()) as WorkerSocialRow[]) : [];
+        return jsonResponse(
+          {
+            ok: true,
+            room: {
+              id: String(inserted[0]?.id || crypto.randomUUID()),
+              hostId: authUser.id,
+              hostName,
+              ...roomData,
+              startedAt: createdAt,
+            },
+          },
+          201
+        );
+      }
+
+      const liveMatch = url.pathname.match(
+        /^\/api\/talent\/live\/([^/]+)\/(end|events|chat|gift)$/
+      );
+      if (liveMatch && env.SUPABASE_SECRET_KEY?.trim()) {
+        const roomId = decodeURIComponent(liveMatch[1]);
+        const act = liveMatch[2];
+        if (act === 'events' && request.method === 'GET') {
+          const res = await supabaseSubmissionsRequest(
+            env,
+            `?organization_type=eq.tu_eco_live_evt&subject=eq.${encodeURIComponent(`__TU_LIVE_EVT__:${roomId}`)}&order=created_at.asc&limit=100`
+          );
+          const rows = res.ok ? ((await res.json()) as WorkerSocialRow[]) : [];
+          const events = rows.map((r) => {
+            let p: Record<string, unknown> = {};
+            try {
+              p = JSON.parse(String(r.message || '{}'));
+            } catch {
+              p = {};
+            }
+            return {
+              id: String(r.id),
+              roomId,
+              type: p.type === 'gift' ? 'gift' : 'chat',
+              senderId: String(r.organization || ''),
+              senderName: String(r.name || 'Viewer'),
+              message: String(p.message || ''),
+              giftId: typeof p.giftId === 'string' ? p.giftId : undefined,
+              giftName: typeof p.giftName === 'string' ? p.giftName : undefined,
+              giftCoins: typeof p.giftCoins === 'number' ? p.giftCoins : undefined,
+              createdAt: String(r.created_at || ''),
+            };
+          });
+          return jsonResponse({ events });
+        }
+        const authUser = await verifySupabaseJwt(request.headers.get('Authorization'));
+        if (!authUser) return jsonResponse({ error: 'Authentication required.' }, 401);
+
+        if (act === 'end' && request.method === 'POST') {
+          const rRes = await supabaseSubmissionsRequest(
+            env,
+            `?id=eq.${encodeURIComponent(roomId)}&organization_type=eq.tu_eco_live`
+          );
+          const rows = rRes.ok ? ((await rRes.json()) as WorkerSocialRow[]) : [];
+          if (!rows[0]) return jsonResponse({ error: 'Not found.' }, 404);
+          if (rows[0].organization !== authUser.id && authUser.email !== FOUNDER_EMAIL) {
+            return jsonResponse({ error: 'Forbidden.' }, 403);
+          }
+          let p: Record<string, unknown> = {};
+          try {
+            p = JSON.parse(String(rows[0].message || '{}'));
+          } catch {
+            p = {};
+          }
+          p.status = 'ended';
+          await supabaseSubmissionsRequest(env, `?id=eq.${encodeURIComponent(roomId)}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ message: JSON.stringify(p) }),
+          });
+          return jsonResponse({ ok: true });
+        }
+
+        let body: Record<string, unknown> = {};
+        try {
+          body = (await request.json()) as Record<string, unknown>;
+        } catch {
+          return jsonResponse({ error: 'Invalid JSON.' }, 400);
+        }
+        const senderName =
+          typeof body.senderName === 'string' && body.senderName.trim()
+            ? stripHeaderNewlines(body.senderName).slice(0, 100)
+            : authUser.email.split('@')[0] || 'Viewer';
+
+        if (act === 'chat' && request.method === 'POST') {
+          const text = typeof body.message === 'string' ? body.message.trim().slice(0, 300) : '';
+          if (!text) return jsonResponse({ error: 'Enter a message.' }, 400);
+          const createdAt = new Date().toISOString();
+          await supabaseSubmissionsRequest(env, '', {
+            method: 'POST',
+            body: JSON.stringify({
+              type: 'contact',
+              name: senderName,
+              email: authUser.email,
+              organization: authUser.id,
+              organization_type: 'tu_eco_live_evt',
+              subject: `__TU_LIVE_EVT__:${roomId}`,
+              message: JSON.stringify({ type: 'chat', message: text }),
+              reviewed: true,
+              email_delivered: false,
+              email_channel: 'none',
+              created_at: createdAt,
+            }),
+          });
+          return jsonResponse(
+            {
+              ok: true,
+              event: {
+                id: crypto.randomUUID(),
+                roomId,
+                type: 'chat',
+                senderId: authUser.id,
+                senderName,
+                message: text,
+                createdAt,
+              },
+            },
+            201
+          );
+        }
+
+        if (act === 'gift' && request.method === 'POST') {
+          const giftId = typeof body.giftId === 'string' ? body.giftId.trim() : '';
+          const gift = ECO_GIFTS[giftId];
+          if (!gift) return jsonResponse({ error: 'Invalid gift.' }, 400);
+          const balRes = await supabaseSubmissionsRequest(
+            env,
+            `?organization_type=in.(tu_eco_coins,tu_eco_ledger)&organization=eq.${encodeURIComponent(authUser.id)}`
+          );
+          const balRows = balRes.ok ? ((await balRes.json()) as WorkerSocialRow[]) : [];
+          let balance = 0;
+          for (const br of balRows) {
+            let bp: Record<string, unknown> = {};
+            try {
+              bp = JSON.parse(String(br.message || '{}'));
+            } catch {
+              bp = {};
+            }
+            if (br.organization_type === 'tu_eco_coins' && bp.status === 'approved') {
+              balance += Number(bp.coins || 0);
+            } else if (br.organization_type === 'tu_eco_ledger') {
+              balance += Number(bp.coinDelta || 0);
+            }
+          }
+          if (balance < gift.coins) {
+            return jsonResponse(
+              { error: `Not enough coins. ${gift.name} requires ${gift.coins} coins.` },
+              400
+            );
+          }
+          const rRes = await supabaseSubmissionsRequest(
+            env,
+            `?id=eq.${encodeURIComponent(roomId)}&organization_type=eq.tu_eco_live`
+          );
+          const roomRows = rRes.ok ? ((await rRes.json()) as WorkerSocialRow[]) : [];
+          if (!roomRows[0]) return jsonResponse({ error: 'Live room ended.' }, 404);
+          const hostId = String(roomRows[0].organization || '');
+          const createdAt = new Date().toISOString();
+          await Promise.all([
+            supabaseSubmissionsRequest(env, '', {
+              method: 'POST',
+              body: JSON.stringify({
+                type: 'contact',
+                name: senderName,
+                email: authUser.email,
+                organization: authUser.id,
+                organization_type: 'tu_eco_ledger',
+                subject: `__TU_ECO_LEDGER__:${authUser.id}`,
+                message: JSON.stringify({ coinDelta: -gift.coins, diamondDelta: 0 }),
+                reviewed: true,
+                email_delivered: false,
+                email_channel: 'none',
+                created_at: createdAt,
+              }),
+            }),
+            supabaseSubmissionsRequest(env, '', {
+              method: 'POST',
+              body: JSON.stringify({
+                type: 'contact',
+                name: 'gift-credit',
+                email: 'wallet@grseirefugeesports.org',
+                organization: hostId,
+                organization_type: 'tu_eco_ledger',
+                subject: `__TU_ECO_LEDGER__:${hostId}`,
+                message: JSON.stringify({ coinDelta: 0, diamondDelta: gift.coins }),
+                reviewed: true,
+                email_delivered: false,
+                email_channel: 'none',
+                created_at: createdAt,
+              }),
+            }),
+            supabaseSubmissionsRequest(env, '', {
+              method: 'POST',
+              body: JSON.stringify({
+                type: 'contact',
+                name: senderName,
+                email: authUser.email,
+                organization: authUser.id,
+                organization_type: 'tu_eco_live_evt',
+                subject: `__TU_LIVE_EVT__:${roomId}`,
+                message: JSON.stringify({
+                  type: 'gift',
+                  message: `sent ${gift.name}`,
+                  giftId,
+                  giftName: gift.name,
+                  giftCoins: gift.coins,
+                }),
+                reviewed: true,
+                email_delivered: false,
+                email_channel: 'none',
+                created_at: createdAt,
+              }),
+            }),
+          ]);
+          return jsonResponse(
+            {
+              ok: true,
+              coinBalance: balance - gift.coins,
+              event: {
+                id: crypto.randomUUID(),
+                roomId,
+                type: 'gift',
+                senderId: authUser.id,
+                senderName,
+                message: `sent ${gift.name}`,
+                giftId,
+                giftName: gift.name,
+                giftCoins: gift.coins,
+                createdAt,
+              },
+            },
+            201
+          );
+        }
+      }
+
+      if (url.pathname === '/api/admin/ecosystem' && request.method === 'GET') {
+        const authUser = await verifySupabaseJwt(request.headers.get('Authorization'));
+        if (!authUser || authUser.email !== FOUNDER_EMAIL) {
+          return jsonResponse({ error: 'Forbidden.' }, 403);
+        }
+        const res = await supabaseSubmissionsRequest(
+          env,
+          '?organization_type=in.(tu_eco_ver,tu_eco_mon,tu_eco_coins,tu_eco_sound,tu_eco_live)&order=created_at.desc&limit=500'
+        );
+        const rows = res.ok ? ((await res.json()) as WorkerSocialRow[]) : [];
+        const verificationRequests: unknown[] = [];
+        const monetizationRequests: unknown[] = [];
+        const coinRequests: unknown[] = [];
+        let soundsCount = DEFAULT_WORKER_SOUNDS.length;
+        let liveRoomsCount = 0;
+        for (const r of rows) {
+          let p: Record<string, unknown> = {};
+          try {
+            p = JSON.parse(String(r.message || '{}'));
+          } catch {
+            p = {};
+          }
+          if (r.organization_type === 'tu_eco_ver') {
+            verificationRequests.push({
+              id: r.id,
+              creatorId: r.organization,
+              creatorName: r.name,
+              creatorEmail: r.email,
+              reason: p.reason || '',
+              socialProofUrl: p.socialProofUrl || undefined,
+              status: p.status || 'pending',
+              createdAt: r.created_at,
+            });
+          } else if (r.organization_type === 'tu_eco_mon') {
+            monetizationRequests.push({
+              id: r.id,
+              creatorId: r.organization,
+              creatorName: r.name,
+              creatorEmail: r.email,
+              payoutMethod: p.payoutMethod || '',
+              payoutDetails: p.payoutDetails || '',
+              followersCount: Number(p.followersCount || 0),
+              totalViews: Number(p.totalViews || 0),
+              totalLikes: Number(p.totalLikes || 0),
+              status: p.status || 'pending',
+              createdAt: r.created_at,
+            });
+          } else if (r.organization_type === 'tu_eco_coins') {
+            coinRequests.push({
+              id: r.id,
+              creatorId: r.organization,
+              creatorName: r.name,
+              creatorEmail: r.email,
+              packageId: p.packageId || '',
+              coins: Number(p.coins || 0),
+              priceUsd: Number(p.priceUsd || 0),
+              reference: p.reference || '',
+              status: p.status || 'pending',
+              createdAt: r.created_at,
+            });
+          } else if (r.organization_type === 'tu_eco_sound') {
+            soundsCount += 1;
+          } else if (r.organization_type === 'tu_eco_live' && p.status === 'live') {
+            liveRoomsCount += 1;
+          }
+        }
+        return jsonResponse({
+          verificationRequests,
+          monetizationRequests,
+          coinRequests,
+          soundsCount,
+          liveRoomsCount,
+        });
+      }
+
+      if (url.pathname === '/api/admin/ecosystem/review' && request.method === 'POST') {
+        const authUser = await verifySupabaseJwt(request.headers.get('Authorization'));
+        if (!authUser || authUser.email !== FOUNDER_EMAIL) {
+          return jsonResponse({ error: 'Forbidden.' }, 403);
+        }
+        let body: Record<string, unknown> = {};
+        try {
+          body = (await request.json()) as Record<string, unknown>;
+        } catch {
+          return jsonResponse({ error: 'Invalid JSON.' }, 400);
+        }
+        const id = typeof body.id === 'string' ? body.id.trim() : '';
+        const decision = body.decision === 'approved' ? 'approved' : 'rejected';
+        const getRes = await supabaseSubmissionsRequest(env, `?id=eq.${encodeURIComponent(id)}`);
+        const rows = getRes.ok ? ((await getRes.json()) as WorkerSocialRow[]) : [];
+        if (!rows[0]) return jsonResponse({ error: 'Request not found.' }, 404);
+        let p: Record<string, unknown> = {};
+        try {
+          p = JSON.parse(String(rows[0].message || '{}'));
+        } catch {
+          p = {};
+        }
+        p.status = decision;
+        await supabaseSubmissionsRequest(env, `?id=eq.${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            message: JSON.stringify(p),
+            reviewed: true,
+          }),
+        });
+        return jsonResponse({ ok: true });
+      }
 
       // Talent approval notification
       if (

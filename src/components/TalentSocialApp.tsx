@@ -1,9 +1,12 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import {
+  BadgeCheck,
   Bookmark,
   Camera,
   Check,
+  Coins,
+  Crown,
   Eye,
   EyeOff,
   Film,
@@ -11,8 +14,10 @@ import {
   Image as ImageIcon,
   LogOut,
   MessageCircle,
+  Music2,
   Play,
   PlusSquare,
+  Radio,
   Search,
   Send,
   Share2,
@@ -26,6 +31,7 @@ import {
   Home,
 } from 'lucide-react';
 import { supabase, getYouTubeEmbedUrl, getYouTubeThumbnailUrl } from '../lib/supabase';
+import { COIN_PACKAGES } from '../lib/talentEcosystemConfig';
 import {
   addPostComment,
   compressImageToDataUrl,
@@ -39,7 +45,11 @@ import {
   fetchTalentCreatorsDirectory,
   fetchTalentFeedFromSupabase,
   fetchTalentSocialState,
+  fetchTalentSounds,
+  fetchTalentStudioStatus,
   incrementPostView,
+  incrementSoundUse,
+  requestCoinPackage,
   sendPeerDmMessage,
   sendTalentChatMessage,
   signupTalentViaBackend,
@@ -57,10 +67,15 @@ import type {
   TalentPeerThread,
   TalentPost,
   TalentPublicProfile,
+  TalentSound,
+  TalentStudioStatus,
 } from '../types';
 import { ResilientImage } from './ResilientImage';
+import { PWAInstallButton } from './PWAInstallButton';
+import { TalentLiveHub } from './TalentLiveHub';
+import { TalentCreatorStudio } from './TalentCreatorStudio';
 
-type AppTab = 'feed' | 'creators' | 'post' | 'messages' | 'saved' | 'profile';
+type AppTab = 'feed' | 'live' | 'creators' | 'post' | 'studio' | 'messages' | 'saved' | 'profile';
 type AuthMode = 'login' | 'signup' | 'forgot';
 
 const CATEGORIES = [
@@ -214,8 +229,32 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
   const [postYoutubeUrl, setPostYoutubeUrl] = useState('');
   const [postFile, setPostFile] = useState<File | null>(null);
   const [postFileDuration, setPostFileDuration] = useState<number | null>(null);
+  const [postSoundId, setPostSoundId] = useState('');
   const [postBusy, setPostBusy] = useState(false);
   const [postErr, setPostErr] = useState('');
+
+  // Creator economy (Verification, Monetization, Coins, Sounds)
+  const [studio, setStudio] = useState<TalentStudioStatus>({
+    followersCount: 0,
+    totalViews: 0,
+    totalLikes: 0,
+    postsCount: 0,
+    thresholds: { followers: 1000, views: 50000, likes: 1000 },
+    eligibleForMonetization: false,
+    verifiedBadge: false,
+    verificationStatus: 'none',
+    monetizationStatus: 'none',
+    coinBalance: 0,
+    earnedDiamonds: 0,
+    verifiedCreatorIds: [],
+    monetizedCreatorIds: [],
+    recentRequests: [],
+  });
+  const [sounds, setSounds] = useState<TalentSound[]>([]);
+  const [showCoinsModal, setShowCoinsModal] = useState(false);
+  const [modalCoinPkg, setModalCoinPkg] = useState(COIN_PACKAGES[1].id);
+  const [modalCoinRef, setModalCoinRef] = useState('');
+  const [modalCoinBusy, setModalCoinBusy] = useState(false);
 
   // Messaging (Peer DMs + GRSEI Team Support)
   const [msgTab, setMsgTab] = useState<'peers' | 'team'>('peers');
@@ -258,12 +297,14 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
         const headers: Record<string, string> = {};
         if (token) headers.Authorization = `Bearer ${token}`;
 
-        const [feedRes, dirList, socialData] = await Promise.all([
+        const [feedRes, dirList, socialData, studioData, soundsList] = await Promise.all([
           fetch('/api/talent/feed', { headers })
             .then((r) => (r.ok ? r.json() : null))
             .catch(() => null),
           fetchTalentCreatorsDirectory(token),
           fetchTalentSocialState(token),
+          fetchTalentStudioStatus(token),
+          fetchTalentSounds(),
         ]);
 
         let nextPosts: TalentPost[] = Array.isArray(feedRes?.posts) ? feedRes.posts : [];
@@ -275,6 +316,8 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
         }
         setPosts(nextPosts);
         setSocial(socialData);
+        setStudio(studioData);
+        setSounds(soundsList);
 
         if (dirList.length > 0) {
           setCreators(dirList);
@@ -930,16 +973,60 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
         setPosts((prev) => [data.post!, ...prev]);
       }
 
+      if (postSoundId) {
+        void incrementSoundUse(postSoundId);
+        setSounds((prev) =>
+          prev.map((s) =>
+            s.id === postSoundId ? { ...s, usesCount: (s.usesCount || 0) + 1 } : s
+          )
+        );
+      }
+
       setPostTitle('');
       setPostCaption('');
       setPostYoutubeUrl('');
       setPostFile(null);
       setPostFileDuration(null);
+      setPostSoundId('');
       setTab('feed');
       flash('ok', 'Published!');
       onFeedUpdated?.();
     } finally {
       setPostBusy(false);
+    }
+  };
+
+  const refreshStudioOnly = useCallback(async () => {
+    const next = await fetchTalentStudioStatus(session?.access_token);
+    setStudio(next);
+  }, [session?.access_token]);
+
+  const refreshSoundsOnly = useCallback(async () => {
+    const next = await fetchTalentSounds();
+    setSounds(next);
+  }, []);
+
+  const handleModalCoinSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!requireSignIn() || !session) return;
+    if (!modalCoinRef.trim()) {
+      flash('err', 'Enter your payment reference code.');
+      return;
+    }
+    setModalCoinBusy(true);
+    const res = await requestCoinPackage(session.access_token, {
+      packageId: modalCoinPkg,
+      reference: modalCoinRef.trim(),
+      creatorName: myDisplayName,
+    });
+    setModalCoinBusy(false);
+    if (res.ok) {
+      setModalCoinRef('');
+      setShowCoinsModal(false);
+      flash('ok', 'Coin top-up request sent for verification.');
+      await refreshStudioOnly();
+    } else {
+      flash('err', res.error || 'Could not submit request.');
     }
   };
 
@@ -1121,8 +1208,14 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
           >
             <Avatar src={post.creatorAvatarUrl} name={post.creatorName} size="md" />
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-[#0A2240] truncate hover:underline">
-                {post.creatorName}
+              <p className="text-sm font-semibold text-[#0A2240] truncate hover:underline inline-flex items-center gap-1 max-w-full">
+                <span className="truncate">{post.creatorName}</span>
+                {studio.verifiedCreatorIds.includes(post.creatorId) && (
+                  <BadgeCheck
+                    className="w-4 h-4 text-[#0072CE] shrink-0"
+                    aria-label="Verified Creator"
+                  />
+                )}
               </p>
               <p className="text-xs text-slate-500 truncate">
                 {post.creatorCategory} · {formatShortDate(post.createdAt)}
@@ -1339,51 +1432,68 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
 
         {/* Top Bar */}
         <div className="bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
-          <nav className="flex flex-wrap items-center gap-1">
-            {(
-              [
-                { id: 'feed', label: 'Feed', icon: Home },
-                { id: 'creators', label: 'Creators', icon: Users },
-                { id: 'post', label: 'Post', icon: PlusSquare },
-                { id: 'messages', label: 'Messages', icon: MessageCircle },
-                { id: 'saved', label: 'Saved', icon: Bookmark },
-                { id: 'profile', label: 'Profile', icon: User },
-              ] as const
-            ).map((item) => {
-              const Icon = item.icon;
-              const active = tab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    if (
-                      (item.id === 'post' ||
-                        item.id === 'messages' ||
-                        item.id === 'saved' ||
-                        item.id === 'profile') &&
-                      !session
-                    ) {
-                      requireSignIn();
-                      return;
-                    }
-                    if (item.id === 'profile') setViewingProfileId(myCreator?.id || null);
-                    setTab(item.id);
-                  }}
-                  className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-[#0A2240] text-white'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-[#0A2240]'
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/talent-unbound-icon.png"
+              alt="Talent Unbound"
+              className="w-9 h-9 rounded-xl shadow-xs shrink-0 hidden sm:block"
+            />
+            <nav className="flex flex-wrap items-center gap-1">
+              {(
+                [
+                  { id: 'feed', label: 'Feed', icon: Home },
+                  { id: 'live', label: 'LIVE', icon: Radio },
+                  { id: 'creators', label: 'Creators', icon: Users },
+                  { id: 'post', label: 'Post', icon: PlusSquare },
+                  { id: 'studio', label: 'Studio', icon: Crown },
+                  { id: 'messages', label: 'Messages', icon: MessageCircle },
+                  { id: 'saved', label: 'Saved', icon: Bookmark },
+                  { id: 'profile', label: 'Profile', icon: User },
+                ] as const
+              ).map((item) => {
+                const Icon = item.icon;
+                const active = tab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      if (
+                        (item.id === 'post' ||
+                          item.id === 'studio' ||
+                          item.id === 'messages' ||
+                          item.id === 'saved' ||
+                          item.id === 'profile') &&
+                        !session
+                      ) {
+                        requireSignIn();
+                        return;
+                      }
+                      if (item.id === 'profile') setViewingProfileId(myCreator?.id || null);
+                      setTab(item.id);
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl transition-colors cursor-pointer ${
+                      active
+                        ? item.id === 'live'
+                          ? 'bg-rose-600 text-white'
+                          : 'bg-[#0A2240] text-white'
+                        : item.id === 'live'
+                        ? 'text-rose-600 hover:bg-rose-50'
+                        : 'text-slate-600 hover:bg-slate-100 hover:text-[#0A2240]'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
 
           <div className="flex items-center gap-2">
+            <div className="hidden md:flex">
+              <PWAInstallButton variant="compact" />
+            </div>
             {session && myCreator ? (
               <>
                 <button
@@ -1392,11 +1502,14 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
                     setViewingProfileId(myCreator.id);
                     setTab('profile');
                   }}
-                  className="flex items-center gap-2 pr-2 cursor-pointer"
+                  className="flex items-center gap-2 pr-1 cursor-pointer"
                 >
                   <Avatar src={myCreator.avatarUrl} name={myDisplayName} size="sm" />
-                  <span className="hidden sm:inline text-sm font-semibold text-[#0A2240] max-w-[120px] truncate">
-                    {myDisplayName}
+                  <span className="hidden sm:inline-flex items-center gap-1 text-sm font-semibold text-[#0A2240] max-w-[130px] truncate">
+                    <span className="truncate">{myDisplayName}</span>
+                    {studio.verifiedBadge && (
+                      <BadgeCheck className="w-4 h-4 text-[#0072CE] shrink-0" />
+                    )}
                   </span>
                 </button>
                 <button
@@ -1501,6 +1614,43 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
           </div>
         )}
 
+        {/* LIVE TAB */}
+        {tab === 'live' && (
+          <TalentLiveHub
+            accessToken={session?.access_token}
+            myCreatorId={myCreator?.id}
+            myDisplayName={myDisplayName}
+            coinBalance={studio.coinBalance}
+            verifiedCreatorIds={studio.verifiedCreatorIds}
+            onCoinBalanceChange={(next) =>
+              setStudio((prev) => ({ ...prev, coinBalance: next }))
+            }
+            onOpenCoinsModal={() => setShowCoinsModal(true)}
+            onRequireSignIn={requireSignIn}
+            onFlash={flash}
+          />
+        )}
+
+        {/* CREATOR STUDIO TAB */}
+        {tab === 'studio' && session && (
+          <TalentCreatorStudio
+            accessToken={session.access_token}
+            myDisplayName={myDisplayName}
+            studio={studio}
+            sounds={sounds}
+            onRefreshStudio={refreshStudioOnly}
+            onRefreshSounds={refreshSoundsOnly}
+            onUseSoundInPost={(s) => {
+              setPostSoundId(s.id);
+              setPostMediaType('video');
+              setTab('post');
+              flash('ok', `Selected sound: ${s.title}`);
+            }}
+            onOpenCoinsModal={() => setShowCoinsModal(true)}
+            onFlash={flash}
+          />
+        )}
+
         {/* CREATORS DIRECTORY TAB */}
         {tab === 'creators' && (
           <div className="space-y-5">
@@ -1579,8 +1729,11 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
                           onClick={() => openCreatorProfile(c.id)}
                           className="text-left cursor-pointer"
                         >
-                          <p className="font-semibold text-[#0A2240] truncate hover:underline">
-                            {display}
+                          <p className="font-semibold text-[#0A2240] truncate hover:underline inline-flex items-center gap-1 max-w-full">
+                            <span className="truncate">{display}</span>
+                            {studio.verifiedCreatorIds.includes(c.id) && (
+                              <BadgeCheck className="w-4 h-4 text-[#0072CE] shrink-0" />
+                            )}
                           </p>
                           <p className="text-xs text-[#0072CE] font-medium">{c.category}</p>
                         </button>
@@ -1715,6 +1868,26 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
                   )}
                 </label>
               )}
+
+              {/* Work With Artists Sound Picker */}
+              <div className="space-y-1.5">
+                <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0A2240]">
+                  <Music2 className="w-3.5 h-3.5 text-[#0072CE]" />
+                  <span>Use Sound (Work With Artists)</span>
+                </label>
+                <select
+                  value={postSoundId}
+                  onChange={(e) => setPostSoundId(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white focus:border-[#0A2240] focus:outline-none"
+                >
+                  <option value="">Original audio (no library sound)</option>
+                  {sounds.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.title} — {s.artistName} ({s.durationSeconds}s)
+                    </option>
+                  ))}
+                </select>
+              </div>
 
               {postErr && <p className="text-sm text-red-600">{postErr}</p>}
 
@@ -2089,8 +2262,14 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
                 </div>
 
                 <div className="mt-4 space-y-2">
-                  <h2 className="font-serif text-2xl font-semibold text-[#0A2240]">
-                    {viewedProfile.stageName || viewedProfile.fullName}
+                  <h2 className="font-serif text-2xl font-semibold text-[#0A2240] inline-flex items-center gap-2">
+                    <span>{viewedProfile.stageName || viewedProfile.fullName}</span>
+                    {studio.verifiedCreatorIds.includes(viewedProfile.id) && (
+                      <BadgeCheck
+                        className="w-5 h-5 text-[#0072CE] shrink-0"
+                        aria-label="Verified Creator"
+                      />
+                    )}
                   </h2>
                   <p className="text-xs font-semibold text-[#0072CE] uppercase tracking-wider">
                     {viewedProfile.category}
@@ -2477,6 +2656,80 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
                   </button>
                 )}
               </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* Coins Top-Up Modal */}
+      {showCoinsModal && (
+        <div
+          className="fixed inset-0 z-50 bg-[#06152B]/75 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setShowCoinsModal(false)}
+        >
+          <div
+            className="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Coins className="w-5 h-5 text-amber-500" />
+                <h3 className="font-serif text-xl font-semibold text-[#0A2240]">
+                  Get Gift Coins
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCoinsModal(false)}
+                className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={handleModalCoinSubmit} className="p-6 space-y-4">
+              <p className="text-xs text-slate-500">
+                Current balance:{' '}
+                <strong className="text-[#0A2240] tabular-nums">
+                  {studio.coinBalance.toLocaleString()} coins
+                </strong>
+                . Coins are credited once your payment reference is verified.
+              </p>
+              <div className="grid grid-cols-2 gap-2.5">
+                {COIN_PACKAGES.map((pkg) => (
+                  <button
+                    key={pkg.id}
+                    type="button"
+                    onClick={() => setModalCoinPkg(pkg.id)}
+                    className={`p-3 rounded-xl border text-left cursor-pointer ${
+                      modalCoinPkg === pkg.id
+                        ? 'border-amber-500 bg-amber-50 ring-1 ring-amber-400'
+                        : 'border-slate-200 hover:border-slate-300'
+                    }`}
+                  >
+                    <p className="text-[11px] font-semibold text-slate-500">{pkg.label}</p>
+                    <p className="text-base font-bold text-[#0A2240] tabular-nums">
+                      {pkg.coins.toLocaleString()}
+                      {pkg.bonusCoins > 0 ? `+${pkg.bonusCoins}` : ''} coins
+                    </p>
+                    <p className="text-xs font-bold text-amber-700">${pkg.priceUsd} USD</p>
+                  </button>
+                ))}
+              </div>
+              <input
+                type="text"
+                required
+                value={modalCoinRef}
+                onChange={(e) => setModalCoinRef(e.target.value)}
+                maxLength={140}
+                placeholder="Payment reference (Lumicash / EcoCash / Receipt)"
+                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-[#0A2240] focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={modalCoinBusy}
+                className="w-full py-2.5 text-sm font-semibold text-[#06152B] bg-gradient-to-r from-[#FDE68A] via-[#F59E0B] to-[#D97706] hover:brightness-105 disabled:opacity-50 rounded-xl cursor-pointer"
+              >
+                {modalCoinBusy ? 'Submitting...' : 'Request Coin Top-Up'}
+              </button>
             </form>
           </div>
         </div>

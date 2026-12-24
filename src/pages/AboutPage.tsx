@@ -205,12 +205,12 @@ export function AboutPage() {
 
               <div className="flex flex-wrap gap-6 text-sm">
                 <a
-                  href={`mailto:${site?.founderEmail || ORGANIZATION_INFO.founderEmail}`}
+                  href={`mailto:${ORGANIZATION_INFO.infoEmail}`}
                   onClick={() => trackEmailClick('/about')}
                   className="inline-flex items-center gap-2 font-medium text-[#0A2240] hover:text-[#15803D]"
                 >
                   <Mail className="w-4 h-4 text-[#D97706]" aria-hidden="true" />
-                  <span>{site?.founderEmail || ORGANIZATION_INFO.founderEmail}</span>
+                  <span>{ORGANIZATION_INFO.infoEmail}</span>
                 </a>
                 <a
                   href={site?.whatsappUrl || ORGANIZATION_INFO.whatsappUrl}

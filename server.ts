@@ -1632,8 +1632,19 @@ async function startServer() {
             pass: process.env.SMTP_PASS,
           },
         });
-        const fromAddress =
-          process.env.SMTP_FROM?.trim() || `GRSEI Website <${process.env.SMTP_USER?.trim()}>`;
+        const requestedSender =
+          typeof (req.body as Record<string, unknown>)?.senderEmail === 'string'
+            ? String((req.body as Record<string, unknown>).senderEmail).trim().toLowerCase()
+            : 'noreply@grseirefugeesports.org';
+        const allowedSenders = new Set([
+          'noreply@grseirefugeesports.org',
+          'contact@grseirefugeesports.org',
+          'info@grseirefugeesports.org',
+        ]);
+        const activeSenderAddr = allowedSenders.has(requestedSender)
+          ? requestedSender
+          : 'noreply@grseirefugeesports.org';
+        const fromAddress = `GRSEI Refugee Sports Entertainment Initiative <${activeSenderAddr}>`;
 
         let sentCount = 0;
         let failedBatches = 0;
@@ -1656,7 +1667,7 @@ async function startServer() {
             await transporter.sendMail({
               from: fromAddress,
               to: recipientEmail,
-              replyTo: 'contact@grseirefugeesports.org',
+              replyTo: activeSenderAddr,
               subject: rendered.subject,
               text: rendered.text,
               html: rendered.html,
@@ -1681,10 +1692,19 @@ async function startServer() {
         });
       } else if (status.channel === 'resend') {
         const apiKey = process.env.RESEND_API_KEY?.trim() || '';
-        const fromAddress =
-          process.env.RESEND_FROM?.trim() ||
-          process.env.SMTP_FROM?.trim() ||
-          'GRSEI Website <contact@grseirefugeesports.org>';
+        const requestedSender =
+          typeof (req.body as Record<string, unknown>)?.senderEmail === 'string'
+            ? String((req.body as Record<string, unknown>).senderEmail).trim().toLowerCase()
+            : 'noreply@grseirefugeesports.org';
+        const allowedSenders = new Set([
+          'noreply@grseirefugeesports.org',
+          'contact@grseirefugeesports.org',
+          'info@grseirefugeesports.org',
+        ]);
+        const activeSenderAddr = allowedSenders.has(requestedSender)
+          ? requestedSender
+          : 'noreply@grseirefugeesports.org';
+        const fromAddress = `GRSEI Refugee Sports Entertainment Initiative <${activeSenderAddr}>`;
 
         const BATCH_SIZE = 45;
         let sentCount = 0;
@@ -1717,7 +1737,7 @@ async function startServer() {
             return {
               from: fromAddress,
               to: [recipientEmail],
-              reply_to: 'contact@grseirefugeesports.org',
+              reply_to: activeSenderAddr,
               subject: rendered.subject,
               text: rendered.text,
               html: rendered.html,
@@ -1750,9 +1770,9 @@ async function startServer() {
               },
               body: JSON.stringify({
                 from: fromAddress,
-                to: [status.recipients[0] || AUTHORIZED_ADMIN_EMAIL],
+                to: [activeSenderAddr],
                 bcc: batch,
-                reply_to: 'contact@grseirefugeesports.org',
+                reply_to: activeSenderAddr,
                 subject: fallbackRendered.subject,
                 text: fallbackRendered.text,
                 html: fallbackRendered.html,
@@ -3047,6 +3067,626 @@ async function startServer() {
     res.status(201).json({ ok: true, message: publicMsg });
   });
 
+
+  // ---------------------------------------------------------------------------
+  // TALENT UNBOUND ECOSYSTEM: Monetization, Verification, Sounds, LIVE & Coins
+  // ---------------------------------------------------------------------------
+  const TALENT_ECO_FILE = path.resolve(DATA_DIR, 'talent-ecosystem.json');
+  const ECO_THRESHOLDS = { followers: 1000, views: 50000, likes: 1000 };
+  const ECO_GIFTS: Record<string, { name: string; coins: number }> = {
+    rose: { name: 'Rose', coins: 5 },
+    heart: { name: 'Gold Heart', coins: 10 },
+    star: { name: 'Rising Star', coins: 20 },
+    mic: { name: 'Studio Mic', coins: 50 },
+    trophy: { name: 'Champion Cup', coins: 150 },
+    crown: { name: 'Royal Crown', coins: 500 },
+  };
+  const ECO_COIN_PACKAGES: Record<string, { coins: number; priceUsd: number }> = {
+    'starter-100': { coins: 100, priceUsd: 1 },
+    'creator-500': { coins: 550, priceUsd: 5 },
+    'fan-1200': { coins: 1350, priceUsd: 10 },
+    'patron-3000': { coins: 3500, priceUsd: 25 },
+  };
+
+  interface EcoStore {
+    verifiedIds: string[];
+    monetizedIds: string[];
+    coinBalances: Record<string, number>;
+    earnedDiamonds: Record<string, number>;
+    verificationRequests: Array<{
+      id: string;
+      creatorId: string;
+      creatorName: string;
+      creatorEmail: string;
+      reason: string;
+      socialProofUrl?: string;
+      status: 'pending' | 'approved' | 'rejected';
+      createdAt: string;
+    }>;
+    monetizationRequests: Array<{
+      id: string;
+      creatorId: string;
+      creatorName: string;
+      creatorEmail: string;
+      payoutMethod: string;
+      payoutDetails: string;
+      followersCount: number;
+      totalViews: number;
+      totalLikes: number;
+      status: 'pending' | 'approved' | 'rejected';
+      createdAt: string;
+    }>;
+    coinRequests: Array<{
+      id: string;
+      creatorId: string;
+      creatorName: string;
+      creatorEmail: string;
+      packageId: string;
+      coins: number;
+      priceUsd: number;
+      reference: string;
+      status: 'pending' | 'approved' | 'rejected';
+      createdAt: string;
+    }>;
+    sounds: Array<{
+      id: string;
+      title: string;
+      artistName: string;
+      creatorId: string;
+      genre: string;
+      audioUrl?: string;
+      durationSeconds: number;
+      workWithArtists: boolean;
+      usesCount: number;
+      createdAt: string;
+    }>;
+    liveRooms: Array<{
+      id: string;
+      hostId: string;
+      hostName: string;
+      hostAvatarUrl?: string;
+      title: string;
+      category: string;
+      goalLabel?: string;
+      status: 'live' | 'ended';
+      viewersCount: number;
+      giftsReceivedCoins: number;
+      startedAt: string;
+      endedAt?: string;
+    }>;
+    liveEvents: Array<{
+      id: string;
+      roomId: string;
+      type: 'chat' | 'gift';
+      senderId: string;
+      senderName: string;
+      message: string;
+      giftId?: string;
+      giftName?: string;
+      giftCoins?: number;
+      createdAt: string;
+    }>;
+  }
+
+  function readEcoStore(): EcoStore {
+    const empty: EcoStore = {
+      verifiedIds: [],
+      monetizedIds: [],
+      coinBalances: {},
+      earnedDiamonds: {},
+      verificationRequests: [],
+      monetizationRequests: [],
+      coinRequests: [],
+      sounds: [
+        {
+          id: 'tu-sound-giharo-pulse',
+          title: 'Giharo Sunrise Beat (Instrumental)',
+          artistName: 'Talent Unbound Studio',
+          creatorId: 'grsei-studio',
+          genre: 'Afrobeat',
+          durationSeconds: 45,
+          workWithArtists: true,
+          usesCount: 1,
+          createdAt: '2025-12-01T08:00:00.000Z',
+        },
+        {
+          id: 'tu-sound-peace-drums',
+          title: 'Ingoma Peace Rhythm',
+          artistName: 'Giharo Youth Drummers',
+          creatorId: 'grsei-studio',
+          genre: 'Traditional Percussion',
+          durationSeconds: 60,
+          workWithArtists: true,
+          usesCount: 1,
+          createdAt: '2025-12-02T08:00:00.000Z',
+        },
+      ],
+      liveRooms: [],
+      liveEvents: [],
+    };
+    const raw = readJsonSafe<Partial<EcoStore>>(TALENT_ECO_FILE, empty);
+    return {
+      verifiedIds: Array.isArray(raw.verifiedIds) ? raw.verifiedIds : [],
+      monetizedIds: Array.isArray(raw.monetizedIds) ? raw.monetizedIds : [],
+      coinBalances: raw.coinBalances && typeof raw.coinBalances === 'object' ? raw.coinBalances : {},
+      earnedDiamonds: raw.earnedDiamonds && typeof raw.earnedDiamonds === 'object' ? raw.earnedDiamonds : {},
+      verificationRequests: Array.isArray(raw.verificationRequests) ? raw.verificationRequests : [],
+      monetizationRequests: Array.isArray(raw.monetizationRequests) ? raw.monetizationRequests : [],
+      coinRequests: Array.isArray(raw.coinRequests) ? raw.coinRequests : [],
+      sounds: Array.isArray(raw.sounds) && raw.sounds.length > 0 ? raw.sounds : empty.sounds,
+      liveRooms: Array.isArray(raw.liveRooms) ? raw.liveRooms : [],
+      liveEvents: Array.isArray(raw.liveEvents) ? raw.liveEvents : [],
+    };
+  }
+
+  function computeCreatorEcoMetrics(creatorId: string) {
+    const social = buildServerSocialSummary(readSocialStore(), creatorId);
+    const posts = readJsonSafe<TalentPostRecord[]>(TALENT_POSTS_FILE, []).filter(
+      (p) => p.published && p.creatorId === creatorId
+    );
+    const followersCount = (social.followersMap[creatorId] || []).length;
+    let totalViews = 0;
+    let totalLikes = 0;
+    for (const p of posts) {
+      const st = social.postStats[p.id];
+      totalViews += st?.viewsCount || 0;
+      totalLikes += st?.likesCount || 0;
+    }
+    return {
+      followersCount,
+      totalViews,
+      totalLikes,
+      postsCount: posts.length,
+      eligibleForMonetization:
+        followersCount >= ECO_THRESHOLDS.followers &&
+        totalViews >= ECO_THRESHOLDS.views &&
+        totalLikes >= ECO_THRESHOLDS.likes,
+    };
+  }
+
+  app.get('/api/talent/studio', async (req, res) => {
+    const viewerId = await resolveOptionalCreatorId(req);
+    const eco = readEcoStore();
+    const metrics = viewerId
+      ? computeCreatorEcoMetrics(viewerId)
+      : {
+          followersCount: 0,
+          totalViews: 0,
+          totalLikes: 0,
+          postsCount: 0,
+          eligibleForMonetization: false,
+        };
+    const latestVer = viewerId
+      ? eco.verificationRequests.find((r) => r.creatorId === viewerId)
+      : undefined;
+    const latestMon = viewerId
+      ? eco.monetizationRequests.find((r) => r.creatorId === viewerId)
+      : undefined;
+    const recentRequests = viewerId
+      ? [
+          ...eco.verificationRequests
+            .filter((r) => r.creatorId === viewerId)
+            .map((r) => ({
+              id: r.id,
+              kind: 'verification' as const,
+              status: r.status,
+              detail: 'Blue Tick Verification',
+              createdAt: r.createdAt,
+            })),
+          ...eco.monetizationRequests
+            .filter((r) => r.creatorId === viewerId)
+            .map((r) => ({
+              id: r.id,
+              kind: 'monetization' as const,
+              status: r.status,
+              detail: `Partner Program (${r.payoutMethod})`,
+              createdAt: r.createdAt,
+            })),
+          ...eco.coinRequests
+            .filter((r) => r.creatorId === viewerId)
+            .map((r) => ({
+              id: r.id,
+              kind: 'coins' as const,
+              status: r.status,
+              detail: `${r.coins} Coins ($${r.priceUsd})`,
+              createdAt: r.createdAt,
+            })),
+        ].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      : [];
+
+    res.json({
+      ...metrics,
+      thresholds: ECO_THRESHOLDS,
+      verifiedBadge: Boolean(viewerId && eco.verifiedIds.includes(viewerId)),
+      verificationStatus:
+        viewerId && eco.verifiedIds.includes(viewerId)
+          ? 'approved'
+          : latestVer?.status || 'none',
+      monetizationStatus:
+        viewerId && eco.monetizedIds.includes(viewerId)
+          ? 'approved'
+          : latestMon?.status || 'none',
+      coinBalance: viewerId ? Math.max(0, Number(eco.coinBalances[viewerId] || 0)) : 0,
+      earnedDiamonds: viewerId ? Math.max(0, Number(eco.earnedDiamonds[viewerId] || 0)) : 0,
+      verifiedCreatorIds: eco.verifiedIds,
+      monetizedCreatorIds: eco.monetizedIds,
+      recentRequests: recentRequests.slice(0, 15),
+    });
+  });
+
+  app.post('/api/talent/verification/apply', requireCreatorUser, (req, res) => {
+    const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    const reason =
+      typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 500) : '';
+    const socialProofUrl =
+      typeof req.body?.socialProofUrl === 'string'
+        ? req.body.socialProofUrl.trim().slice(0, 400)
+        : '';
+    if (!reason) {
+      res.status(400).json({ error: 'Please explain why you are requesting verification.' });
+      return;
+    }
+    const creators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
+    const owner = creators.find((c) => c.id === authUser.id);
+    const eco = readEcoStore();
+    if (eco.verifiedIds.includes(authUser.id)) {
+      res.json({ ok: true, status: 'approved' });
+      return;
+    }
+    eco.verificationRequests.unshift({
+      id: crypto.randomUUID(),
+      creatorId: authUser.id,
+      creatorName: owner?.stageName || owner?.fullName || authUser.email.split('@')[0] || 'Creator',
+      creatorEmail: authUser.email,
+      reason,
+      ...(socialProofUrl && isValidHttpUrl(socialProofUrl) ? { socialProofUrl } : {}),
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+    });
+    writeJsonSafe(TALENT_ECO_FILE, eco);
+    res.status(201).json({ ok: true, status: 'pending' });
+  });
+
+  app.post('/api/talent/monetization/apply', requireCreatorUser, (req, res) => {
+    const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    const metrics = computeCreatorEcoMetrics(authUser.id);
+    if (!metrics.eligibleForMonetization) {
+      res.status(400).json({
+        error:
+          'You need 1,000 followers, 50,000 total views, and 1,000 total likes to unlock Partner Program monetization.',
+      });
+      return;
+    }
+    const payoutMethod =
+      typeof req.body?.payoutMethod === 'string' ? req.body.payoutMethod.trim().slice(0, 80) : '';
+    const payoutDetails =
+      typeof req.body?.payoutDetails === 'string' ? req.body.payoutDetails.trim().slice(0, 240) : '';
+    if (!payoutMethod || !payoutDetails) {
+      res.status(400).json({ error: 'Provide your payout method and details.' });
+      return;
+    }
+    const creators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
+    const owner = creators.find((c) => c.id === authUser.id);
+    const eco = readEcoStore();
+    eco.monetizationRequests.unshift({
+      id: crypto.randomUUID(),
+      creatorId: authUser.id,
+      creatorName: owner?.stageName || owner?.fullName || authUser.email.split('@')[0] || 'Creator',
+      creatorEmail: authUser.email,
+      payoutMethod,
+      payoutDetails,
+      followersCount: metrics.followersCount,
+      totalViews: metrics.totalViews,
+      totalLikes: metrics.totalLikes,
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+    });
+    writeJsonSafe(TALENT_ECO_FILE, eco);
+    res.status(201).json({ ok: true, status: 'pending' });
+  });
+
+  app.post('/api/talent/coins/request', requireCreatorUser, (req, res) => {
+    const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    const packageId = typeof req.body?.packageId === 'string' ? req.body.packageId.trim() : '';
+    const reference =
+      typeof req.body?.reference === 'string' ? req.body.reference.trim().slice(0, 160) : '';
+    const pkg = ECO_COIN_PACKAGES[packageId];
+    if (!pkg || !reference) {
+      res.status(400).json({ error: 'Choose a valid coin package and enter payment reference.' });
+      return;
+    }
+    const creators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
+    const owner = creators.find((c) => c.id === authUser.id);
+    const eco = readEcoStore();
+    eco.coinRequests.unshift({
+      id: crypto.randomUUID(),
+      creatorId: authUser.id,
+      creatorName: owner?.stageName || owner?.fullName || authUser.email.split('@')[0] || 'Creator',
+      creatorEmail: authUser.email,
+      packageId,
+      coins: pkg.coins,
+      priceUsd: pkg.priceUsd,
+      reference,
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+    });
+    writeJsonSafe(TALENT_ECO_FILE, eco);
+    res.status(201).json({ ok: true, status: 'pending' });
+  });
+
+  app.get('/api/talent/sounds', (_req, res) => {
+    const eco = readEcoStore();
+    res.json({ sounds: eco.sounds });
+  });
+
+  app.post('/api/talent/sounds', requireCreatorUser, (req, res) => {
+    const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    const title = typeof req.body?.title === 'string' ? req.body.title.trim().slice(0, 120) : '';
+    const artistName =
+      typeof req.body?.artistName === 'string' ? req.body.artistName.trim().slice(0, 100) : '';
+    const genre =
+      typeof req.body?.genre === 'string' && req.body.genre.trim()
+        ? req.body.genre.trim().slice(0, 60)
+        : 'Afrobeat';
+    const rawAudioUrl =
+      typeof req.body?.audioUrl === 'string' ? req.body.audioUrl.trim() : '';
+    const durationSeconds = Math.max(
+      5,
+      Math.min(180, Math.round(Number(req.body?.durationSeconds || 30)))
+    );
+    const workWithArtists = Boolean(req.body?.workWithArtists ?? true);
+    if (!title || !artistName) {
+      res.status(400).json({ error: 'Sound title and artist name are required.' });
+      return;
+    }
+    const safeAudio =
+      rawAudioUrl && (rawAudioUrl.startsWith('/talent-uploads/') || isValidHttpUrl(rawAudioUrl))
+        ? rawAudioUrl
+        : undefined;
+    const eco = readEcoStore();
+    const sound = {
+      id: crypto.randomUUID(),
+      title,
+      artistName,
+      creatorId: authUser.id,
+      genre,
+      ...(safeAudio ? { audioUrl: safeAudio } : {}),
+      durationSeconds,
+      workWithArtists,
+      usesCount: 0,
+      createdAt: new Date().toISOString(),
+    };
+    eco.sounds.unshift(sound);
+    writeJsonSafe(TALENT_ECO_FILE, eco);
+    res.status(201).json({ ok: true, sound });
+  });
+
+  app.post('/api/talent/sounds/:id/use', (req, res) => {
+    const soundId = String(req.params.id || '');
+    const eco = readEcoStore();
+    const found = eco.sounds.find((s) => s.id === soundId);
+    if (found) {
+      found.usesCount = (found.usesCount || 0) + 1;
+      writeJsonSafe(TALENT_ECO_FILE, eco);
+      res.json({ ok: true, usesCount: found.usesCount });
+      return;
+    }
+    res.status(404).json({ error: 'Sound not found.' });
+  });
+
+  app.get('/api/talent/live', (_req, res) => {
+    const eco = readEcoStore();
+    const rooms = eco.liveRooms
+      .filter((r) => r.status === 'live')
+      .map((r) => ({
+        ...r,
+        hostVerified: eco.verifiedIds.includes(r.hostId),
+      }));
+    res.json({ rooms });
+  });
+
+  app.post('/api/talent/live', requireCreatorUser, (req, res) => {
+    const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    const title = typeof req.body?.title === 'string' ? req.body.title.trim().slice(0, 120) : '';
+    const category =
+      typeof req.body?.category === 'string' && req.body.category.trim()
+        ? req.body.category.trim().slice(0, 60)
+        : 'Live Talent';
+    const goalLabel =
+      typeof req.body?.goalLabel === 'string' ? req.body.goalLabel.trim().slice(0, 100) : '';
+    if (!title) {
+      res.status(400).json({ error: 'Enter a title for your LIVE session.' });
+      return;
+    }
+    const creators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
+    const owner = creators.find((c) => c.id === authUser.id);
+    const eco = readEcoStore();
+    const room = {
+      id: crypto.randomUUID(),
+      hostId: authUser.id,
+      hostName: owner?.stageName || owner?.fullName || authUser.email.split('@')[0] || 'Creator',
+      hostAvatarUrl: owner?.avatarUrl || undefined,
+      title,
+      category,
+      ...(goalLabel ? { goalLabel } : {}),
+      status: 'live' as const,
+      viewersCount: 1,
+      giftsReceivedCoins: 0,
+      startedAt: new Date().toISOString(),
+    };
+    eco.liveRooms.unshift(room);
+    writeJsonSafe(TALENT_ECO_FILE, eco);
+    res.status(201).json({
+      ok: true,
+      room: { ...room, hostVerified: eco.verifiedIds.includes(authUser.id) },
+    });
+  });
+
+  app.post('/api/talent/live/:id/end', requireCreatorUser, (req, res) => {
+    const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    const roomId = String(req.params.id || '');
+    const eco = readEcoStore();
+    const room = eco.liveRooms.find((r) => r.id === roomId);
+    if (!room) {
+      res.status(404).json({ error: 'Live room not found.' });
+      return;
+    }
+    if (
+      room.hostId !== authUser.id &&
+      authUser.email.toLowerCase() !== AUTHORIZED_ADMIN_EMAIL
+    ) {
+      res.status(403).json({ error: 'Forbidden.' });
+      return;
+    }
+    room.status = 'ended';
+    room.endedAt = new Date().toISOString();
+    writeJsonSafe(TALENT_ECO_FILE, eco);
+    res.json({ ok: true });
+  });
+
+  app.get('/api/talent/live/:id/events', (req, res) => {
+    const roomId = String(req.params.id || '');
+    const eco = readEcoStore();
+    const room = eco.liveRooms.find((r) => r.id === roomId);
+    const events = eco.liveEvents.filter((e) => e.roomId === roomId).slice(-80);
+    res.json({ room: room || null, events });
+  });
+
+  app.post('/api/talent/live/:id/chat', requireCreatorUser, (req, res) => {
+    const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    const roomId = String(req.params.id || '');
+    const text = typeof req.body?.message === 'string' ? req.body.message.trim().slice(0, 300) : '';
+    if (!text) {
+      res.status(400).json({ error: 'Enter a message.' });
+      return;
+    }
+    const creators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
+    const owner = creators.find((c) => c.id === authUser.id);
+    const eco = readEcoStore();
+    const event = {
+      id: crypto.randomUUID(),
+      roomId,
+      type: 'chat' as const,
+      senderId: authUser.id,
+      senderName: owner?.stageName || owner?.fullName || authUser.email.split('@')[0] || 'Viewer',
+      message: text,
+      createdAt: new Date().toISOString(),
+    };
+    eco.liveEvents.push(event);
+    writeJsonSafe(TALENT_ECO_FILE, eco);
+    res.status(201).json({ ok: true, event });
+  });
+
+  app.post('/api/talent/live/:id/gift', requireCreatorUser, (req, res) => {
+    const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    const roomId = String(req.params.id || '');
+    const giftId = typeof req.body?.giftId === 'string' ? req.body.giftId.trim() : '';
+    const gift = ECO_GIFTS[giftId];
+    if (!gift) {
+      res.status(400).json({ error: 'Invalid gift.' });
+      return;
+    }
+    const eco = readEcoStore();
+    const room = eco.liveRooms.find((r) => r.id === roomId && r.status === 'live');
+    if (!room) {
+      res.status(404).json({ error: 'Live session has ended.' });
+      return;
+    }
+    const bal = Math.max(0, Number(eco.coinBalances[authUser.id] || 0));
+    if (bal < gift.coins) {
+      res.status(400).json({ error: `Not enough coins. ${gift.name} requires ${gift.coins} coins.` });
+      return;
+    }
+    eco.coinBalances[authUser.id] = bal - gift.coins;
+    eco.earnedDiamonds[room.hostId] =
+      Math.max(0, Number(eco.earnedDiamonds[room.hostId] || 0)) + gift.coins;
+    room.giftsReceivedCoins = (room.giftsReceivedCoins || 0) + gift.coins;
+    const creators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
+    const owner = creators.find((c) => c.id === authUser.id);
+    const event = {
+      id: crypto.randomUUID(),
+      roomId,
+      type: 'gift' as const,
+      senderId: authUser.id,
+      senderName: owner?.stageName || owner?.fullName || authUser.email.split('@')[0] || 'Supporter',
+      message: `sent ${gift.name}`,
+      giftId,
+      giftName: gift.name,
+      giftCoins: gift.coins,
+      createdAt: new Date().toISOString(),
+    };
+    eco.liveEvents.push(event);
+    writeJsonSafe(TALENT_ECO_FILE, eco);
+    res.status(201).json({
+      ok: true,
+      event,
+      coinBalance: eco.coinBalances[authUser.id],
+      giftsReceivedCoins: room.giftsReceivedCoins,
+    });
+  });
+
+  app.get('/api/admin/ecosystem', requireAdmin, (_req, res) => {
+    const eco = readEcoStore();
+    res.json({
+      verificationRequests: eco.verificationRequests,
+      monetizationRequests: eco.monetizationRequests,
+      coinRequests: eco.coinRequests,
+      soundsCount: eco.sounds.length,
+      liveRoomsCount: eco.liveRooms.filter((r) => r.status === 'live').length,
+    });
+  });
+
+  app.post('/api/admin/ecosystem/review', requireAdmin, (req, res) => {
+    const kind = String(req.body?.kind || '');
+    const id = String(req.body?.id || '');
+    const decision = String(req.body?.decision || '');
+    if (decision !== 'approved' && decision !== 'rejected') {
+      res.status(400).json({ error: 'Invalid decision.' });
+      return;
+    }
+    const eco = readEcoStore();
+    if (kind === 'verification') {
+      const target = eco.verificationRequests.find((r) => r.id === id);
+      if (!target) {
+        res.status(404).json({ error: 'Request not found.' });
+        return;
+      }
+      target.status = decision;
+      if (decision === 'approved' && !eco.verifiedIds.includes(target.creatorId)) {
+        eco.verifiedIds.push(target.creatorId);
+      } else if (decision === 'rejected') {
+        eco.verifiedIds = eco.verifiedIds.filter((x) => x !== target.creatorId);
+      }
+    } else if (kind === 'monetization') {
+      const target = eco.monetizationRequests.find((r) => r.id === id);
+      if (!target) {
+        res.status(404).json({ error: 'Request not found.' });
+        return;
+      }
+      target.status = decision;
+      if (decision === 'approved' && !eco.monetizedIds.includes(target.creatorId)) {
+        eco.monetizedIds.push(target.creatorId);
+      } else if (decision === 'rejected') {
+        eco.monetizedIds = eco.monetizedIds.filter((x) => x !== target.creatorId);
+      }
+    } else if (kind === 'coins') {
+      const target = eco.coinRequests.find((r) => r.id === id);
+      if (!target) {
+        res.status(404).json({ error: 'Request not found.' });
+        return;
+      }
+      if (target.status !== 'approved' && decision === 'approved') {
+        eco.coinBalances[target.creatorId] =
+          Math.max(0, Number(eco.coinBalances[target.creatorId] || 0)) + target.coins;
+      }
+      target.status = decision;
+    } else {
+      res.status(400).json({ error: 'Invalid request kind.' });
+      return;
+    }
+    writeJsonSafe(TALENT_ECO_FILE, eco);
+    res.json({ ok: true });
+  });
 
   // Admin: List all Talent Unbound creators and posts
   app.get('/api/admin/talent', requireAdmin, (_req, res) => {

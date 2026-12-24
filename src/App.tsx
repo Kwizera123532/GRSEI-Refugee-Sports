@@ -8,6 +8,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { CmsProvider } from './context/CmsContext';
 import { GoogleTagTracker } from './components/GoogleTagTracker';
 import { Layout } from './components/Layout';
+import { OfflineIndicator } from './components/PWAInstallButton';
 import { HomePage } from './pages/HomePage';
 import { AboutPage } from './pages/AboutPage';
 import { ProgrammesPage } from './pages/ProgrammesPage';
@@ -53,6 +54,7 @@ export default function App() {
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Layout>
+        <OfflineIndicator />
       </BrowserRouter>
     </CmsProvider>
   );

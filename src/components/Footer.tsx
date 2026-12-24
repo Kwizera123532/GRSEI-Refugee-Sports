@@ -32,7 +32,7 @@ export function Footer() {
   const [subFallbackHref, setSubFallbackHref] = useState<string | null>(null);
 
   const generalEmail = cms.siteSettings?.generalEmail || ORGANIZATION_INFO.generalEmail;
-  const founderEmail = cms.siteSettings?.founderEmail || ORGANIZATION_INFO.founderEmail;
+  const infoEmail = ORGANIZATION_INFO.infoEmail;
   const whatsappUrl = cms.siteSettings?.whatsappUrl || ORGANIZATION_INFO.whatsappUrl;
   const whatsappDisplay = cms.siteSettings?.whatsappDisplay || ORGANIZATION_INFO.whatsappDisplay;
   const location = cms.siteSettings?.location || ORGANIZATION_INFO.location;
@@ -57,11 +57,9 @@ export function Footer() {
       `Name: ${cleanName || 'Subscriber'}`,
       `Email: ${cleanEmail}`,
     ].join('\n');
-    const mailtoHref = `mailto:${generalEmail}?cc=${encodeURIComponent(
-      founderEmail
-    )}&subject=${encodeURIComponent('[GRSEI Newsletter Subscription]')}&body=${encodeURIComponent(
-      mailtoBody
-    )}`;
+    const mailtoHref = `mailto:${generalEmail}?subject=${encodeURIComponent(
+      '[GRSEI Newsletter Subscription]'
+    )}&body=${encodeURIComponent(mailtoBody)}`;
 
     submittingRef.current = true;
     setSubmitting(true);
@@ -241,11 +239,11 @@ export function Footer() {
                     {generalEmail}
                   </a>
                   <a
-                    href={`mailto:${founderEmail}`}
+                    href={`mailto:${infoEmail}`}
                     onClick={() => trackEmailClick('/footer')}
-                    className="block text-xs text-slate-400 hover:text-white transition-colors break-all"
+                    className="block text-xs text-slate-300 hover:text-white transition-colors break-all"
                   >
-                    {founderEmail}
+                    {infoEmail}
                   </a>
                 </div>
               </li>

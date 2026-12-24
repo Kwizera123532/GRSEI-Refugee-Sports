@@ -144,6 +144,9 @@ export function NewsletterStudioPanel({
   const [sendingTest, setSendingTest] = useState(false);
   const [showSendConfirmModal, setShowSendConfirmModal] = useState(false);
   const [sendPreviewConfirmed, setSendPreviewConfirmed] = useState(false);
+  const [senderEmail, setSenderEmail] = useState<
+    'noreply@grseirefugeesports.org' | 'info@grseirefugeesports.org' | 'contact@grseirefugeesports.org'
+  >('noreply@grseirefugeesports.org');
   const [sendingBroadcast, setSendingBroadcast] = useState(false);
 
   // Photo picker modal state
@@ -413,6 +416,7 @@ export function NewsletterStudioPanel({
         },
         body: JSON.stringify({
           testSend: true,
+          senderEmail,
           campaign: {
             ...draft,
             title: draft.title.trim() || draft.subject.trim(),
@@ -488,6 +492,7 @@ export function NewsletterStudioPanel({
         body: JSON.stringify({
           confirmed: true,
           testSend: false,
+          senderEmail,
           campaign: cleanCampaign,
         }),
       });
@@ -1905,6 +1910,37 @@ export function NewsletterStudioPanel({
                   {subscriberStats.unsubscribedCount} unsubscribed contact(s) are automatically skipped.
                 </p>
               )}
+              <div className="pt-2 border-t border-white/10 space-y-1.5">
+                <label
+                  htmlFor="newsletter-sender-select"
+                  className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400"
+                >
+                  From / Reply-To Email
+                </label>
+                <select
+                  id="newsletter-sender-select"
+                  value={senderEmail}
+                  onChange={(e) =>
+                    setSenderEmail(
+                      e.target.value as
+                        | 'noreply@grseirefugeesports.org'
+                        | 'info@grseirefugeesports.org'
+                        | 'contact@grseirefugeesports.org'
+                    )
+                  }
+                  className="w-full px-3 py-2 rounded-lg bg-[#0A2240] border border-white/15 text-xs text-white"
+                >
+                  <option value="noreply@grseirefugeesports.org">
+                    GRSEI Refugee Sports Entertainment Initiative &lt;noreply@grseirefugeesports.org&gt; (Recommended)
+                  </option>
+                  <option value="info@grseirefugeesports.org">
+                    GRSEI Refugee Sports Entertainment Initiative &lt;info@grseirefugeesports.org&gt;
+                  </option>
+                  <option value="contact@grseirefugeesports.org">
+                    GRSEI Refugee Sports Entertainment Initiative &lt;contact@grseirefugeesports.org&gt;
+                  </option>
+                </select>
+              </div>
             </div>
 
             <label className="flex items-start gap-2.5 text-xs text-slate-200 cursor-pointer">

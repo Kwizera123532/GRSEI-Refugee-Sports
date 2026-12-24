@@ -49,7 +49,7 @@ export function ContactPage() {
   const [fallbackMailtoHref, setFallbackMailtoHref] = useState<string | null>(null);
 
   const generalEmail = cms.siteSettings?.generalEmail || ORGANIZATION_INFO.generalEmail;
-  const founderEmail = cms.siteSettings?.founderEmail || ORGANIZATION_INFO.founderEmail;
+  const infoEmail = ORGANIZATION_INFO.infoEmail;
   const whatsappUrl = cms.siteSettings?.whatsappUrl || ORGANIZATION_INFO.whatsappUrl;
   const whatsappDisplay = cms.siteSettings?.whatsappDisplay || ORGANIZATION_INFO.whatsappDisplay;
   const location = cms.siteSettings?.location || ORGANIZATION_INFO.location;
@@ -90,11 +90,9 @@ export function ContactPage() {
       '',
       cleanMessage,
     ].join('\n');
-    const mailtoHref = `mailto:${generalEmail}?cc=${encodeURIComponent(
-      founderEmail
-    )}&subject=${encodeURIComponent(`[GRSEI Contact] ${cleanSubject}`)}&body=${encodeURIComponent(
-      mailtoBody
-    )}`;
+    const mailtoHref = `mailto:${generalEmail}?subject=${encodeURIComponent(
+      `[GRSEI Contact] ${cleanSubject}`
+    )}&body=${encodeURIComponent(mailtoBody)}`;
 
     submittingRef.current = true;
     setSubmitting(true);
@@ -218,14 +216,14 @@ export function ContactPage() {
                     <Mail className="w-5 h-5 text-[#0A2240] mt-0.5 shrink-0" aria-hidden="true" />
                     <div className="space-y-1">
                       <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                        Founder &amp; Executive Director ({ORGANIZATION_INFO.founder})
+                        Information About GRSEI
                       </p>
                       <a
-                        href={`mailto:${founderEmail}`}
+                        href={`mailto:${infoEmail}`}
                         onClick={() => trackEmailClick('/contact')}
                         className="font-medium text-[#0A2240] hover:text-[#15803D] break-all"
                       >
-                        {founderEmail}
+                        {infoEmail}
                       </a>
                     </div>
                   </div>
@@ -281,9 +279,8 @@ export function ContactPage() {
                     <span>Message Sent Successfully</span>
                   </div>
                   <p className="text-sm text-slate-700 leading-relaxed">
-                    Thank you for contacting GRSEI. Your message has been forwarded directly to{' '}
-                    <strong className="text-[#0A2240]">{generalEmail}</strong> and{' '}
-                    <strong className="text-[#0A2240]">{founderEmail}</strong>.
+                    Thank you for contacting GRSEI. Your message has been received at{' '}
+                    <strong className="text-[#0A2240]">{generalEmail}</strong>.
                   </p>
                   <button
                     type="button"

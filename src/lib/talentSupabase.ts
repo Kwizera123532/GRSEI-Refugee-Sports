@@ -8,16 +8,21 @@ import {
   isSafeHttpUrl,
 } from './supabase';
 import type {
+  AdminEcosystemData,
   AdminPeerThread,
   TalentChatMessage,
   TalentChatThread,
   TalentComment,
   TalentCreator,
   TalentLevel,
+  TalentLiveEvent,
+  TalentLiveRoom,
   TalentPeerMessage,
   TalentPeerThread,
   TalentPost,
   TalentPublicProfile,
+  TalentSound,
+  TalentStudioStatus,
 } from '../types';
 
 export const TALENT_CREATORS_TABLE = 'talent_creators';
@@ -1059,4 +1064,347 @@ export async function sendPeerDmMessage(
     return { ok: false, error: 'Network error.' };
   }
 }
+
+export async function fetchTalentStudioStatus(
+  accessToken?: string
+): Promise<TalentStudioStatus> {
+  const fallback: TalentStudioStatus = {
+    followersCount: 0,
+    totalViews: 0,
+    totalLikes: 0,
+    postsCount: 0,
+    thresholds: { followers: 1000, views: 50000, likes: 1000 },
+    eligibleForMonetization: false,
+    verifiedBadge: false,
+    verificationStatus: 'none',
+    monetizationStatus: 'none',
+    coinBalance: 0,
+    earnedDiamonds: 0,
+    verifiedCreatorIds: [],
+    monetizedCreatorIds: [],
+    recentRequests: [],
+  };
+  try {
+    const headers: Record<string, string> = {};
+    if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+    const res = await fetch('/api/talent/studio', { headers });
+    if (!res.ok) return fallback;
+    const data = (await res.json()) as Partial<TalentStudioStatus>;
+    return {
+      ...fallback,
+      ...data,
+      thresholds: data.thresholds || fallback.thresholds,
+      verifiedCreatorIds: Array.isArray(data.verifiedCreatorIds)
+        ? data.verifiedCreatorIds
+        : [],
+      monetizedCreatorIds: Array.isArray(data.monetizedCreatorIds)
+        ? data.monetizedCreatorIds
+        : [],
+      recentRequests: Array.isArray(data.recentRequests) ? data.recentRequests : [],
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+export async function applyBlueTickVerification(
+  accessToken: string,
+  payload: { reason: string; socialProofUrl?: string; creatorName?: string }
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch('/api/talent/verification/apply', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+    return res.ok && data.ok
+      ? { ok: true }
+      : { ok: false, error: data.error || 'Could not submit verification request.' };
+  } catch {
+    return { ok: false, error: 'Network error.' };
+  }
+}
+
+export async function applyMonetization(
+  accessToken: string,
+  payload: { payoutMethod: string; payoutDetails: string; creatorName?: string }
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch('/api/talent/monetization/apply', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+    return res.ok && data.ok
+      ? { ok: true }
+      : { ok: false, error: data.error || 'Could not submit monetization application.' };
+  } catch {
+    return { ok: false, error: 'Network error.' };
+  }
+}
+
+export async function requestCoinPackage(
+  accessToken: string,
+  payload: { packageId: string; reference: string; creatorName?: string }
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch('/api/talent/coins/request', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+    return res.ok && data.ok
+      ? { ok: true }
+      : { ok: false, error: data.error || 'Could not submit coin request.' };
+  } catch {
+    return { ok: false, error: 'Network error.' };
+  }
+}
+
+export async function fetchTalentSounds(): Promise<TalentSound[]> {
+  try {
+    const res = await fetch('/api/talent/sounds');
+    if (!res.ok) return [];
+    const data = (await res.json()) as { sounds?: TalentSound[] };
+    return Array.isArray(data.sounds) ? data.sounds : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function createTalentSound(
+  accessToken: string,
+  payload: {
+    title: string;
+    artistName: string;
+    genre: string;
+    durationSeconds: number;
+    audioUrl?: string;
+    workWithArtists?: boolean;
+  }
+): Promise<{ ok: boolean; sound?: TalentSound; error?: string }> {
+  try {
+    const res = await fetch('/api/talent/sounds', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      sound?: TalentSound;
+      error?: string;
+    };
+    return res.ok && data.ok
+      ? { ok: true, sound: data.sound }
+      : { ok: false, error: data.error || 'Could not create sound.' };
+  } catch {
+    return { ok: false, error: 'Network error.' };
+  }
+}
+
+export async function incrementSoundUse(soundId: string): Promise<void> {
+  try {
+    await fetch(`/api/talent/sounds/${encodeURIComponent(soundId)}/use`, {
+      method: 'POST',
+    });
+  } catch {
+    // Non-blocking counter update
+  }
+}
+
+export async function fetchLiveRooms(): Promise<TalentLiveRoom[]> {
+  try {
+    const res = await fetch('/api/talent/live');
+    if (!res.ok) return [];
+    const data = (await res.json()) as { rooms?: TalentLiveRoom[] };
+    return Array.isArray(data.rooms) ? data.rooms : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function startLiveRoom(
+  accessToken: string,
+  payload: { title: string; category: string; goalLabel?: string }
+): Promise<{ ok: boolean; room?: TalentLiveRoom; error?: string }> {
+  try {
+    const res = await fetch('/api/talent/live', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      room?: TalentLiveRoom;
+      error?: string;
+    };
+    return res.ok && data.ok
+      ? { ok: true, room: data.room }
+      : { ok: false, error: data.error || 'Could not start LIVE session.' };
+  } catch {
+    return { ok: false, error: 'Network error.' };
+  }
+}
+
+export async function endLiveRoom(
+  accessToken: string,
+  roomId: string
+): Promise<boolean> {
+  try {
+    const res = await fetch(`/api/talent/live/${encodeURIComponent(roomId)}/end`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function fetchLiveEvents(
+  roomId: string
+): Promise<{ room: TalentLiveRoom | null; events: TalentLiveEvent[] }> {
+  try {
+    const res = await fetch(`/api/talent/live/${encodeURIComponent(roomId)}/events`);
+    if (!res.ok) return { room: null, events: [] };
+    const data = (await res.json()) as {
+      room?: TalentLiveRoom | null;
+      events?: TalentLiveEvent[];
+    };
+    return {
+      room: data.room || null,
+      events: Array.isArray(data.events) ? data.events : [],
+    };
+  } catch {
+    return { room: null, events: [] };
+  }
+}
+
+export async function sendLiveChat(
+  accessToken: string,
+  roomId: string,
+  message: string,
+  senderName: string
+): Promise<{ ok: boolean; event?: TalentLiveEvent; error?: string }> {
+  try {
+    const res = await fetch(`/api/talent/live/${encodeURIComponent(roomId)}/chat`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ message, senderName }),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      event?: TalentLiveEvent;
+      error?: string;
+    };
+    return res.ok && data.ok
+      ? { ok: true, event: data.event }
+      : { ok: false, error: data.error || 'Could not send chat.' };
+  } catch {
+    return { ok: false, error: 'Network error.' };
+  }
+}
+
+export async function sendLiveGift(
+  accessToken: string,
+  roomId: string,
+  giftId: string,
+  senderName: string
+): Promise<{
+  ok: boolean;
+  event?: TalentLiveEvent;
+  coinBalance?: number;
+  giftsReceivedCoins?: number;
+  error?: string;
+}> {
+  try {
+    const res = await fetch(`/api/talent/live/${encodeURIComponent(roomId)}/gift`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ giftId, senderName }),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      event?: TalentLiveEvent;
+      coinBalance?: number;
+      giftsReceivedCoins?: number;
+      error?: string;
+    };
+    return res.ok && data.ok
+      ? {
+          ok: true,
+          event: data.event,
+          coinBalance: data.coinBalance,
+          giftsReceivedCoins: data.giftsReceivedCoins,
+        }
+      : { ok: false, error: data.error || 'Could not send gift.' };
+  } catch {
+    return { ok: false, error: 'Network error.' };
+  }
+}
+
+export async function fetchAdminEcosystem(
+  accessToken: string
+): Promise<AdminEcosystemData | null> {
+  try {
+    const res = await fetch('/api/admin/ecosystem', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as AdminEcosystemData;
+  } catch {
+    return null;
+  }
+}
+
+export async function reviewAdminEcosystem(
+  accessToken: string,
+  payload: {
+    kind: 'verification' | 'monetization' | 'coins';
+    id: string;
+    decision: 'approved' | 'rejected';
+  }
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch('/api/admin/ecosystem/review', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+    return res.ok && data.ok
+      ? { ok: true }
+      : { ok: false, error: data.error || 'Could not save decision.' };
+  } catch {
+    return { ok: false, error: 'Network error.' };
+  }
+}
+
 

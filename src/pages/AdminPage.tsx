@@ -33,6 +33,7 @@ import {
   Home,
   MessageSquare,
   Menu,
+  BadgeCheck,
   LayoutDashboard,
 } from 'lucide-react';
 import {
@@ -79,6 +80,7 @@ import { NewsletterStudioPanel } from '../components/NewsletterStudioPanel';
 import { AdminHomeUpdatesPanel } from '../components/AdminHomeUpdatesPanel';
 import { AdminTeamChatPanel } from '../components/AdminTeamChatPanel';
 import { AdminOverviewPanel } from '../components/AdminOverviewPanel';
+import { AdminEcosystemPanel } from '../components/AdminEcosystemPanel';
 import {
   isValidGaMeasurementId,
   isValidGoogleAdsId,
@@ -95,6 +97,7 @@ type AdminTab =
   | 'submissions'
   | 'newsletter'
   | 'talent'
+  | 'ecosystem'
   | 'chat'
   | 'payments_export';
 
@@ -1442,6 +1445,11 @@ export function AdminPage() {
           icon: Award,
           badge: talentCreators.length || undefined,
         },
+        {
+          id: 'ecosystem',
+          label: 'Verify & Monetize',
+          icon: BadgeCheck,
+        },
         { id: 'chat', label: 'Team Live Chat', icon: MessageSquare },
       ],
     },
@@ -1472,7 +1480,10 @@ export function AdminPage() {
   ];
 
   const isDarkLegacyTab =
-    activeTab !== 'overview' && activeTab !== 'home_updates' && activeTab !== 'chat';
+    activeTab !== 'overview' &&
+    activeTab !== 'home_updates' &&
+    activeTab !== 'chat' &&
+    activeTab !== 'ecosystem';
 
   return (
     <>
@@ -1658,6 +1669,14 @@ export function AdminPage() {
               {/* NEW TAB: LIVE TEAM CHAT */}
               {activeTab === 'chat' && (
                 <AdminTeamChatPanel
+                  accessToken={session.access_token}
+                  showNotice={showNotice}
+                />
+              )}
+
+              {/* NEW TAB: VERIFICATION, MONETIZATION & COINS */}
+              {activeTab === 'ecosystem' && (
+                <AdminEcosystemPanel
                   accessToken={session.access_token}
                   showNotice={showNotice}
                 />

@@ -31,6 +31,7 @@ interface AdminOverviewPanelProps {
       | 'home_updates'
       | 'partners'
       | 'talent'
+      | 'ecosystem'
       | 'chat'
       | 'submissions'
       | 'newsletter'

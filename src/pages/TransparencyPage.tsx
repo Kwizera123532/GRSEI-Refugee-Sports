@@ -29,7 +29,6 @@ export function TransparencyPage() {
   const { cms } = useCms();
   const site = cms.siteSettings;
   const generalEmail = site?.generalEmail || ORGANIZATION_INFO.generalEmail;
-  const founderEmail = site?.founderEmail || ORGANIZATION_INFO.founderEmail;
   const location = site?.location || ORGANIZATION_INFO.location;
 
   return (
@@ -136,12 +135,12 @@ export function TransparencyPage() {
                 <div className="pt-1 space-y-1 text-xs">
                   <p>
                     Email:{' '}
-                    <a href={`mailto:${founderEmail}`} className="font-semibold text-[#0072CE] hover:underline">
-                      {founderEmail}
-                    </a>{' '}
-                    /{' '}
                     <a href={`mailto:${generalEmail}`} className="font-semibold text-[#0072CE] hover:underline">
                       {generalEmail}
+                    </a>{' '}
+                    /{' '}
+                    <a href={`mailto:${ORGANIZATION_INFO.infoEmail}`} className="font-semibold text-[#0072CE] hover:underline">
+                      {ORGANIZATION_INFO.infoEmail}
                     </a>
                   </p>
                   <p>

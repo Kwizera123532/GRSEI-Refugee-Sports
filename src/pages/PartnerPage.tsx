@@ -68,7 +68,6 @@ export function PartnerPage() {
     const cleanMessage = message.trim();
 
     const generalEmail = cms.siteSettings?.generalEmail || ORGANIZATION_INFO.generalEmail;
-    const founderEmail = cms.siteSettings?.founderEmail || ORGANIZATION_INFO.founderEmail;
     const mailtoSubject = `[GRSEI Partnership] ${scope} — ${cleanOrg}`;
     const mailtoBody = [
       `Organization: ${cleanOrg} (${organizationType})`,
@@ -78,9 +77,9 @@ export function PartnerPage() {
       '',
       cleanMessage,
     ].join('\n');
-    const mailtoHref = `mailto:${generalEmail}?cc=${encodeURIComponent(
-      founderEmail
-    )}&subject=${encodeURIComponent(mailtoSubject)}&body=${encodeURIComponent(mailtoBody)}`;
+    const mailtoHref = `mailto:${generalEmail}?subject=${encodeURIComponent(
+      mailtoSubject
+    )}&body=${encodeURIComponent(mailtoBody)}`;
 
     submittingRef.current = true;
     setSubmitting(true);
