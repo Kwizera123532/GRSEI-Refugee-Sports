@@ -55,7 +55,6 @@ import {
   fetchAuthProviderStatus,
   isBackendUnavailableStatus,
   fetchAllTalentAdminFromSupabase,
-  updateCreatorStatusInSupabase,
   toggleTalentPostInSupabase,
   deleteTalentPostInSupabase,
   type AuthProviderStatus,
@@ -3443,24 +3442,11 @@ export function AdminPage() {
                                       `${creator.fullName} is now verified and has been notified by email.`
                                     );
                                     void loadTalentAdmin(session.access_token);
-                                  } else if (
-                                    isBackendUnavailableStatus(res.status) &&
-                                    (await updateCreatorStatusInSupabase(creator.id, 'approved'))
-                                  ) {
-                                    void fetch('/api/talent/notify-approval', {
-                                      method: 'POST',
-                                      headers: {
-                                        'Content-Type': 'application/json',
-                                        Authorization: `Bearer ${session.access_token}`,
-                                      },
-                                      body: JSON.stringify({
-                                        email: creator.email,
-                                        fullName: creator.fullName,
-                                        referralCode: creator.referralCode,
-                                      }),
-                                    }).catch(() => undefined);
-                                    showNotice('ok', `${creator.fullName} is now verified.`);
-                                    void loadTalentAdmin(session.access_token);
+                                  } else {
+                                    showNotice(
+                                      'err',
+                                      'Secure admin service is unavailable. Creator status was not changed; please try again.'
+                                    );
                                   }
                                 }}
                                 className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors"
@@ -3484,13 +3470,14 @@ export function AdminPage() {
                                       body: JSON.stringify({ status: 'rejected' }),
                                     }
                                   );
-                                  if (
-                                    res.ok ||
-                                    (isBackendUnavailableStatus(res.status) &&
-                                      (await updateCreatorStatusInSupabase(creator.id, 'rejected')))
-                                  ) {
+                                  if (res.ok) {
                                     showNotice('ok', `${creator.fullName} marked as rejected.`);
                                     void loadTalentAdmin(session.access_token);
+                                  } else {
+                                    showNotice(
+                                      'err',
+                                      'Secure admin service is unavailable. Creator status was not changed; please try again.'
+                                    );
                                   }
                                 }}
                                 className="px-3 py-1.5 text-xs font-medium text-red-300 border border-red-500/35 bg-red-950/30 hover:bg-red-950/60 rounded-lg transition-colors"
