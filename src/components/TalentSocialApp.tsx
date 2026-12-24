@@ -526,7 +526,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
       if (loginErr || !loginData.session) {
         setAuthMsg({
           type: 'ok',
-          text: 'Account created! Please sign in now.',
+          text: 'Application submitted. Please sign in; GRSEI approval is still required before you can publish.',
         });
         setAuthMode('login');
         return;
@@ -550,7 +550,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
       setPassword('');
       setConfirmPassword('');
       setTab('profile');
-      flash('ok', 'Account ready!');
+      flash('ok', 'Application submitted. Awaiting GRSEI approval.');
       onFeedUpdated?.();
     } finally {
       setAuthBusy(false);
