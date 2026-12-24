@@ -35,7 +35,6 @@ import { COIN_PACKAGES } from '../lib/talentEcosystemConfig';
 import {
   addPostComment,
   compressImageToDataUrl,
-  createTalentPostInSupabase,
   deletePostComment,
   deleteTalentPostInSupabase,
   fetchMyTalentFromSupabase,
@@ -57,7 +56,6 @@ import {
   toggleLikePost,
   toggleSavePost,
   updateTalentProfile,
-  uploadTalentMediaToSupabase,
   type TalentSocialSummary,
 } from '../lib/talentSupabase';
 import type {
@@ -909,69 +907,58 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
           );
           return;
         }
-        const uploaded = await uploadTalentMediaToSupabase(session.user.id, postFile);
-        if (uploaded.url) {
-          mediaUrl = uploaded.url;
-        } else {
-          // Fallback to Express local upload endpoint
-          const uploadRes = await fetch('/api/talent/upload', {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${session.access_token}`,
-              'Content-Type': postFile.type || 'application/octet-stream',
-              'X-File-Name': postFile.name,
-            },
-            body: postFile,
-          });
-          const upData = (await uploadRes.json().catch(() => ({}))) as {
-            url?: string;
-            error?: string;
-          };
-          if (!uploadRes.ok || !upData.url) {
-            setPostErr(upData.error || uploaded.error || 'Upload failed.');
-            return;
-          }
-          mediaUrl = upData.url;
-        }
-      }
-
-      const created = await createTalentPostInSupabase(myCreator, {
-        title: postTitle.trim(),
-        caption: postCaption.trim(),
-        mediaType: postMediaType,
-        mediaUrl,
-        youtubeUrl: postMediaType === 'youtube' ? postYoutubeUrl.trim() : undefined,
-      });
-
-      if (created.post) {
-        setPosts((prev) => [created.post!, ...prev]);
-      } else {
-        const res = await fetch('/api/talent/posts', {
+        const uploadRes = await fetch('/api/talent/upload', {
           method: 'POST',
           headers: {
             Authorization: `Bearer ${session.access_token}`,
-            'Content-Type': 'application/json',
+            'Content-Type': postFile.type || 'application/octet-stream',
+            'X-File-Name': postFile.name,
           },
-          body: JSON.stringify({
-            title: postTitle.trim(),
-            caption: postCaption.trim(),
-            mediaType: postMediaType,
-            mediaUrl,
-            youtubeUrl: postMediaType === 'youtube' ? postYoutubeUrl.trim() : undefined,
-            durationSeconds: postFileDuration ?? undefined,
-          }),
-        });
-        const data = (await res.json().catch(() => ({}))) as {
-          ok?: boolean;
-          post?: TalentPost;
-          error?: string;
-        };
-        if (!res.ok || !data.post) {
-          setPostErr(data.error || created.error || 'Could not publish post.');
+          body: postFile,
+        }).catch(() => null);
+        if (!uploadRes) {
+          setPostErr('Secure upload service is unavailable. Please try again later.');
           return;
         }
-        setPosts((prev) => [data.post!, ...prev]);
+        const upData = (await uploadRes.json().catch(() => ({}))) as {
+          url?: string;
+          error?: string;
+        };
+        if (!uploadRes.ok || !upData.url) {
+          setPostErr(upData.error || 'Secure upload failed. Please try again.');
+          return;
+        }
+        mediaUrl = upData.url;
       }
+
+      const res = await fetch('/api/talent/posts', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          title: postTitle.trim(),
+          caption: postCaption.trim(),
+          mediaType: postMediaType,
+          mediaUrl,
+          youtubeUrl: postMediaType === 'youtube' ? postYoutubeUrl.trim() : undefined,
+          durationSeconds: postFileDuration ?? undefined,
+        }),
+      }).catch(() => null);
+      if (!res) {
+        setPostErr('Secure publishing service is unavailable. Please try again later.');
+        return;
+      }
+      const data = (await res.json().catch(() => ({}))) as {
+        post?: TalentPost;
+        error?: string;
+      };
+      if (!res.ok || !data.post) {
+        setPostErr(data.error || 'Could not publish post.');
+        return;
+      }
+      setPosts((prev) => [data.post!, ...prev]);
 
       if (postSoundId) {
         void incrementSoundUse(postSoundId);
