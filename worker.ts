@@ -2463,35 +2463,37 @@ export default {
             >;
             const social = buildWorkerSocialSummary(socialRows, viewer?.id);
 
-            const approvedCreatorIds = new Set(creators.map((creator) => String(creator.id || '')));
+            const approvedCreatorIds = new Set(
+              creators.map((creator) => String(creator.id || ''))
+            );
             const posts = rawPosts
               .filter((post) => approvedCreatorIds.has(String(post.creator_id || '')))
               .map((p) => {
-              const pid = String(p.id || '');
-              const cid = String(p.creator_id || '');
-              const meta = metaMap.get(cid);
-              const stats = social.postStats[pid];
-              return {
-                id: p.id,
-                creatorId: p.creator_id,
-                creatorName: meta?.stageName || p.creator_name,
-                creatorAvatarUrl: meta?.avatarUrl || undefined,
-                creatorCategory: meta?.category || p.creator_category,
-                creatorLevel: p.creator_level,
-                title: p.title,
-                caption: p.caption || '',
-                mediaType: p.media_type,
-                mediaUrl: p.media_url,
-                youtubeUrl: p.youtube_url || undefined,
-                published: Boolean(p.published),
-                createdAt: p.created_at,
-                viewsCount: stats?.viewsCount || 0,
-                likesCount: stats?.likesCount || 0,
-                commentsCount: stats?.commentsCount || 0,
-                likedByMe: Boolean(stats?.likedByMe),
-                savedByMe: Boolean(stats?.savedByMe),
-              };
-            });
+                const pid = String(p.id || '');
+                const cid = String(p.creator_id || '');
+                const meta = metaMap.get(cid);
+                const stats = social.postStats[pid];
+                return {
+                  id: p.id,
+                  creatorId: p.creator_id,
+                  creatorName: meta?.stageName || p.creator_name,
+                  creatorAvatarUrl: meta?.avatarUrl || undefined,
+                  creatorCategory: meta?.category || p.creator_category,
+                  creatorLevel: p.creator_level,
+                  title: p.title,
+                  caption: p.caption || '',
+                  mediaType: p.media_type,
+                  mediaUrl: p.media_url,
+                  youtubeUrl: p.youtube_url || undefined,
+                  published: Boolean(p.published),
+                  createdAt: p.created_at,
+                  viewsCount: stats?.viewsCount || 0,
+                  likesCount: stats?.likesCount || 0,
+                  commentsCount: stats?.commentsCount || 0,
+                  likedByMe: Boolean(stats?.likedByMe),
+                  savedByMe: Boolean(stats?.savedByMe),
+                };
+              });
 
             const featuredCreators = creators.map((c) => {
               const cid = String(c.id || '');
