@@ -324,3 +324,72 @@
 .tu-native-app .tu-native-feed-wrap .bg-white { background:#111827; border-color:#273244; }
 .tu-native-app .tu-native-post video { outline:none; }
 @media (max-width:380px) { .tu-native-topbar nav button { padding-left:5px; padding-right:5px; } }
+
+
+/* Talent Unbound visual identity — original pink / violet / obsidian palette.
+   Scoped to the native app so the GRSEI public website keeps its own brand. */
+.native-app-shell {
+  --tu-bg: #090711;
+  --tu-surface: #151020;
+  --tu-surface-raised: #20172d;
+  --tu-pink: #f472b6;
+  --tu-pink-strong: #ec4899;
+  --tu-purple: #a78bfa;
+  --tu-purple-strong: #8b5cf6;
+  --tu-text: #fffaff;
+  --tu-muted: #c4b8d5;
+  background: var(--tu-bg);
+  color: var(--tu-text);
+}
+.native-app-shell .tu-native-topbar {
+  background: rgba(9, 7, 17, .94);
+  border-top-color: rgba(196, 181, 253, .18);
+}
+.native-app-shell .tu-native-topbar nav button {
+  color: #b8aec8;
+  transition: color .18s ease, background .18s ease;
+}
+.native-app-shell .tu-native-topbar nav button:focus-visible {
+  outline: 2px solid var(--tu-pink);
+  outline-offset: 3px;
+}
+.native-app-shell .tu-native-topbar nav button[aria-current="page"],
+.native-app-shell .tu-native-topbar nav button[aria-pressed="true"] {
+  color: var(--tu-pink);
+  background: linear-gradient(135deg, rgba(236,72,153,.16), rgba(139,92,246,.2));
+}
+.native-app-shell .tu-native-author,
+.native-app-shell .tu-native-details {
+  color: var(--tu-text);
+}
+.native-app-shell .tu-native-details > div:first-child button:active {
+  color: var(--tu-pink) !important;
+  transform: scale(.96);
+}
+.native-app-shell button[class*="bg-[#0A2240]"],
+.native-app-shell .bg-\[\#0A2240\] {
+  background: linear-gradient(135deg, var(--tu-purple-strong), var(--tu-pink-strong)) !important;
+  color: white !important;
+}
+.native-app-shell button[class*="text-[#FDE68A]"],
+.native-app-shell .text-\[\#FDE68A\] {
+  color: #f9a8d4 !important;
+}
+.native-app-shell :is(input, textarea, select) {
+  background: var(--tu-surface) !important;
+  color: var(--tu-text) !important;
+  border-color: rgba(196,181,253,.24) !important;
+}
+.native-app-shell :is(input, textarea, select):focus {
+  border-color: var(--tu-pink) !important;
+  box-shadow: 0 0 0 3px rgba(244,114,182,.16);
+}
+.native-app-shell .tu-brand-gradient {
+  background: linear-gradient(110deg, var(--tu-pink), var(--tu-purple));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .native-app-shell * { scroll-behavior: auto !important; }
+}
