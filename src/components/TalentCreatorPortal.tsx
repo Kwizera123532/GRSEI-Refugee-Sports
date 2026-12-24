@@ -25,8 +25,6 @@ import {
   signupTalentViaBackend,
   saveTalentProfileToSupabase,
   fetchMyTalentFromSupabase,
-  uploadTalentMediaToSupabase,
-  createTalentPostInSupabase,
   deleteTalentPostInSupabase,
   fetchTalentChatMessages,
   sendTalentChatMessage,
@@ -548,59 +546,44 @@ export function TalentCreatorPortal({
         finalMediaUrl = uploadData.url;
       }
 
-      let createdPost: TalentPost | null = null;
-      try {
-        const res = await fetch('/api/talent/posts', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            title: postTitle.trim(),
-            caption: postCaption.trim(),
-            mediaType,
-            mediaUrl: finalMediaUrl,
-            ...(mediaType === 'youtube' ? { youtubeUrl: finalMediaUrl } : {}),
-            ...(mediaType === 'video' && videoDuration !== null
-              ? { durationSeconds: Math.round(videoDuration) }
-              : {}),
-          }),
-        });
-        if (res.ok) {
-          const data = (await res.json()) as { post?: TalentPost };
-          createdPost = data.post || null;
-        } else {
-          const errData = (await res.json().catch(() => ({}))) as { error?: string };
-          if (res.status === 400 || res.status === 403) {
-            setDashNotice({
-              type: 'err',
-              text: errData.error || 'Could not publish this post.',
-            });
-            return;
-          }
-        }
-      } catch {
-        // Fallback to direct Supabase insert
-      }
-
-      if (!createdPost) {
-        const supaPost = await createTalentPostInSupabase(creator, {
+      const publishRes = await fetch('/api/talent/posts', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
           title: postTitle.trim(),
           caption: postCaption.trim(),
           mediaType,
           mediaUrl: finalMediaUrl,
-          youtubeUrl: mediaType === 'youtube' ? finalMediaUrl : undefined,
+          ...(mediaType === 'youtube' ? { youtubeUrl: finalMediaUrl } : {}),
+          ...(mediaType === 'video' && videoDuration !== null
+            ? { durationSeconds: Math.round(videoDuration) }
+            : {}),
+        }),
+      }).catch(() => null);
+
+      if (!publishRes) {
+        setDashNotice({
+          type: 'err',
+          text: 'Secure publishing service is unavailable. Please try again later.',
         });
-        if (supaPost.error || !supaPost.post) {
-          setDashNotice({
-            type: 'err',
-            text: supaPost.error || 'Could not save post. Please try again.',
-          });
-          return;
-        }
-        createdPost = supaPost.post;
+        return;
       }
+
+      const publishData = (await publishRes.json().catch(() => ({}))) as {
+        post?: TalentPost;
+        error?: string;
+      };
+      if (!publishRes.ok || !publishData.post) {
+        setDashNotice({
+          type: 'err',
+          text: publishData.error || 'Secure publishing failed. Please try again.',
+        });
+        return;
+      }
+      const createdPost = publishData.post;
 
       setMyPosts((prev) => [createdPost!, ...prev]);
       setPostTitle('');
