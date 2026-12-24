@@ -39,6 +39,7 @@ import {
   CircleHelp,
   ChevronRight,
   Globe2,
+  Megaphone,
 } from 'lucide-react';
 import { supabase, getYouTubeEmbedUrl, getYouTubeThumbnailUrl } from '../lib/supabase';
 import { COIN_PACKAGES } from '../lib/talentEcosystemConfig';
@@ -1446,6 +1447,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
             </button>
             <div className="tu-quickbar-brand">Talent <span>Unbound</span></div>
             <div className="tu-quickbar-actions">
+              <button type="button" className="tu-icon-action" aria-label="Advertise with Talent Unbound" onClick={() => { setShowActivityPanel(false); setTab('ads'); }}><Megaphone className="w-5 h-5" /></button>
               <button type="button" className={tab === 'messages' ? 'tu-icon-action active' : 'tu-icon-action'} aria-label="Messages and chats" onClick={() => { if (!requireSignIn()) return; setTab('messages'); }}>
                 <MessageCircle className="w-5 h-5" />
                 {peerThreads.length > 0 && <span className="tu-action-dot" />}
@@ -1529,6 +1531,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
           </div>
 
           <div className="flex items-center gap-2">
+            <button type="button" onClick={() => setTab('ads')} className="rounded-xl border border-fuchsia-300/30 bg-fuchsia-500/10 px-3 py-2 text-xs font-bold text-fuchsia-700 hover:bg-fuchsia-500/15">Advertise</button>
             <div className="hidden md:flex">
               <PWAInstallButton variant="compact" />
             </div>
@@ -1685,7 +1688,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
         )}
 
         {/* TALENT UNBOUND ADS / ADVERTISER INQUIRIES */}
-        {tab === 'ads' && <TalentAdsManager />}
+        {tab === 'ads' && <TalentAdsManager onBack={() => setTab('feed')} />}
 
         {/* FEED TAB */}
         {tab === 'feed' && (
