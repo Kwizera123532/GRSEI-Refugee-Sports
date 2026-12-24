@@ -2746,7 +2746,7 @@ export default {
           auth_provider: 'email',
           social_link_1: socialLink1 || '',
           social_link_2: socialLink2 || '',
-          status: 'approved',
+          status: 'pending',
           submitted_at: submittedAt,
           referral_code: referralCode,
           referred_by_code: matchedReferredByCode,
@@ -2763,7 +2763,7 @@ export default {
         const creator = {
           ...mapWorkerCreatorRow(savedRows[0] || dbRow),
           phone: phone || undefined,
-          status: 'approved' as const,
+          status: 'pending' as const,
         };
 
         // Save backup profile copy inside auth user_metadata (always stores phone & active status)
@@ -3026,7 +3026,7 @@ export default {
           auth_provider: existing?.authProvider || authUser.provider,
           social_link_1: socialLink1 || existing?.socialLink1 || '',
           social_link_2: socialLink2 || existing?.socialLink2 || '',
-          status: existing?.status === 'rejected' ? 'rejected' : 'approved',
+          status: existing?.status || 'pending',
           submitted_at: existing?.submittedAt || new Date().toISOString(),
           referral_code: referralCode,
           referred_by_code: matchedReferredByCode,
