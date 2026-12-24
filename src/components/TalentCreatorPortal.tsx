@@ -276,7 +276,7 @@ export function TalentCreatorPortal({
         });
         if (signInError) {
           setAuthSuccess(
-            'Account created! A welcome email from no-reply GRSEI has been sent. Please sign in below.'
+            'Account created. Your creator application is pending GRSEI review. Please sign in below to check its status.'
           );
           setAuthMode('login');
         } else {
@@ -284,7 +284,7 @@ export function TalentCreatorPortal({
           setConfirmPassword('');
           setDashNotice({
             type: 'ok',
-            text: 'Welcome to GRSEI Talent Unbound! A welcome email from no-reply GRSEI has been sent, and our team has been notified.',
+            text: 'Welcome to Talent Unbound! Your creator application has been submitted and is awaiting GRSEI approval.',
           });
         }
         return;
@@ -340,7 +340,7 @@ export function TalentCreatorPortal({
         setConfirmPassword('');
         setDashNotice({
           type: 'ok',
-          text: 'Welcome to GRSEI Talent Unbound! Your creator account is ready.',
+          text: 'Your Talent Unbound application has been submitted and is awaiting GRSEI approval.',
         });
       } else {
         setAuthSuccess(
