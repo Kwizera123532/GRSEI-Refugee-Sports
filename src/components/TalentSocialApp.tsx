@@ -162,6 +162,7 @@ function getVideoDurationSeconds(file: File): Promise<number> {
 }
 
 export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void }) {
+  const nativeApp = Capacitor.isNativePlatform();
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [tab, setTab] = useState<AppTab>('feed');
