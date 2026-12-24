@@ -549,7 +549,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
       setPassword('');
       setConfirmPassword('');
       setTab('profile');
-      flash('ok', 'Application submitted. Awaiting GRSEI approval.');
+      flash('ok', 'Your creator account is ready. You can start publishing now.');
       onFeedUpdated?.();
     } finally {
       setAuthBusy(false);
@@ -883,8 +883,8 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
   const handlePublishPost = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!requireSignIn() || !session || !myCreator) return;
-    if (myCreator.status !== 'approved') {
-      flash('err', 'Your creator application is awaiting GRSEI approval. Publishing will unlock after approval.');
+    if (myCreator.status === 'rejected') {
+      flash('err', 'Your creator account is restricted. Contact GRSEI support for help.');
       setTab('profile');
       return;
     }
