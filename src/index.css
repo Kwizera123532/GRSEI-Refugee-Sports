@@ -528,3 +528,161 @@
 .native-app-shell .tu-settings-footnote { margin:7px 0 10px; padding:9px 2px; color:#9f93ad; font-size:10px; line-height:1.5; }
 .native-app-shell .tu-settings-logout { display:flex; align-items:center; justify-content:center; gap:9px; width:100%; margin:8px 0 13px; padding:14px; border:1px solid rgba(248,113,113,.35); border-radius:14px; background:rgba(127,29,29,.16); color:#fca5a5; font-size:13px; font-weight:800; }
 @media (min-width:700px) { .native-app-shell .tu-settings-page { max-width:760px; margin:0 auto; padding:22px 24px 40px; } }
+
+
+/* === Talent Unbound Android: full-screen reference-mockup pass ===
+   Strictly scoped to the native Android shell; GRSEI website is untouched. */
+.native-app-shell {
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(147,51,234,.16), transparent 38%),
+    radial-gradient(ellipse at 92% 18%, rgba(236,72,153,.12), transparent 34%),
+    #08060f !important;
+  color:#fff !important;
+  overflow:hidden;
+}
+.native-app-shell #creator-portal,
+.native-app-shell #creator-portal * { box-sizing:border-box; }
+.native-app-shell #creator-portal {
+  background:transparent !important;
+  color:#fff !important;
+}
+.native-app-shell .tu-native-app-inner {
+  padding-top:calc(58px + env(safe-area-inset-top)) !important;
+  padding-bottom:calc(68px + env(safe-area-inset-bottom)) !important;
+  gap:0 !important;
+}
+.native-app-shell .tu-native-quickbar {
+  min-height:56px !important;
+  padding:8px 12px !important;
+  background:rgba(8,6,15,.97) !important;
+  border-bottom:1px solid rgba(217,70,239,.22) !important;
+}
+.native-app-shell .tu-quickbar-brand { font-size:16px !important; }
+.native-app-shell .tu-native-topbar {
+  position:fixed !important;
+  z-index:70 !important;
+  top:auto !important;
+  bottom:0 !important;
+  left:0 !important; right:0 !important;
+  height:calc(66px + env(safe-area-inset-bottom)) !important;
+  padding:7px 8px calc(7px + env(safe-area-inset-bottom)) !important;
+  background:rgba(9,7,17,.98) !important;
+  border-top:1px solid rgba(196,181,253,.18) !important;
+  border-bottom:0 !important;
+}
+.native-app-shell .tu-native-topbar > div:first-child { width:100% !important; }
+.native-app-shell .tu-native-topbar nav { display:flex !important; width:100% !important; justify-content:space-around !important; }
+.native-app-shell .tu-native-topbar nav button {
+  flex:1 1 20% !important; min-width:0 !important; padding:5px 2px !important;
+  color:#a99bb8 !important; background:transparent !important;
+  border-radius:12px !important; font-size:10px !important;
+}
+.native-app-shell .tu-native-topbar nav button span { font-size:10px !important; }
+.native-app-shell .tu-native-topbar nav button svg { width:21px !important; height:21px !important; }
+.native-app-shell .tu-native-topbar nav button.bg-\\[\\#0A2240\\],
+.native-app-shell .tu-native-topbar nav button[aria-current="page"] {
+  color:#ff55bd !important;
+  background:linear-gradient(135deg,rgba(236,72,153,.15),rgba(139,92,246,.2)) !important;
+}
+.native-app-shell .tu-native-topbar > div:last-child { display:none !important; }
+
+/* Content pages: profile, creator dashboard, ads, chats, settings. */
+.native-app-shell #creator-portal > .tu-native-app-inner > :not(.tu-native-quickbar):not(.tu-native-topbar) {
+  color:#fff !important;
+}
+.native-app-shell #creator-portal .bg-white,
+.native-app-shell #creator-portal .bg-slate-50,
+.native-app-shell #creator-portal .bg-slate-100 {
+  background:#151020 !important;
+  color:#fff !important;
+  border-color:rgba(196,181,253,.17) !important;
+}
+.native-app-shell #creator-portal [class*="border-slate-"] {
+  border-color:rgba(196,181,253,.17) !important;
+}
+.native-app-shell #creator-portal [class*="text-slate-"] { color:#bfb3ce !important; }
+.native-app-shell #creator-portal [class*="text-gray-"],
+.native-app-shell #creator-portal [class*="text-zinc-"] { color:#c8bdd5 !important; }
+.native-app-shell #creator-portal input,
+.native-app-shell #creator-portal textarea,
+.native-app-shell #creator-portal select {
+  color:#fff !important; background:#1b1427 !important;
+  border:1px solid rgba(196,181,253,.24) !important;
+}
+.native-app-shell #creator-portal input::placeholder,
+.native-app-shell #creator-portal textarea::placeholder { color:#8f829f !important; }
+.native-app-shell #creator-portal button {
+  transition:background .16s ease, transform .16s ease, border-color .16s ease;
+}
+.native-app-shell #creator-portal button:active { transform:scale(.975); }
+.native-app-shell #creator-portal button[class*="bg-[#15803D]"],
+.native-app-shell #creator-portal button[class*="bg-[#0A2240]"],
+.native-app-shell #creator-portal button[class*="bg-[#0072CE]"],
+.native-app-shell #creator-portal button[class*="bg-green-"] {
+  background:linear-gradient(110deg,#ec4899,#8b5cf6) !important;
+  color:#fff !important; border:0 !important;
+}
+.native-app-shell #creator-portal .rounded-2xl,
+.native-app-shell #creator-portal .rounded-xl {
+  border-color:rgba(196,181,253,.17);
+}
+.native-app-shell #creator-portal .shadow-xs,
+.native-app-shell #creator-portal .shadow-sm { box-shadow:0 12px 34px rgba(0,0,0,.24) !important; }
+
+/* Feed is edge-to-edge vertical video, matching the supplied first screen. */
+.native-app-shell .tu-native-feed-wrap { padding:0 !important; margin:0 !important; }
+.native-app-shell .tu-native-feed {
+  width:100% !important; max-width:none !important;
+  height:calc(100dvh - 124px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+  padding:0 0 2px !important; gap:0 !important;
+}
+.native-app-shell .tu-native-feed > .tu-native-post {
+  position:relative !important; flex:0 0 100% !important;
+  width:100% !important; min-height:0 !important; height:100% !important;
+  overflow:hidden !important; border:0 !important; border-radius:0 !important;
+  background:#090711 !important;
+}
+.native-app-shell .tu-native-post .tu-native-media,
+.native-app-shell .tu-native-post .tu-native-video,
+.native-app-shell .tu-native-post .tu-native-image,
+.native-app-shell .tu-native-post .tu-native-image img {
+  width:100% !important; height:100% !important; max-height:none !important;
+  object-fit:cover !important;
+}
+.native-app-shell .tu-native-post .tu-native-author {
+  top:0 !important; padding:18px 14px 28px !important;
+  background:linear-gradient(180deg,rgba(0,0,0,.62),transparent) !important;
+}
+.native-app-shell .tu-native-post .tu-native-details {
+  bottom:calc(72px + env(safe-area-inset-bottom)) !important;
+  background:linear-gradient(0deg,rgba(0,0,0,.78),transparent) !important;
+}
+.native-app-shell .tu-native-post .tu-native-actions > div:first-child {
+  right:12px !important; bottom:calc(145px + env(safe-area-inset-bottom)) !important;
+}
+.native-app-shell .tu-native-post .tu-native-actions button svg { color:#fff !important; }
+
+/* Profile / creator cards: premium dark panels, violet-pink cover treatment. */
+.native-app-shell #creator-portal .ring-white { --tw-ring-color:#151020 !important; }
+.native-app-shell #creator-portal .rounded-2xl.overflow-hidden > .h-44,
+.native-app-shell #creator-portal .rounded-2xl.overflow-hidden > .sm\\:h-56,
+.native-app-shell #creator-portal .h-20.bg-gradient-to-r {
+  background:linear-gradient(120deg,#34134f,#b52b83 52%,#5636a6) !important;
+}
+.native-app-shell #creator-portal .bg-gradient-to-r,
+.native-app-shell #creator-portal .bg-gradient-to-br {
+  background-image:linear-gradient(120deg,#8b5cf6,#ec4899) !important;
+}
+.native-app-shell #creator-portal .text-\\[\\#FDE68A\\] { color:#f9a8d4 !important; }
+
+/* Notifications and chat surfaces remain dark and high contrast. */
+.native-app-shell .tu-activity-panel,
+.native-app-shell [class*="activity-panel"] {
+  background:#171121 !important; color:#fff !important;
+  border-color:rgba(196,181,253,.22) !important;
+}
+.native-app-shell #creator-portal .tu-native-app-inner > div { scrollbar-color:#674078 #100b18; }
+@media (max-width:380px) {
+  .native-app-shell .tu-quickbar-brand { font-size:14px !important; }
+  .native-app-shell .tu-native-quickbar { gap:6px !important; }
+}
