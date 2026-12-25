@@ -103,7 +103,7 @@ export function AdminOverviewPanel({
       label: 'Talent Creators',
       value: creatorsCount,
       icon: Users,
-      tone: 'bg-[#0A2240]/5 text-[#0A2240]',
+      tone: 'bg-[#0A2240]/5 text-white',
       target: 'talent' as const,
     },
     {
@@ -117,7 +117,7 @@ export function AdminOverviewPanel({
       label: 'Total Post Views',
       value: liveStats.views,
       icon: Eye,
-      tone: 'bg-sky-50 text-[#0072CE]',
+      tone: 'bg-sky-50 text-cyan-300',
       target: 'talent' as const,
     },
     {
@@ -187,15 +187,15 @@ export function AdminOverviewPanel({
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0072CE]">
+    <div className="grsei-admin-overview space-y-6">
+      <div className="grsei-admin-panel grsei-admin-overview-hero rounded-2xl p-6 sm:p-8">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-cyan-300">
           Control Center
         </p>
-        <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2240] mt-1">
+        <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-white mt-1">
           Dashboard Overview
         </h2>
-        <p className="text-sm text-slate-600 mt-1">
+        <p className="text-sm text-slate-300 mt-1">
           Live snapshot of your website content, Talent Unbound community activity, and private chat monitoring.
         </p>
       </div>
@@ -208,7 +208,7 @@ export function AdminOverviewPanel({
               key={card.label}
               type="button"
               onClick={() => onNavigate(card.target)}
-              className="bg-white border border-slate-200 hover:border-[#0A2240]/30 rounded-2xl p-5 text-left transition-all shadow-xs hover:shadow-sm cursor-pointer group"
+              className="grsei-admin-stat-card rounded-2xl p-5 text-left transition-all cursor-pointer group"
             >
               <div className="flex items-center justify-between gap-2">
                 <div
@@ -216,12 +216,12 @@ export function AdminOverviewPanel({
                 >
                   <Icon className="w-5 h-5" aria-hidden="true" />
                 </div>
-                <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-[#0A2240] transition-colors" />
+                <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-white transition-colors" />
               </div>
-              <p className="mt-4 text-2xl font-bold text-[#0A2240] tabular-nums">
+              <p className="mt-4 text-2xl font-bold text-white tabular-nums">
                 {card.value.toLocaleString()}
               </p>
-              <p className="text-xs font-semibold text-slate-600 mt-0.5">
+              <p className="text-xs font-semibold text-slate-300 mt-0.5">
                 {card.label}
               </p>
               {card.sub && (
@@ -234,8 +234,8 @@ export function AdminOverviewPanel({
         })}
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
-        <h3 className="font-serif text-lg font-semibold text-[#0A2240]">
+      <div className="grsei-admin-panel rounded-2xl p-6 space-y-4">
+        <h3 className="font-serif text-lg font-semibold text-white">
           Quick Actions
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -251,7 +251,7 @@ export function AdminOverviewPanel({
               key={a.label}
               type="button"
               onClick={() => onNavigate(a.tab)}
-              className="px-4 py-3 text-sm font-semibold text-[#0A2240] bg-slate-50 hover:bg-[#0A2240] hover:text-white border border-slate-200 rounded-xl transition-colors text-left flex items-center justify-between cursor-pointer"
+              className="grsei-admin-action px-4 py-3 text-sm font-semibold rounded-xl transition-colors text-left flex items-center justify-between cursor-pointer"
             >
               <span>{a.label}</span>
               <ArrowRight className="w-4 h-4" />
