@@ -1417,7 +1417,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
   };
 
   return (
-    <section id="creator-portal" className="scroll-mt-24 py-10 sm:py-14 bg-[#F4F6F9]">
+    <section id="creator-portal" className="talent-unbound-social-app scroll-mt-24 py-10 sm:py-14">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-6">
         {/* Toast */}
         {toast && (
