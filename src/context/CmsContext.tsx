@@ -207,7 +207,25 @@ function mergeCmsWithDefaults(loaded: CmsState): CmsState {
     talentUnbound: mergedTalentUnbound,
     programmes: mergedProgrammes,
     partners: [
-      ...(Array.isArray(loaded.partners) ? loaded.partners : DEFAULT_CMS_STATE.partners),
+      ...(Array.isArray(loaded.partners) ? loaded.partners : DEFAULT_CMS_STATE.partners).map((partner) => {
+        const approvedReference = DEFAULT_CMS_STATE.partners.find(
+          (item) =>
+            ['ref-global-compact-on-refugees', 'ref-unhcr'].includes(item.id) &&
+            (partner.id === item.id ||
+              partner.name?.trim().toLowerCase() === item.name.trim().toLowerCase())
+        );
+        // Preserve Admin Portal logo uploads while enforcing the approved relationship wording.
+        return approvedReference
+          ? {
+              ...partner,
+              name: approvedReference.name,
+              sector: approvedReference.sector,
+              relationshipStatus: 'confirmed' as const,
+              website: approvedReference.website,
+              relationshipNote: approvedReference.relationshipNote,
+            }
+          : partner;
+      }),
       ...DEFAULT_CMS_STATE.partners.filter(
         (defaultPartner) =>
           ['ref-global-compact-on-refugees', 'ref-unhcr'].includes(defaultPartner.id) &&
