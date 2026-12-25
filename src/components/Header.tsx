@@ -28,7 +28,7 @@ export function Header() {
   const isActive = (matches: string[]) => matches.includes(pathname);
 
   return (
-    <header className="grsei-site-header sticky top-2 z-40 mx-auto w-[calc(100%-1rem)] max-w-[1440px] rounded-full border border-cyan-200/20 bg-[#090d32]/80 text-white shadow-[0_12px_42px_rgba(0,0,0,.42),0_0_24px_rgba(82,73,255,.12)] backdrop-blur-2xl">
+    <header className="grsei-site-header relative z-40 mx-auto w-[calc(100%-1rem)] max-w-[1440px] rounded-full border border-cyan-200/20 bg-[#090d32]/80 text-white shadow-[0_12px_42px_rgba(0,0,0,.42),0_0_24px_rgba(82,73,255,.12)] backdrop-blur-2xl">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[70px] flex items-center justify-between gap-3">
         {/* Zone 1: Brand Lockup */}
         <Link
