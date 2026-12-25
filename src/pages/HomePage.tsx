@@ -454,7 +454,7 @@ export function HomePage() {
                       </div>
                       <div className="min-w-0 flex-1 pt-1">
                         <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-700">
-                          GRSEI Collaborator
+                          {partner.id === 'ref-unhcr' ? 'Authorized Initiative Use' : partner.id === 'ref-global-compact-on-refugees' ? 'GCR Framework Alignment' : 'GRSEI Collaborator'}
                         </p>
                         <h3 className="break-words text-lg font-semibold leading-snug text-[#10243b] sm:text-xl">
                           {partner.name}
