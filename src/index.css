@@ -148,3 +148,10 @@ footer { background:#080b25 !important;color:#e6eaff !important;border-color:rgb
 @media (prefers-reduced-motion: reduce) {
   *,*::before,*::after { animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important; }
 }
+
+/* Dark-theme compatibility for existing Tailwind arbitrary utility classes */
+[class~="text-[#0A2240]"],[class~="text-[#041022]"],[class~="text-[#0B1F3A]"],[class~="text-[#12335D]"] { color:#f2f5ff !important; }
+[class~="text-[#15803D]"],[class~="text-[#166534]"] { color:#62e8d8 !important; }
+[class~="text-[#0072CE]"] { color:#66dfff !important; }
+[class~="bg-[#FAF8F5]"],[class~="bg-[#F8FAFC]"],[class~="bg-[#FFFFFF]"],[class~="bg-white"] { background-color:#101638 !important; }
+[class~="border-slate-200/80"],[class~="border-slate-200/90"] { border-color:rgba(137,160,255,.25) !important; }
