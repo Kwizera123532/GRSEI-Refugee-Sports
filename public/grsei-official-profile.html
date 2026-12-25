@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>GRSEI – Official Organizational Profile</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0A2A5E;
+      --primary-light: #1A4A8A;
+      --accent: #E67E22;
+      --accent-2: #27AE60;
+      --text: #1A1A2E;
+      --text-light: #4A5568;
+      --bg: #F8FAFC;
+      --white: #FFFFFF;
+      --border: #E2E8F0;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      font-size: 15.5px;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      background: var(--white);
+      box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+    }
+
+    /* ========== HEADER / COVER ========== */
+    .cover {
+      background: linear-gradient(135deg, #0A2A5E 0%, #1A4A8A 100%);
+      color: white;
+      padding: 50px 50px 40px;
+      text-align: center;
+      position: relative;
+    }
+
+    .logo-wrap {
+      margin-bottom: 25px;
+    }
+
+    .logo-svg {
+      width: 160px;
+      height: 160px;
+    }
+
+    .org-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 38px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+
+    .org-full {
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 1.5px;
+      opacity: 0.9;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    .tagline {
+      font-size: 18px;
+      font-weight: 500;
+      font-style: italic;
+      opacity: 0.95;
+      margin-bottom: 25px;
+    }
+
+    .meta-info {
+      display: flex;
+      justify-content: center;
+      gap: 30px;
+      flex-wrap: wrap;
+      font-size: 13.5px;
+      opacity: 0.9;
+    }
+
+    .meta-info span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ========== CONTENT ========== */
+    .content {
+      padding: 45px 55px 60px;
+    }
+
+    h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 24px;
+      color: var(--primary);
+      margin: 40px 0 16px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--accent);
+      display: inline-block;
+    }
+
+    h2:first-child {
+      margin-top: 0;
+    }
+
+    h3 {
+      font-size: 17px;
+      color: var(--primary-light);
+      margin: 28px 0 12px;
+      font-weight: 700;
+    }
+
+    p {
+      margin-bottom: 14px;
+      color: var(--text);
+    }
+
+    ul {
+      margin: 10px 0 18px 22px;
+    }
+
+    li {
+      margin-bottom: 7px;
+      color: var(--text);
+    }
+
+    .highlight-box {
+      background: #F0F7FF;
+      border-left: 4px solid var(--primary);
+      padding: 18px 22px;
+      margin: 22px 0;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .pillar {
+      background: #FAFBFC;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 22px 24px;
+      margin: 20px 0;
+    }
+
+    .pillar h3 {
+      margin-top: 0;
+      color: var(--primary);
+    }
+
+    .pillar-number {
+      display: inline-block;
+      background: var(--primary);
+      color: white;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 20px;
+      margin-bottom: 8px;
+    }
+
+    .impact-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin: 25px 0;
+    }
+
+    .impact-card {
+      background: linear-gradient(135deg, #0A2A5E, #1A4A8A);
+      color: white;
+      padding: 22px 16px;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .impact-card .number {
+      font-size: 28px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .impact-card .label {
+      font-size: 13px;
+      opacity: 0.9;
+    }
+
+    .contact-box {
+      background: #0A2A5E;
+      color: white;
+      padding: 30px;
+      border-radius: 12px;
+      margin-top: 40px;
+      text-align: center;
+    }
+
+    .contact-box a {
+      color: #FFD700;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .footer {
+      text-align: center;
+      padding: 25px;
+      background: #0A2A5E;
+      color: rgba(255,255,255,0.7);
+      font-size: 13px;
+    }
+
+    @media (max-width: 700px) {
+      .content { padding: 30px 25px; }
+      .cover { padding: 35px 25px; }
+      .org-name { font-size: 28px; }
+      .impact-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- COVER -->
+    <div class="cover">
+      <div class="logo-wrap">
+        <!-- SVG Logo inspired by the original -->
+        <svg class="logo-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="blueGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#1E90FF"/>
+              <stop offset="100%" stop-color="#0047AB"/>
+            </linearGradient>
+            <linearGradient id="flame" x1="0%" y1="100%" x2="0%" y2="0%">
+              <stop offset="0%" stop-color="#FF8C00"/>
+              <stop offset="100%" stop-color="#FF4500"/>
+            </linearGradient>
+          </defs>
+          <!-- Circle -->
+          <circle cx="100" cy="95" r="78" fill="none" stroke="url(#blueGrad)" stroke-width="8"/>
+          <circle cx="100" cy="95" r="68" fill="none" stroke="#27AE60" stroke-width="3" stroke-dasharray="8 6" opacity="0.7"/>
+          
+          <!-- Torch -->
+          <rect x="94" y="55" width="12" height="35" rx="2" fill="#1A4A8A"/>
+          <path d="M100 40 Q110 55 100 70 Q90 55 100 40" fill="url(#flame)"/>
+          
+          <!-- Left runner -->
+          <circle cx="70" cy="85" r="8" fill="#1E90FF"/>
+          <path d="M70 93 L65 120 L75 120 Z" fill="#1E90FF"/>
+          <path d="M70 100 L55 110 M70 100 L85 108" stroke="#1E90FF" stroke-width="5" stroke-linecap="round"/>
+          
+          <!-- Right figure with mic -->
+          <circle cx="130" cy="80" r="8" fill="#0047AB"/>
+          <path d="M130 88 L125 115 L135 115 Z" fill="#0047AB"/>
+          <path d="M130 95 L145 85" stroke="#0047AB" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="148" cy="82" r="4" fill="#FFD700"/>
+          
+          <!-- Stars -->
+          <path d="M55 60 L57 66 L63 66 L58 70 L60 76 L55 72 L50 76 L52 70 L47 66 L53 66 Z" fill="#FFD700"/>
+        </svg>
+      </div>
+
+      <div class="org-name">GRSEI</div>
+      <div class="org-full">Giharo Refugee Sports & Entertainment Initiative</div>
+      <div class="tagline">Empowering Young Lives. Building Peace.</div>
+
+      <div class="meta-info">
+        <span>📍 Republic of Burundi</span>
+        <span>🌍 East Africa</span>
+        <span>👥 Refugee & Host Communities</span>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content">
+
+      <h2>1. Organizational Overview</h2>
+      <p>Giharo Refugee Sports & Entertainment Initiative (GRSEI) is a grassroots community-focused nonprofit initiative based in Burundi, working to empower refugee and vulnerable children, young people, women, and families through sports, education, talent development, creative arts, digital skills, leadership, women's livelihoods, and peacebuilding.</p>
+      <p>GRSEI was established in response to the social, educational, economic, and developmental challenges affecting vulnerable communities, particularly refugees and young people living in circumstances where access to opportunities, resources, and essential development services may be limited.</p>
+      <p>We believe that a person's circumstances should never determine the limits of their future.</p>
+
+      <h2>2. Organizational Identity</h2>
+      <ul>
+        <li><strong>Full Name:</strong> Giharo Refugee Sports & Entertainment Initiative</li>
+        <li><strong>Abbreviation:</strong> GRSEI</li>
+        <li><strong>Organization Type:</strong> Grassroots nonprofit community development initiative</li>
+        <li><strong>Country of Operation:</strong> Burundi</li>
+        <li><strong>Founder & Authorized Representative:</strong> Kwizera Sebastien</li>
+        <li><strong>Official Website:</strong> <a href="https://www.grseirefugeesports.org">www.grseirefugeesports.org</a></li>
+        <li><strong>Official Email:</strong> contact@grseirefugeesports.org</li>
+        <li><strong>Tagline:</strong> Empowering Young Lives. Building Peace.</li>
+      </ul>
+
+      <h2>3. Our Vision</h2>
+      <div class="highlight-box">
+        A peaceful, inclusive, and empowered society where refugee and vulnerable children, young people, women, and families have equal opportunities to develop their potential, achieve dignity, and contribute to sustainable community development.
+      </div>
+
+      <h2>4. Our Mission</h2>
+      <p>To empower refugee and vulnerable communities through sports, education, talent development, creative arts, digital skills, leadership development, women's economic empowerment, and peacebuilding initiatives.</p>
+
+      <h2>5. Our Core Values</h2>
+      <ul>
+        <li><strong>Human Dignity</strong> – Every person deserves respect, protection, and opportunities.</li>
+        <li><strong>Inclusion and Equality</strong> – Equal participation for refugee and host communities.</li>
+        <li><strong>Peace and Unity</strong> – Peaceful coexistence, dialogue, and solidarity.</li>
+        <li><strong>Youth Empowerment</strong> – Young people as active agents of change.</li>
+        <li><strong>Education and Innovation</strong> – Learning, creativity, and practical skills.</li>
+        <li><strong>Integrity and Accountability</strong> – Transparency and ethical leadership.</li>
+        <li><strong>Community Participation</strong> – Communities shape their own solutions.</li>
+      </ul>
+
+      <h2>6. Our Target Beneficiaries</h2>
+      <p>GRSEI focuses on supporting:</p>
+      <ul>
+        <li>Refugee children and young people</li>
+        <li>Vulnerable children from host communities</li>
+        <li>Young athletes and aspiring sports talents</li>
+        <li>Emerging musicians, dancers, comedians, and creative artists</li>
+        <li>Women and young mothers facing economic vulnerability</li>
+        <li>Vulnerable families and households</li>
+        <li>Emerging community leaders and volunteers</li>
+        <li>Young people seeking digital, vocational, and entrepreneurial skills</li>
+      </ul>
+
+      <h2>7. Our Six Strategic Programme Pillars</h2>
+
+      <div class="pillar">
+        <div class="pillar-number">PILLAR 1</div>
+        <h3>Sport for Development</h3>
+        <p>GRSEI uses sports as a practical instrument for youth development, inclusion, education, health promotion, and peacebuilding.</p>
+        <p><strong>Key Areas:</strong> Community football, youth training & coaching, tournaments, sports equipment support, life-skills education, mentorship, and sports-based peacebuilding.</p>
+      </div>
+
+      <div class="pillar">
+        <div class="pillar-number">PILLAR 2</div>
+        <h3>Talent Development & Creative Arts</h3>
+        <p>We believe every individual has unique abilities that deserve the chance to grow.</p>
+        <p><strong>Key Areas:</strong> Music, dance, comedy, drama, poetry, visual arts, digital content creation, and creative mentorship.</p>
+        <p><strong>Talent Unbound</strong> – <em>“Talent Has No Borders”</em> is our flagship initiative that identifies, promotes, and supports emerging creative talent.</p>
+      </div>
+
+      <div class="pillar">
+        <div class="pillar-number">PILLAR 3</div>
+        <h3>Digital Skills & Technology</h3>
+        <p>Equipping young people with practical digital knowledge for education, employment, and entrepreneurship.</p>
+        <p><strong>Key Areas:</strong> Computer literacy, online safety, graphic design, photography & videography, digital marketing, and digital entrepreneurship.</p>
+      </div>
+
+      <div class="pillar">
+        <div class="pillar-number">PILLAR 4</div>
+        <h3>Education & Leadership Development</h3>
+        <p>Promoting educational encouragement, mentorship, and leadership skills for vulnerable children and youth.</p>
+      </div>
+
+      <div class="pillar">
+        <div class="pillar-number">PILLAR 5</div>
+        <h3>Women’s Skills & Livelihoods</h3>
+        <p>Supporting women and young mothers with vocational skills, entrepreneurship, and economic empowerment.</p>
+      </div>
+
+      <div class="pillar">
+        <div class="pillar-number">PILLAR 6</div>
+        <h3>Peacebuilding & Community Action</h3>
+        <p>Strengthening social cohesion, dialogue, mutual respect, and peaceful coexistence between refugee and host communities.</p>
+      </div>
+
+      <h2>8. Community Impact</h2>
+      <div class="impact-grid">
+        <div class="impact-card">
+          <div class="number">350+</div>
+          <div class="label">Children Reached</div>
+        </div>
+        <div class="impact-card">
+          <div class="number">150+</div>
+          <div class="label">Children Receiving Direct Support</div>
+        </div>
+        <div class="impact-card">
+          <div class="number">1,000+</div>
+          <div class="label">Youth & Children Reached Every 3 Months</div>
+        </div>
+      </div>
+
+      <h2>9. Partnerships & Collaboration</h2>
+      <p>GRSEI welcomes collaboration with local and international nonprofit organizations, UN agencies, governments, educational institutions, sports organizations, foundations, and private-sector partners committed to social impact.</p>
+
+      <h2>10. Leadership</h2>
+      <p><strong>Founder & Authorized Representative:</strong> Kwizera Sebastien</p>
+      <p>His vision for GRSEI is centered on empowering vulnerable communities through sports, education, creativity, digital opportunities, women’s development, and peacebuilding.</p>
+
+      <h2>11. Our Commitment</h2>
+      <div class="highlight-box">
+        Every child is valued and encouraged to reach their potential.<br>
+        Every young person has opportunities to learn, grow, and lead.<br>
+        Every woman has opportunities to develop skills and economic independence.<br>
+        Refugee and host communities live with dignity and mutual respect.
+      </div>
+
+      <div class="contact-box">
+        <h3 style="color:white; margin-top:0;">Official Contact</h3>
+        <p style="margin-bottom:8px;"><strong>Website:</strong> <a href="https://www.grseirefugeesports.org">www.grseirefugeesports.org</a></p>
+        <p style="margin-bottom:8px;"><strong>Email:</strong> <a href="mailto:contact@grseirefugeesports.org">contact@grseirefugeesports.org</a></p>
+        <p style="margin-bottom:0;"><strong>Country:</strong> Republic of Burundi, East Africa</p>
+      </div>
+
+    </div>
+
+    <div class="footer">
+      © 2026 Giharo Refugee Sports & Entertainment Initiative (GRSEI)<br>
+      Empowering Young Lives. Building Peace.
+    </div>
+
+  </div>
+</body>
+</html>
