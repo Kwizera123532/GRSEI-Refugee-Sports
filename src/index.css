@@ -565,3 +565,164 @@ button[class*="bg-"]:hover, a[class*="bg-"]:hover {
   outline: 2px solid #f044b2 !important;
   outline-offset: 3px;
 }
+
+
+/* ==========================================================
+   GRSEI — NEON GLASS / AURORA THEME
+   Visual direction matched to the supplied blue-cyan-purple
+   reference. CSS only: preserve content, layout and behavior.
+   ========================================================== */
+:root {
+  color-scheme: dark;
+  --grsei-bg: #07091c;
+  --grsei-surface: #111638;
+  --grsei-surface-raised: #171d4a;
+  --grsei-border: rgba(130, 157, 255, .30);
+  --grsei-text: #f7f8ff;
+  --grsei-muted: #b8c5ed;
+  --grsei-pink: #f04bd8;
+  --grsei-purple: #794dff;
+  --grsei-neon-gradient: linear-gradient(110deg, #ed48d7 0%, #8457ff 48%, #00c8ff 100%);
+}
+html, body, #root {
+  color-scheme: dark !important;
+  background: #07091c !important;
+  color: #f7f8ff !important;
+}
+body {
+  background:
+    radial-gradient(ellipse at 12% 8%, rgba(116, 46, 255, .25), transparent 34rem),
+    radial-gradient(ellipse at 88% 18%, rgba(0, 174, 255, .18), transparent 36rem),
+    radial-gradient(ellipse at 50% 88%, rgba(226, 49, 211, .12), transparent 42rem),
+    #07091c !important;
+}
+header.sticky {
+  background: rgba(7, 9, 28, .88) !important;
+  border-color: rgba(118, 142, 255, .24) !important;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .34), 0 1px 0 rgba(91, 126, 255, .15) !important;
+  backdrop-filter: blur(24px) saturate(155%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(155%) !important;
+}
+header.sticky a,
+header.sticky button,
+header.sticky nav {
+  color: #eef2ff !important;
+}
+header.sticky a span {
+  color: #f7f8ff !important;
+}
+header.sticky nav a {
+  border-bottom-color: transparent;
+}
+header.sticky nav a:hover,
+header.sticky nav a:focus-visible {
+  color: #6feaff !important;
+  border-bottom-color: #9a6bff !important;
+}
+header.sticky nav a[aria-current="page"] {
+  color: #ffffff !important;
+  border-bottom-color: #35d7ff !important;
+}
+header.sticky a[href*="globalgiving"],
+header.sticky a[class*="bg-gradient"],
+header.sticky nav a[class*="bg-"] {
+  background: linear-gradient(105deg, #e83ed1 0%, #8954ff 52%, #08bfff 100%) !important;
+  color: #fff !important;
+  border: 1px solid rgba(151, 196, 255, .35) !important;
+  box-shadow: 0 8px 28px rgba(82, 91, 255, .34), 0 0 22px rgba(0, 199, 255, .15) !important;
+}
+header.sticky #mobile-navigation {
+  background: rgba(12, 16, 48, .98) !important;
+  border-color: var(--grsei-border) !important;
+}
+main, main > div {
+  color: var(--grsei-text);
+}
+.bg-white, .bg-slate-50, .bg-gray-50, .bg-zinc-50,
+.bg-neutral-50, .bg-stone-50, .bg-alabaster, .bg-ivory,
+.bg-slate-100, .bg-gray-100, .bg-zinc-100,
+.bg-neutral-100, .bg-stone-100 {
+  background-color: #111638 !important;
+}
+.grsei-3d-card, .grsei-card-editorial, .grsei-slider-3d-card,
+.grsei-3d-glass, .grsei-card-3d {
+  background: linear-gradient(145deg, rgba(38, 48, 119, .72), rgba(13, 18, 54, .92)) !important;
+  border: 1px solid rgba(128, 155, 255, .38) !important;
+  border-radius: 1.15rem;
+  box-shadow:
+    0 18px 48px rgba(0, 0, 0, .42),
+    0 0 26px rgba(81, 83, 255, .12),
+    inset 0 1px 0 rgba(255, 255, 255, .12) !important;
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+}
+.grsei-3d-card:hover, .grsei-card-editorial:hover,
+.grsei-slider-3d-card:hover, .grsei-3d-glass:hover {
+  border-color: rgba(68, 220, 255, .72) !important;
+  box-shadow: 0 22px 58px rgba(0,0,0,.5), 0 0 32px rgba(90,115,255,.24) !important;
+}
+.text-slate-950, .text-slate-900, .text-slate-800,
+.text-gray-950, .text-gray-900, .text-gray-800,
+.text-zinc-900, .text-neutral-900, .text-stone-900,
+.text-\[\#0A2240\] {
+  color: #f7f8ff !important;
+}
+.text-slate-700, .text-gray-700, .text-zinc-700,
+.text-neutral-700, .text-stone-700,
+.text-slate-600, .text-gray-600, .text-zinc-600,
+.text-neutral-600, .text-stone-600 {
+  color: #c3cff3 !important;
+}
+.text-gold-brand, .text-gold-warm, .text-emerald-brand,
+.text-cerulean-brand {
+  color: #71eaff !important;
+}
+.border-slate-100, .border-slate-200, .border-slate-300,
+.border-gray-100, .border-gray-200, .border-gray-300,
+.border-zinc-200, .border-neutral-200, .border-stone-200,
+hr {
+  border-color: rgba(130, 157, 255, .26) !important;
+}
+input, select, textarea {
+  color: #f7f8ff !important;
+  background: rgba(15, 21, 61, .94) !important;
+  border: 1px solid rgba(132, 160, 255, .34) !important;
+  border-radius: .85rem;
+}
+input::placeholder, textarea::placeholder {
+  color: #9eaddb !important;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: #42dfff !important;
+  box-shadow: 0 0 0 3px rgba(65, 213, 255, .15), 0 0 22px rgba(89, 104, 255, .18) !important;
+}
+button[class*="bg-"], a[class*="bg-"] {
+  color: #fff !important;
+}
+.grsei-wash-warm, .grsei-wash-seasonal {
+  background:
+    radial-gradient(circle at 8% 12%, rgba(110, 63, 255, .30), transparent 42%),
+    radial-gradient(circle at 90% 22%, rgba(0, 195, 255, .20), transparent 42%),
+    radial-gradient(circle at 55% 100%, rgba(235, 54, 209, .16), transparent 45%),
+    linear-gradient(145deg, #080b25 0%, #15194a 52%, #080b25 100%) !important;
+}
+.grsei-3d-glass {
+  background: linear-gradient(145deg, rgba(89, 105, 255, .23), rgba(21, 28, 83, .48)) !important;
+  border-color: rgba(123, 170, 255, .48) !important;
+  box-shadow: 0 24px 70px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.22) !important;
+}
+.grsei-light-bokeh {
+  background-image:
+    radial-gradient(3px 3px at 14% 28%, rgba(76, 228, 255, .9), transparent 100%),
+    radial-gradient(3px 3px at 26% 68%, rgba(161, 112, 255, .85), transparent 100%),
+    radial-gradient(2px 2px at 41% 22%, rgba(255, 255, 255, .7), transparent 100%),
+    radial-gradient(3px 3px at 62% 76%, rgba(240, 76, 220, .8), transparent 100%),
+    radial-gradient(2px 2px at 78% 30%, rgba(76, 228, 255, .8), transparent 100%) !important;
+}
+a:not([class*="text-"]) { color: #8deaff; }
+a:hover { color: #f28be8; }
+:focus-visible { outline: 2px solid #45dcff !important; outline-offset: 3px; }
+::selection { color: #fff; background: rgba(117, 77, 255, .65); }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
