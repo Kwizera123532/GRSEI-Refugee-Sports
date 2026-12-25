@@ -206,6 +206,17 @@ function mergeCmsWithDefaults(loaded: CmsState): CmsState {
     },
     talentUnbound: mergedTalentUnbound,
     programmes: mergedProgrammes,
+    partners: [
+      ...(Array.isArray(loaded.partners) ? loaded.partners : DEFAULT_CMS_STATE.partners),
+      ...DEFAULT_CMS_STATE.partners.filter(
+        (defaultPartner) =>
+          ['ref-global-compact-on-refugees', 'ref-unhcr'].includes(defaultPartner.id) &&
+          !(Array.isArray(loaded.partners) ? loaded.partners : []).some(
+            (partner) => partner.id === defaultPartner.id ||
+              partner.name?.trim().toLowerCase() === defaultPartner.name.trim().toLowerCase()
+          )
+      ),
+    ],
     paymentProviders: DEFAULT_CMS_STATE.paymentProviders,
     googleAds: {
       ...(DEFAULT_CMS_STATE.googleAds || { googleAdsId: '' }),
