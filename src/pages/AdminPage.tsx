@@ -1242,7 +1242,7 @@ export function AdminPage() {
           title="Set New Administrator Password | GRSEI"
           description="Set a new password for your GRSEI administrator account."
         />
-        <section className="min-h-[75vh] flex items-center justify-center bg-[#050B14] py-16 px-4">
+        <section className="grsei-admin-theme min-h-[75vh] flex items-center justify-center py-16 px-4">
           <div className="w-full max-w-md grsei-card-3d rounded-2xl p-8 space-y-6">
             <div className="space-y-3 text-center">
               <div className="inline-flex p-2 rounded-xl bg-white/95 mx-auto">
@@ -1493,7 +1493,8 @@ export function AdminPage() {
       />
 
       {/* Clean Compact Top Header */}
-      <div className="bg-[#0A2240] text-white border-b border-white/10">
+      <div className="grsei-admin-theme">
+      <div className="grsei-admin-topbar text-white border-b border-white/10">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -1542,12 +1543,12 @@ export function AdminPage() {
       </div>
 
       {/* Main Sidebar + Content Shell */}
-      <div className="min-h-[80vh] bg-[#F1F5F9]">
+      <div className="grsei-admin-workspace min-h-[80vh]">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex flex-col lg:flex-row gap-6 items-start">
             {/* Sidebar Navigation */}
             <aside
-              className={`${
+              className={`grsei-admin-sidebar ${
                 mobileNavOpen ? 'block' : 'hidden'
               } lg:block w-full lg:w-64 shrink-0 bg-[#0A2240] text-white rounded-2xl p-4 shadow-lg lg:sticky lg:top-24`}
             >
@@ -1572,7 +1573,7 @@ export function AdminPage() {
                             }}
                             className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 text-xs sm:text-sm font-medium rounded-xl transition-colors cursor-pointer ${
                               active
-                                ? 'bg-[#15803D] text-white shadow-sm'
+                                ? 'grsei-admin-nav-active text-white shadow-sm'
                                 : 'text-slate-200 hover:bg-white/10 hover:text-white'
                             }`}
                           >
