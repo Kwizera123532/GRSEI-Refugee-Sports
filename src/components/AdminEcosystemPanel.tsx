@@ -26,6 +26,7 @@ export function AdminEcosystemPanel({
 }: AdminEcosystemPanelProps) {
   const [data, setData] = useState<AdminEcosystemData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [section, setSection] = useState<'verification' | 'monetization' | 'coins'>('verification');
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -33,6 +34,7 @@ export function AdminEcosystemPanel({
     setLoading(true);
     const next = await fetchAdminEcosystem(accessToken);
     setData(next);
+    setLoadError(next ? null : 'Secure ecosystem data could not be loaded. Check the Worker service and administrator permissions, then refresh.');
     setLoading(false);
   }, [accessToken]);
 
@@ -148,9 +150,14 @@ export function AdminEcosystemPanel({
       </div>
 
       {/* Queue Cards */}
-      <div className="bg-white border border-white/10 rounded-2xl divide-y divide-slate-100 overflow-hidden">
+      <div className="bg-[#09090F] border border-white/10 rounded-2xl divide-y divide-white/10 overflow-hidden">
         {loading ? (
           <p className="p-8 text-center text-sm text-slate-400">Loading requests...</p>
+        ) : loadError ? (
+          <div className="p-8 text-center space-y-3">
+            <p className="text-sm text-rose-300">{loadError}</p>
+            <button type="button" onClick={() => void load()} className="px-4 py-2 rounded-lg text-xs font-semibold bg-white/10 text-white hover:bg-white/15">Try again</button>
+          </div>
         ) : section === 'verification' ? (
           !data?.verificationRequests.length ? (
             <p className="p-8 text-center text-sm text-slate-400">
