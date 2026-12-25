@@ -7,6 +7,14 @@ import {
   UtensilsCrossed,
   ShieldCheck,
   Handshake,
+  Users,
+  Trophy,
+  TrendingUp,
+  Dribbble,
+  Palette,
+  Laptop,
+  GraduationCap,
+  Heart,
   Pin,
 } from 'lucide-react';
 import { useCms } from '../context/CmsContext';
@@ -44,109 +52,116 @@ export function HomePage() {
         description="Support refugee and vulnerable children in Giharo, Burundi with a Christmas & New Year meal and year-round opportunity through sports, education, creative arts, and peacebuilding."
       />
 
-      {/* 1. Ultra-Crisp 3D Hero with Subtle Warm Festive Lights */}
-      <section className="relative bg-[#041022] text-white overflow-hidden">
+      {/* Premium GRSEI Aurora Glass Hero */}
+      <section className="grsei-home-hero relative isolate overflow-hidden text-white">
         <div className="absolute inset-0">
           <ResilientImage
             src={heroImg}
-            alt="Refugee and host-community youth gathered together on the GRSEI pitch in Giharo, Burundi"
-            className="w-full h-full object-cover object-center scale-[1.02]"
-            fallbackTitle="GRSEI Youth Sports & Peacebuilding"
+            alt="GRSEI children and young people taking part in sports and community activities in Giharo, Burundi"
+            className="h-full w-full object-cover object-center"
+            fallbackTitle="GRSEI Youth Sports and Community"
           />
-          <div
-            className="absolute inset-0 bg-gradient-to-r from-[#041022]/94 via-[#06152B]/78 to-[#06152B]/35"
-            aria-hidden="true"
-          />
-          <div
-            className="absolute inset-0 bg-gradient-to-t from-[#041022]/85 via-transparent to-[#041022]/40"
-            aria-hidden="true"
-          />
-          <div className="grsei-light-bokeh absolute inset-0 opacity-75" aria-hidden="true" />
+          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(5,7,28,.96)_0%,rgba(7,9,38,.78)_42%,rgba(7,9,38,.28)_100%)]" aria-hidden="true" />
+          <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(5,7,28,.82)_0%,transparent_38%,rgba(5,7,28,.18)_100%)]" aria-hidden="true" />
+          <div className="grsei-aurora-orb grsei-aurora-orb-pink" aria-hidden="true" />
+          <div className="grsei-aurora-orb grsei-aurora-orb-blue" aria-hidden="true" />
+          <div className="grsei-aurora-grid" aria-hidden="true" />
         </div>
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 lg:py-32">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center grsei-3d-stage">
-            <div className="lg:col-span-7 space-y-6 grsei-reveal">
-              <p className="text-xs sm:text-sm font-semibold uppercase tracking-[0.2em] text-[#FDE68A]">
-                Giharo, Burundi · Grassroots Humanitarian Initiative
-              </p>
+        <div className="relative z-10 mx-auto max-w-[1440px] px-5 pb-8 pt-10 sm:px-8 sm:pt-14 lg:px-12 lg:pt-16">
+          <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(330px,.85fr)] lg:gap-10">
+            <div className="max-w-3xl space-y-5 sm:space-y-6">
+              <div className="grsei-hero-eyebrow inline-flex items-center gap-2 rounded-full px-4 py-2 text-[10px] font-bold uppercase tracking-[.13em] sm:text-xs">
+                <span className="h-2 w-2 rounded-full bg-cyan-300 shadow-[0_0_12px_#22d3ee]" />
+                Empowering Youth Through Sport, Education and Peace
+              </div>
 
-              <h1 className="font-serif text-4xl sm:text-5xl lg:text-[4rem] font-semibold tracking-tight leading-[1.06] text-white drop-shadow-[0_6px_22px_rgba(0,0,0,0.45)]">
-                Hope, Dignity &amp; Peace for Every Child.
+              <h1 className="max-w-3xl text-[2.55rem] font-extrabold leading-[1.03] tracking-[-.045em] text-white drop-shadow-[0_5px_28px_rgba(0,0,0,.45)] sm:text-6xl lg:text-[4.25rem]">
+                Hope, Dignity &amp; <span className="grsei-neon-word">Peace</span> for Every Child.
               </h1>
 
-              <p className="text-base sm:text-lg text-slate-100/95 leading-relaxed max-w-xl">
-                Community-led in Burundi—turning displacement into lasting opportunity through youth sports, education, creative talent, and compassionate care.
+              <p className="max-w-2xl text-sm leading-relaxed text-blue-50/95 sm:text-base lg:text-lg">
+                Community-led in Burundi — turning displacement into lasting opportunity through youth sports, education, creative talent, and compassionate care.
               </p>
 
-              <div className="pt-2 flex flex-wrap items-center gap-4">
+              <div className="flex flex-wrap items-center gap-3 pt-1">
                 <a
                   href={primaryDonateUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() =>
-                    trackDonationCheckoutInitiated(cms.googleAds, { source: 'home_hero_christmas' })
-                  }
-                  className="inline-flex items-center justify-center gap-2 px-6 py-4 text-sm sm:text-base font-semibold text-[#041022] bg-gradient-to-r from-[#FDE68A] via-[#F59E0B] to-[#D97706] hover:brightness-105 rounded-xl shadow-[0_14px_34px_-10px_rgba(245,158,11,0.75)] transition-all duration-150 whitespace-nowrap"
+                  onClick={() => trackDonationCheckoutInitiated(cms.googleAds, { source: 'home_hero_christmas' })}
+                  className="grsei-neon-cta inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-bold text-white sm:px-6 sm:text-base"
                 >
-                  <HeartHandshake className="w-4 h-4" aria-hidden="true" />
+                  <HeartHandshake className="h-4 w-4" aria-hidden="true" />
                   <span>Donate for Christmas &amp; New Year</span>
-                  <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </a>
-
                 <Link
                   to="/about"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-4 text-sm sm:text-base font-semibold text-white border border-white/35 bg-white/10 hover:bg-white hover:text-[#0A2240] backdrop-blur-md rounded-xl transition-all duration-150 whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-cyan-100/35 bg-slate-950/35 px-5 py-3.5 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,.16)] backdrop-blur-xl transition hover:border-cyan-200/70 hover:bg-blue-950/65 sm:text-base"
                 >
-                  <span>Our Story</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  <span className="grid h-5 w-5 place-items-center rounded-full border border-white/80"><ArrowRight className="h-3 w-3" /></span>
+                  Our Story
                 </Link>
               </div>
             </div>
 
-            {/* 3D Floating Glass Impact Panel */}
-            <div className="lg:col-span-5">
-              <div className="grsei-3d-glass rounded-2xl p-6 sm:p-8 space-y-6">
-                <div className="flex items-center justify-between border-b border-white/15 pb-4">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#FDE68A]">
-                    Verified Reach
-                  </p>
-                  <ShieldCheck className="w-4 h-4 text-emerald-300" aria-hidden="true" />
+            <div className="relative mx-auto w-full max-w-[560px] lg:min-h-[420px]">
+              <div className="grsei-hero-photo-frame relative mx-auto h-[280px] w-[82%] overflow-hidden rounded-[2rem] sm:h-[390px] lg:h-[450px] lg:w-[88%]">
+                <ResilientImage
+                  src={GENERATED_IMAGES.sportAction}
+                  alt="Young GRSEI participant taking part in a football activity"
+                  className="h-full w-full object-cover object-center"
+                  fallbackTitle="GRSEI Young Athlete"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#080a2b]/65 via-transparent to-transparent" />
+                <div className="absolute bottom-4 left-4 rounded-full border border-white/25 bg-[#11164c]/65 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-xl">
+                  GRSEI · Giharo, Burundi
                 </div>
+              </div>
 
-                <div className="space-y-5 divide-y divide-white/12">
-                  {VERIFIED_IMPACT_STATS.map((stat, idx) => (
-                    <div key={stat.id} className={idx === 0 ? '' : 'pt-4'}>
-                      <div className="flex items-baseline justify-between gap-4">
-                        <span className="font-serif text-3xl sm:text-4xl font-semibold text-white tabular-nums tracking-tight">
-                          {stat.value}
-                        </span>
-                        <span className="text-xs font-semibold uppercase tracking-wider text-emerald-300 text-right">
-                          {stat.label}
-                        </span>
+              <div className="pointer-events-none absolute -left-1 top-8 h-24 w-24 rounded-full bg-fuchsia-500/30 blur-3xl sm:h-36 sm:w-36" />
+              <div className="pointer-events-none absolute -right-2 bottom-12 h-28 w-28 rounded-full bg-cyan-400/30 blur-3xl sm:h-40 sm:w-40" />
+
+              <div className="grsei-impact-stack absolute -right-1 top-1/2 z-10 w-[48%] -translate-y-1/2 space-y-3 sm:-right-2 sm:w-[46%] lg:-right-5">
+                {VERIFIED_IMPACT_STATS.map((stat, idx) => {
+                  const StatIcon = idx === 0 ? Users : idx === 1 ? Trophy : TrendingUp;
+                  return (
+                    <div key={stat.id} className="grsei-impact-mini flex items-center gap-3 rounded-2xl p-3 sm:gap-4 sm:p-4">
+                      <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl sm:h-11 sm:w-11 ${idx === 1 ? 'bg-fuchsia-500/20 text-fuchsia-200' : idx === 2 ? 'bg-cyan-400/20 text-cyan-200' : 'bg-violet-500/25 text-violet-100'}`}>
+                        <StatIcon className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
                       </div>
-                      <p className="mt-1 text-xs sm:text-sm text-slate-200/90 leading-relaxed">
-                        {stat.subtitle}
-                      </p>
+                      <div className="min-w-0">
+                        <div className="text-xl font-extrabold leading-none tracking-tight text-white sm:text-2xl">{stat.value}</div>
+                        <div className="mt-1 text-[9px] font-semibold leading-tight text-blue-50 sm:text-[11px]">{stat.label}</div>
+                        <div className="mt-1 hidden text-[9px] leading-tight text-blue-100/75 sm:block">{stat.subtitle}</div>
+                      </div>
                     </div>
-                  ))}
-                </div>
-
-                <div className="pt-2 border-t border-white/15">
-                  <Link
-                    to="/impact"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FDE68A] hover:text-white transition-colors"
-                  >
-                    <span>Explore full impact report in menu</span>
-                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                  </Link>
-                </div>
+                  );
+                })}
               </div>
             </div>
           </div>
-        </div>
 
-        <FestiveLights variant="section" className="relative z-10 pb-1" />
+          <div className="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:grid-cols-3 lg:grid-cols-6">
+            {[
+              { title: 'Sport for Development', icon: Dribbble, to: '/our-work', tone: 'pink' },
+              { title: 'Talent Development & Creative Arts', icon: Palette, to: '/our-work', tone: 'violet' },
+              { title: 'Digital Skills & Technology', icon: Laptop, to: '/our-work', tone: 'blue' },
+              { title: 'Education & Leadership', icon: GraduationCap, to: '/our-work', tone: 'pink' },
+              { title: "Women’s Skills & Livelihoods", icon: Heart, to: '/our-work', tone: 'violet' },
+              { title: 'Peacebuilding & Community Action', icon: Handshake, to: '/our-work', tone: 'blue' },
+            ].map((item) => {
+              const PillarIcon = item.icon;
+              return (
+                <Link key={item.title} to={item.to} className={`grsei-pillar-card grsei-pillar-${item.tone} group flex min-h-[94px] flex-col items-center justify-center gap-2 rounded-2xl px-3 py-4 text-center transition duration-300 hover:-translate-y-1 sm:min-h-[108px]`}>
+                  <PillarIcon className="h-6 w-6 text-fuchsia-300 drop-shadow-[0_0_12px_rgba(217,70,239,.75)] transition group-hover:scale-110 sm:h-7 sm:w-7" aria-hidden="true" />
+                  <span className="text-[11px] font-bold leading-snug text-white sm:text-xs">{item.title}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
       </section>
 
       {/* 2. Christmas & New Year Food & Hope Appeal (Noël & Bonne Année) */}
