@@ -3,8 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { BrowserRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
+import { Capacitor } from '@capacitor/core';
 import { CmsProvider } from './context/CmsContext';
 import { GoogleTagTracker } from './components/GoogleTagTracker';
 import { Layout } from './components/Layout';
@@ -25,10 +26,24 @@ import { DeploymentPage } from './pages/DeploymentPage';
 import { UnsubscribePage } from './pages/UnsubscribePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
+function NativeEntryRedirect() {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (Capacitor.isNativePlatform() && pathname === '/') {
+      navigate('/talent-unbound', { replace: true });
+    }
+  }, [pathname, navigate]);
+
+  return null;
+}
+
 export default function App() {
   return (
     <CmsProvider>
       <BrowserRouter>
+        <NativeEntryRedirect />
         <GoogleTagTracker />
         <Layout>
           <Routes>

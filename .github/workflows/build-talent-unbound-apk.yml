@@ -1,0 +1,167 @@
+name: Build Talent Unbound APK & AAB
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'App loading mode (live_url recommended for /api sync, bundled for offline)'
+        required: true
+        default: 'live_url'
+        type: choice
+        options:
+          - live_url
+          - bundled
+      live_url:
+        description: 'Live URL when mode=live_url'
+        required: false
+        default: 'https://www.grseirefugeesports.org/talent-unbound'
+        type: string
+      version_name:
+        description: 'Store Version Name (e.g. 1.0.0)'
+        required: false
+        default: '1.0.0'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    name: Compile Official APK & Play Store AAB
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Set up Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install ImageMagick for Android launcher icons
+        run: sudo apt-get update && sudo apt-get install -y imagemagick
+
+      - name: Install npm dependencies
+        run: npm ci || npm install
+
+      - name: Build Talent Unbound web bundle
+        run: npm run build
+
+      - name: Initialize & sync Capacitor Android project
+        env:
+          CAP_SERVER_URL: ${{ (github.event.inputs.mode == 'bundled') && '' || (github.event.inputs.live_url || 'https://www.grseirefugeesports.org/talent-unbound') }}
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Generate official Talent Unbound Android launcher icons
+        run: |
+          ICON_SRC="public/talent-unbound-icon.png"
+          if [ ! -f "$ICON_SRC" ]; then
+            echo "Missing $ICON_SRC"
+            exit 1
+          fi
+          RES="android/app/src/main/res"
+          for entry in "mdpi:48:108" "hdpi:72:162" "xhdpi:96:216" "xxhdpi:144:324" "xxxhdpi:192:432"; do
+            DENSITY="${entry%%:*}"
+            REST="${entry#*:}"
+            SIZE="${REST%%:*}"
+            FG_SIZE="${REST#*:}"
+            mkdir -p "$RES/mipmap-$DENSITY"
+            convert "$ICON_SRC" -resize "${SIZE}x${SIZE}" -background "#06020A" -gravity center -extent "${SIZE}x${SIZE}" "$RES/mipmap-$DENSITY/ic_launcher.png"
+            convert "$ICON_SRC" -resize "${SIZE}x${SIZE}" -background "#06020A" -gravity center -extent "${SIZE}x${SIZE}" "$RES/mipmap-$DENSITY/ic_launcher_round.png"
+            convert "$ICON_SRC" -resize "$((FG_SIZE * 68 / 100))x$((FG_SIZE * 68 / 100))" -background none -gravity center -extent "${FG_SIZE}x${FG_SIZE}" "$RES/mipmap-$DENSITY/ic_launcher_foreground.png"
+          done
+
+      - name: Decode Play Store release keystore (if secrets are configured)
+        id: signing
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > android/app/release-keystore.jks
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "KEYSTORE_FILE=release-keystore.jks" >> "$GITHUB_ENV"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configure Android permissions, OLED dark theme & versioning
+        env:
+          APP_VERSION_CODE: ${{ github.run_number }}
+          APP_VERSION_NAME: ${{ github.event.inputs.version_name || '1.0.0' }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: node scripts/configure-android-project.mjs
+
+      - name: Build installable APK (Direct Phone / Xender)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Build Store Release APK & AAB (Google Play / Aptoide / Amazon)
+        working-directory: android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          ./gradlew bundleRelease assembleRelease --no-daemon
+
+      - name: Organize downloadable APK & AAB files
+        run: |
+          mkdir -p release-output
+          if [ -f "android/app/build/outputs/apk/debug/app-debug.apk" ]; then
+            cp android/app/build/outputs/apk/debug/app-debug.apk release-output/Talent-Unbound-Install-Debug.apk
+          fi
+          if [ -f "android/app/build/outputs/apk/release/app-release.apk" ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk release-output/Talent-Unbound-Store-Signed.apk
+          elif [ -f "android/app/build/outputs/apk/release/app-release-unsigned.apk" ]; then
+            cp android/app/build/outputs/apk/release/app-release-unsigned.apk release-output/Talent-Unbound-Release-Unsigned.apk
+          fi
+          if [ -f "android/app/build/outputs/bundle/release/app-release.aab" ]; then
+            cp android/app/build/outputs/bundle/release/app-release.aab release-output/Talent-Unbound-GooglePlay.aab
+          fi
+          ls -lh release-output/
+
+      - name: Upload APK Artifact (Phone / Aptoide / Amazon / Xender)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Talent-Unbound-APK
+          path: release-output/*.apk
+          retention-days: 30
+
+      - name: Upload AAB Artifact (Google Play Store)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Talent-Unbound-GooglePlay-AAB
+          path: release-output/*.aab
+          retention-days: 30
+
+      - name: Attach APK & AAB to GitHub Release (on v* tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-output/*
