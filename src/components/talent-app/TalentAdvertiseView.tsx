@@ -79,25 +79,25 @@ export function TalentAdvertiseView({
     }
     setBusy(true);
     try {
-      const res = await fetch('/api/contact', {
+      const res = await fetch('/api/talent/ads/request', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: name.trim(),
           email: email.trim(),
-          organization: brand.trim() || 'Advertiser',
-          organizationType: 'Talent Unbound Ad Campaign',
-          subject: `[Talent Unbound Ads] ${adType}${budget ? ` — ${budget}` : ''}`,
-          message: notes.trim() || `Interested in launching ${adType} on Talent Unbound.`,
-          formLoadedAt: Date.now() - 4000,
+          companyName: brand.trim() || name.trim(),
+          adType,
+          budgetUsd: budget.trim(),
+          notes: notes.trim() || `Interested in launching ${adType} on Talent Unbound.`,
         }),
       });
-      if (res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (res.ok && data.ok) {
         setSent(true);
         setNotes('');
-        onFlash('ok', 'Ad campaign inquiry sent to GRSEI!');
+        onFlash('ok', 'Ad request sent directly to GRSEI Support & Admin!');
       } else {
-        onFlash('err', 'Could not send inquiry right now.');
+        onFlash('err', data.error || 'Could not send inquiry right now.');
       }
     } catch {
       onFlash('err', 'Network error while sending campaign request.');

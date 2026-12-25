@@ -1,5 +1,7 @@
 import React from 'react';
 
+export const TALENT_OFFICIAL_ICON_URL = '/talent-unbound-icon.png';
+
 export function formatCompactCount(n: number): string {
   const num = Number(n) || 0;
   if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
@@ -18,44 +20,32 @@ export function TalentEmblem({
 }) {
   return (
     <div
-      className={`rounded-full flex items-center justify-center shrink-0 select-none ${
+      className={`rounded-2xl flex items-center justify-center shrink-0 select-none overflow-hidden ${
         ring
-          ? 'p-[2px] bg-gradient-to-tr from-[#EC008C] via-[#A855F7] to-[#7C3AED] shadow-[0_0_22px_rgba(236,0,140,0.45)]'
+          ? 'p-[2px] bg-gradient-to-tr from-[#EC008C] via-[#A855F7] to-[#7C3AED] shadow-[0_0_24px_rgba(236,0,140,0.48)]'
           : ''
       } ${className}`}
       style={{ width: size, height: size }}
     >
-      <div className="w-full h-full rounded-full bg-[#09030F] flex items-center justify-center overflow-hidden">
-        <svg
-          viewBox="0 0 100 100"
-          className="w-[74%] h-[74%]"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
-        >
-          <defs>
-            <linearGradient id="tuStarGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#EC008C" />
-              <stop offset="55%" stopColor="#D946EF" />
-              <stop offset="100%" stopColor="#7C3AED" />
-            </linearGradient>
-          </defs>
-          {/* Rising stylized star-figure inspired by Talent Unbound emblem */}
-          <path
-            d="M22 76 L46 42 L18 36 L52 30 L64 14 L68 32 L86 30 L64 46 L72 78 L50 56 Z"
-            fill="url(#tuStarGrad)"
-          />
-          <circle cx="57" cy="24" r="6" fill="#FF3BA7" />
-        </svg>
-      </div>
+      <img
+        src={TALENT_OFFICIAL_ICON_URL}
+        alt="Talent Unbound Official Logo"
+        className="w-full h-full object-cover rounded-[inherit]"
+        loading="eager"
+        decoding="async"
+      />
     </div>
   );
 }
 
 export function TalentWordmark({ compact = false }: { compact?: boolean }) {
   return (
-    <span className="inline-flex flex-col leading-[0.95] font-extrabold tracking-tight select-none">
-      <span className={`${compact ? 'text-[14px]' : 'text-[16px]'} text-white`}>Talent</span>
-      <span className={`${compact ? 'text-[13px]' : 'text-[15px]'} text-[#EC008C]`}>Unbound</span>
+    <span className="inline-flex items-center gap-2 select-none">
+      <TalentEmblem size={compact ? 26 : 30} ring={false} className="rounded-lg shadow-[0_0_14px_rgba(236,0,140,0.45)]" />
+      <span className="inline-flex flex-col leading-[0.95] font-extrabold tracking-tight">
+        <span className={`${compact ? 'text-[13px]' : 'text-[15px]'} text-white`}>Talent</span>
+        <span className={`${compact ? 'text-[12px]' : 'text-[14px]'} text-[#EC008C]`}>Unbound</span>
+      </span>
     </span>
   );
 }

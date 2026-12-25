@@ -22,6 +22,8 @@ import type {
   TalentPost,
   TalentPublicProfile,
   TalentSound,
+  TalentSponsoredAd,
+  TalentAdRequest,
   TalentStudioStatus,
 } from '../types';
 
@@ -1404,6 +1406,221 @@ export async function reviewAdminEcosystem(
       : { ok: false, error: data.error || 'Could not save decision.' };
   } catch {
     return { ok: false, error: 'Network error.' };
+  }
+}
+
+/* ==================== EMAIL VERIFICATION CODE ==================== */
+export async function sendEmailVerifyCode(
+  accessToken: string
+): Promise<{ ok: boolean; emailDelivered?: boolean; message?: string; error?: string }> {
+  try {
+    const res = await fetch('/api/talent/verify-email/send', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      emailDelivered?: boolean;
+      message?: string;
+      error?: string;
+    };
+    return res.ok && data.ok
+      ? { ok: true, emailDelivered: data.emailDelivered, message: data.message }
+      : { ok: false, error: data.error || 'Could not send verification code.' };
+  } catch {
+    return { ok: false, error: 'Network error.' };
+  }
+}
+
+export async function confirmEmailVerifyCode(
+  accessToken: string,
+  code: string
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch('/api/talent/verify-email/confirm', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ code }),
+    });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+    return res.ok && data.ok
+      ? { ok: true }
+      : { ok: false, error: data.error || 'Invalid code.' };
+  } catch {
+    return { ok: false, error: 'Network error.' };
+  }
+}
+
+/* ==================== SPONSORED ADS & REQUESTS ==================== */
+export async function fetchActiveAds(): Promise<TalentSponsoredAd[]> {
+  try {
+    const res = await fetch('/api/talent/ads');
+    if (!res.ok) return [];
+    const data = (await res.json()) as { ads?: TalentSponsoredAd[] };
+    return Array.isArray(data.ads) ? data.ads : [];
+  } catch {
+    return [];
+  }
+}
+
+export function trackAdImpression(adId: string): void {
+  void fetch(`/api/talent/ads/${encodeURIComponent(adId)}/impression`, { method: 'POST' }).catch(
+    () => undefined
+  );
+}
+
+export function trackAdClick(adId: string): void {
+  void fetch(`/api/talent/ads/${encodeURIComponent(adId)}/click`, { method: 'POST' }).catch(
+    () => undefined
+  );
+}
+
+export async function submitAdRequest(payload: {
+  name: string;
+  email: string;
+  companyName: string;
+  adType: string;
+  budgetUsd?: string;
+  notes: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch('/api/talent/ads/request', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+    return res.ok && data.ok
+      ? { ok: true }
+      : { ok: false, error: data.error || 'Could not submit request.' };
+  } catch {
+    return { ok: false, error: 'Network error.' };
+  }
+}
+
+export async function fetchAdminAds(
+  accessToken: string
+): Promise<{ ads: TalentSponsoredAd[]; requests: TalentAdRequest[] }> {
+  try {
+    const res = await fetch('/api/admin/ads', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!res.ok) return { ads: [], requests: [] };
+    const data = (await res.json()) as {
+      ads?: TalentSponsoredAd[];
+      requests?: TalentAdRequest[];
+    };
+    return {
+      ads: Array.isArray(data.ads) ? data.ads : [],
+      requests: Array.isArray(data.requests) ? data.requests : [],
+    };
+  } catch {
+    return { ads: [], requests: [] };
+  }
+}
+
+export async function createAdminAd(
+  accessToken: string,
+  payload: {
+    companyName: string;
+    title: string;
+    caption: string;
+    adType: string;
+    mediaType: 'image' | 'video';
+    mediaUrl: string;
+    ctaLabel: string;
+    ctaUrl: string;
+    targetRegion: string;
+    budgetUsd?: number;
+    status?: 'active' | 'paused';
+  }
+): Promise<{ ok: boolean; ad?: TalentSponsoredAd; error?: string }> {
+  try {
+    const res = await fetch('/api/admin/ads', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      ad?: TalentSponsoredAd;
+      error?: string;
+    };
+    return res.ok && data.ok
+      ? { ok: true, ad: data.ad }
+      : { ok: false, error: data.error || 'Could not create Sponsored Ad.' };
+  } catch {
+    return { ok: false, error: 'Network error.' };
+  }
+}
+
+export async function updateAdminAdStatus(
+  accessToken: string,
+  id: string,
+  status: 'active' | 'paused' | 'ended'
+): Promise<boolean> {
+  try {
+    const res = await fetch(`/api/admin/ads/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ status }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function deleteAdminAd(accessToken: string, id: string): Promise<boolean> {
+  try {
+    const res = await fetch(`/api/admin/ads/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function updateAdminAdRequestStatus(
+  accessToken: string,
+  id: string,
+  status: 'new' | 'contacted' | 'approved' | 'rejected'
+): Promise<boolean> {
+  try {
+    const res = await fetch(`/api/admin/ads/request/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ status }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function deleteAdminAdRequest(accessToken: string, id: string): Promise<boolean> {
+  try {
+    const res = await fetch(`/api/admin/ads/request/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    return res.ok;
+  } catch {
+    return false;
   }
 }
 

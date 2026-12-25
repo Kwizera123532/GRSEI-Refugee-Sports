@@ -333,6 +333,7 @@ export interface TalentCreator {
   followersCount?: number;
   followingCount?: number;
   postsCount?: number;
+  emailVerified?: boolean;
 }
 
 export interface TalentPublicProfile {
@@ -549,6 +550,40 @@ export interface AdminEcosystemData {
   }>;
   soundsCount: number;
   liveRoomsCount: number;
+}
+
+export interface TalentSponsoredAd {
+  id: string;
+  companyName: string;
+  title: string;
+  caption: string;
+  adType:
+    | 'Sponsored Video Ads'
+    | 'Branded Challenges'
+    | 'Brand Promotions'
+    | 'Creator Partnerships';
+  mediaType: 'image' | 'video';
+  mediaUrl: string;
+  ctaLabel: string;
+  ctaUrl: string;
+  targetRegion: string;
+  budgetUsd?: number;
+  status: 'active' | 'paused' | 'ended';
+  impressions: number;
+  clicks: number;
+  createdAt: string;
+}
+
+export interface TalentAdRequest {
+  id: string;
+  name: string;
+  email: string;
+  companyName: string;
+  adType: string;
+  budgetUsd?: string;
+  notes: string;
+  status: 'new' | 'contacted' | 'approved' | 'rejected';
+  createdAt: string;
 }
 
 

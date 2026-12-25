@@ -40,9 +40,12 @@ interface SettingsProps {
   onOpenInstall: () => void;
   onSignOut: () => void;
   onRequireSignIn: () => void;
+  emailVerified?: boolean;
+  onSendEmailCode?: () => Promise<{ ok: boolean; message?: string; error?: string }>;
+  onConfirmEmailCode?: (code: string) => Promise<{ ok: boolean; error?: string }>;
 }
 
-type SettingsSubPage = 'root' | 'privacy' | 'preferences' | 'screentime' | 'about';
+type SettingsSubPage = 'root' | 'privacy' | 'preferences' | 'screentime' | 'about' | 'verify_email' | 'support';
 
 export function TalentSettingsView({
   displayName,
@@ -57,8 +60,14 @@ export function TalentSettingsView({
   onOpenInstall,
   onSignOut,
   onRequireSignIn,
+  emailVerified,
+  onSendEmailCode,
+  onConfirmEmailCode,
 }: SettingsProps) {
   const [sub, setSub] = useState<SettingsSubPage>('root');
+  const [verifyCodeInput, setVerifyCodeInput] = useState('');
+  const [verifyBusy, setVerifyBusy] = useState(false);
+  const [verifyFeedback, setVerifyFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   // TikTok-style local preferences
   const [privateAccount, setPrivateAccount] = useState<boolean>(() => {
@@ -354,9 +363,176 @@ export function TalentSettingsView({
     );
   }
 
-  /* Root Settings & Privacy (exact screenshot layout) */
+  /* Sub-page: Email Verification Code */
+  if (sub === 'verify_email') {
+    return (
+      <div className="min-h-full bg-[#0D0414] text-white pb-24">
+        <div className="sticky top-0 z-20 px-4 py-3.5 bg-[#12051B]/95 backdrop-blur-md border-b border-white/10 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => setSub('root')}
+            className="p-1.5 -ml-1.5 rounded-full hover:bg-white/10 cursor-pointer"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <h2 className="text-base font-bold">Verify Email Code</h2>
+          <div className="w-8" />
+        </div>
+        <div className="p-4 space-y-4">
+          <div className="p-5 rounded-3xl bg-white/[0.06] border border-white/12 space-y-4 text-center">
+            <TalentEmblem size={60} className="mx-auto" />
+            <div>
+              <h3 className="text-base font-extrabold text-white">
+                {emailVerified ? 'Email Verified ✓' : 'Confirm Your Email'}
+              </h3>
+              <p className="text-xs text-purple-200/75 mt-1">
+                {emailVerified
+                  ? 'Your Talent Unbound account email is verified.'
+                  : 'We send a 6-digit code from TALENT UNBOUND (noreply@talentunbound.com / noreply@grseirefugeesports.org).'}
+              </p>
+            </div>
+            {!emailVerified && isSignedIn && (
+              <>
+                <button
+                  type="button"
+                  disabled={verifyBusy || !onSendEmailCode}
+                  onClick={async () => {
+                    if (!onSendEmailCode) return;
+                    setVerifyBusy(true);
+                    setVerifyFeedback(null);
+                    const res = await onSendEmailCode();
+                    setVerifyBusy(false);
+                    setVerifyFeedback({
+                      type: res.ok ? 'ok' : 'err',
+                      text: res.ok ? res.message || 'Code sent to your email!' : res.error || 'Could not send code.',
+                    });
+                  }}
+                  className="w-full py-2.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {verifyBusy ? 'Sending...' : 'Send 6-Digit Code to My Email'}
+                </button>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={verifyCodeInput}
+                    onChange={(e) => setVerifyCodeInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="123456"
+                    className="flex-1 px-4 py-2.5 rounded-full bg-black/45 border border-white/15 text-center tracking-[0.3em] font-bold text-sm text-white focus:outline-none focus:border-[#EC008C]"
+                  />
+                  <button
+                    type="button"
+                    disabled={verifyBusy || verifyCodeInput.length !== 6 || !onConfirmEmailCode}
+                    onClick={async () => {
+                      if (!onConfirmEmailCode) return;
+                      setVerifyBusy(true);
+                      setVerifyFeedback(null);
+                      const res = await onConfirmEmailCode(verifyCodeInput);
+                      setVerifyBusy(false);
+                      setVerifyFeedback({
+                        type: res.ok ? 'ok' : 'err',
+                        text: res.ok ? 'Email verified successfully!' : res.error || 'Invalid code.',
+                      });
+                    }}
+                    className="px-5 py-2.5 rounded-full bg-[#EC008C] text-xs font-bold cursor-pointer disabled:opacity-40"
+                  >
+                    Verify
+                  </button>
+                </div>
+              </>
+            )}
+            {verifyFeedback && (
+              <p
+                className={`text-xs font-semibold ${
+                  verifyFeedback.type === 'ok' ? 'text-emerald-300' : 'text-rose-300'
+                }`}
+              >
+                {verifyFeedback.text}
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* Sub-page: Live Support & Contact Team */
+  if (sub === 'support') {
+    return (
+      <div className="min-h-full bg-[#0D0414] text-white pb-24">
+        <div className="sticky top-0 z-20 px-4 py-3.5 bg-[#12051B]/95 backdrop-blur-md border-b border-white/10 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => setSub('root')}
+            className="p-1.5 -ml-1.5 rounded-full hover:bg-white/10 cursor-pointer"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <h2 className="text-base font-bold">Support &amp; Live Chat</h2>
+          <div className="w-8" />
+        </div>
+        <div className="p-4 space-y-4">
+          <div className="p-5 rounded-3xl bg-gradient-to-br from-[#3B1063]/80 via-[#1C0B30] to-[#0E0718] border border-[#EC008C]/35 space-y-3">
+            <div className="flex items-center gap-3">
+              <TalentEmblem size={44} />
+              <div>
+                <p className="text-sm font-extrabold text-white">GRSEI Support Team</p>
+                <p className="text-[11px] text-emerald-300 font-semibold flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                  Online · Replies in App &amp; Email
+                </p>
+              </div>
+            </div>
+            <p className="text-xs text-purple-100/80 leading-relaxed">
+              Need help with your account, verification, Sponsored Ads, or collaboration? Start a live chat right here and our team will also receive an immediate alert in our GRSEI inbox.
+            </p>
+            <button
+              type="button"
+              onClick={onOpenHelp}
+              className="w-full py-3 rounded-full bg-gradient-to-r from-[#EC008C] to-[#FF2E93] text-xs font-extrabold cursor-pointer shadow-[0_6px_22px_rgba(236,0,140,0.45)]"
+            >
+              Open Live Chat With GRSEI Team
+            </button>
+          </div>
+          <div className="rounded-3xl bg-white/[0.05] border border-white/10 divide-y divide-white/10 overflow-hidden text-xs">
+            <a
+              href="mailto:contact@grseirefugeesports.org"
+              className="px-4 py-3.5 flex items-center justify-between hover:bg-white/5"
+            >
+              <span className="text-purple-200/80">Official Email</span>
+              <span className="font-semibold text-white">contact@grseirefugeesports.org</span>
+            </a>
+            <a
+              href="mailto:info@grseirefugeesports.org"
+              className="px-4 py-3.5 flex items-center justify-between hover:bg-white/5"
+            >
+              <span className="text-purple-200/80">Team &amp; Ads Email</span>
+              <span className="font-semibold text-white">info@grseirefugeesports.org</span>
+            </a>
+            <a
+              href="https://wa.me/25761825838"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-4 py-3.5 flex items-center justify-between hover:bg-white/5"
+            >
+              <span className="text-purple-200/80">WhatsApp Support</span>
+              <span className="font-semibold text-emerald-300">+257 61 82 58 38</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* Root Settings & Privacy (sleek purple-glass layout) */
   const accountRows = [
     { label: 'Account Management', icon: UserCog, onClick: onOpenProfileEdit },
+    {
+      label: emailVerified ? 'Email Verified ✓' : 'Verify Email Code',
+      icon: CheckCircle2,
+      onClick: () => setSub('verify_email'),
+    },
     { label: 'Privacy', icon: Lock, onClick: () => setSub('privacy') },
     { label: 'Security', icon: Shield, onClick: onOpenSecurity },
     { label: 'Notifications', icon: Bell, onClick: onOpenNotifications },
@@ -366,6 +542,7 @@ export function TalentSettingsView({
   ];
 
   const supportRows = [
+    { label: 'Live Chat & Team Support', icon: MessageCircle, onClick: () => setSub('support') },
     { label: 'Help Centre', icon: HelpCircle, onClick: onOpenHelp },
     { label: 'About Talent Unbound', icon: Info, onClick: () => setSub('about') },
     { label: 'Report a Problem', icon: Flag, onClick: onOpenHelp },

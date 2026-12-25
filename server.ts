@@ -829,7 +829,9 @@ async function sendDirectEmail(params: {
       if (!response.ok && params.fromOverride && fallbackFrom !== fromAddress) {
         const angleMatch = fallbackFrom.match(/<([^>]+)>/);
         const fallbackAddr = angleMatch ? angleMatch[1].trim() : fallbackFrom;
-        response = await sendReq(`no-reply GRSEI <${fallbackAddr}>`);
+        const displayNameMatch = params.fromOverride.match(/^([^<]+)</);
+        const displayName = displayNameMatch ? displayNameMatch[1].trim() : 'TALENT UNBOUND';
+        response = await sendReq(`${displayName} <${fallbackAddr}>`);
       }
 
       if (!response.ok) {
@@ -2161,21 +2163,37 @@ async function startServer() {
       html: `<p>New Talent Unbound registration from <strong>${escapeHtml(fullName)}</strong> (${escapeHtml(email)}, Phone: ${escapeHtml(phone || 'Not provided')}). View in /admin.</p>`,
     });
 
+    const verifyCode = String(crypto.randomInt(100000, 999999));
+    const verifyHash = crypto.createHash('sha256').update(`${userId}:${verifyCode}`).digest('hex');
+    const codeRecords = readJsonSafe<
+      Array<{ userId: string; email: string; codeHash: string; expiresAt: number; attempts: number }>
+    >(path.resolve(DATA_DIR, 'talent-email-codes.json'), []).filter((r) => r.userId !== userId);
+    codeRecords.push({
+      userId,
+      email,
+      codeHash: verifyHash,
+      expiresAt: Date.now() + 15 * 60 * 1000,
+      attempts: 0,
+    });
+    writeJsonSafe(path.resolve(DATA_DIR, 'talent-email-codes.json'), codeRecords);
+
     const welcomeRes = await sendDirectEmail({
       to: [email],
-      fromOverride: 'no-reply GRSEI <noreply@grseirefugeesports.org>',
+      fromOverride: 'TALENT UNBOUND <noreply@talentunbound.com>',
       replyTo: 'noreply@grseirefugeesports.org',
-      subject: 'Welcome to GRSEI Talent Unbound — Your Account Is Ready!',
+      subject: `TALENT UNBOUND Verification Code: ${verifyCode}`,
       text: [
         `Hello ${fullName},`,
         '',
-        'Welcome to GRSEI Talent Unbound! Your creator account is now active.',
-        'You can upload Shorts videos (15s minimum, 60s / 1 minute maximum), share photos, and chat live with our team.',
-        `Portal: ${GRSEI_WEBSITE_BASE}/talent-unbound#creator-portal`,
+        'Welcome to TALENT UNBOUND (powered by GRSEI)!',
+        `Your 6-digit email verification code is: ${verifyCode}`,
+        'This code expires in 15 minutes.',
         '',
-        'This automated message was sent from no-reply GRSEI.',
+        `Open App: ${GRSEI_WEBSITE_BASE}/talent-unbound`,
+        '',
+        'Sent by TALENT UNBOUND · noreply@talentunbound.com / noreply@grseirefugeesports.org',
       ].join('\n'),
-      html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #E2E8F0;border-radius:12px;overflow:hidden;"><div style="background:#0A2240;color:#fff;padding:22px;"><p style="margin:0 0 4px;font-size:11px;color:#FDE68A;text-transform:uppercase;letter-spacing:0.08em;">no-reply GRSEI · Talent Unbound</p><h2 style="margin:0;font-size:20px;">Welcome, ${escapeHtml(fullName)}!</h2></div><div style="padding:22px;color:#0F172A;font-size:14px;line-height:1.6;"><p>Your Talent Unbound account is now active. Upload <strong>Shorts videos (15s – 60s)</strong>, share photos, or talk to our team using <strong>Live Team Chat</strong>.</p><p><a href="${GRSEI_WEBSITE_BASE}/talent-unbound#creator-portal" style="display:inline-block;padding:10px 18px;background:#15803D;color:#fff;text-decoration:none;border-radius:8px;font-weight:600;">Open My Dashboard</a></p><p style="font-size:12px;color:#64748B;">Automated email from no-reply GRSEI.</p></div></div>`,
+      html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #2A163D;border-radius:14px;overflow:hidden;background:#0A0312;color:#FFFFFF;"><div style="background:linear-gradient(120deg,#7C3AED,#EC008C);padding:24px;text-align:center;"><p style="margin:0 0 4px;font-size:11px;color:#FDE68A;text-transform:uppercase;letter-spacing:0.16em;font-weight:bold;">TALENT UNBOUND · OFFICIAL</p><h2 style="margin:0;font-size:22px;color:#fff;">Verify Your Creator Account</h2></div><div style="padding:26px;color:#E9D5FF;font-size:14px;line-height:1.6;"><p>Hello <strong style="color:#fff;">${escapeHtml(fullName)}</strong>,</p><p>Use this 6-digit verification code inside the Talent Unbound app to verify your email address:</p><div style="margin:20px 0;padding:18px;border-radius:12px;background:#1A0D2E;border:1px solid #EC008C;text-align:center;font-size:32px;font-weight:800;letter-spacing:0.28em;color:#FFFFFF;">${verifyCode}</div><p style="font-size:12px;color:#C4B5FD;">This code expires in 15 minutes. If you did not create this account, please ignore this email.</p><p style="font-size:11px;color:#9CA3AF;margin-top:20px;border-top:1px solid #2D1B45;padding-top:12px;">TALENT UNBOUND · noreply@talentunbound.com · noreply@grseirefugeesports.org</p></div></div>`,
     });
 
     const updatedCreator = enriched.find((c) => c.id === userId) || savedCreator;
@@ -2548,7 +2566,9 @@ async function startServer() {
     res.json({ messages });
   });
 
-  app.post('/api/talent/chat', requireCreatorUser, (req, res) => {
+  const supportEmailCooldown = new Map<string, number>();
+
+  app.post('/api/talent/chat', requireCreatorUser, async (req, res) => {
     const authUser = (req as AuthenticatedCreatorRequest).authUser!;
     const body = (req.body || {}) as Record<string, unknown>;
     const text = typeof body.message === 'string' ? body.message.trim().slice(0, 1500) : '';
@@ -2575,6 +2595,34 @@ async function startServer() {
     };
     const existing = readJsonSafe<TalentChatRecord[]>(TALENT_CHAT_FILE, []);
     writeJsonSafe(TALENT_CHAT_FILE, [...existing, msg]);
+
+    // Email notification directly to GRSEI business inbox (cooldown 2 min per creator)
+    const lastAlert = supportEmailCooldown.get(authUser.id) || 0;
+    if (Date.now() - lastAlert > 2 * 60 * 1000) {
+      supportEmailCooldown.set(authUser.id, Date.now());
+      const recipients = Array.from(
+        new Set([
+          ...getNotifyRecipients(),
+          'contact@grseirefugeesports.org',
+          'info@grseirefugeesports.org',
+        ])
+      );
+      void sendDirectEmail({
+        to: recipients,
+        fromOverride: 'TALENT UNBOUND <noreply@grseirefugeesports.org>',
+        replyTo: authUser.email,
+        subject: `[Talent Unbound Support Chat] Message from ${creatorName}`,
+        text: [
+          `New Live Support Chat message inside Talent Unbound app:`,
+          `Creator: ${creatorName} (${authUser.email})`,
+          `Message: ${text}`,
+          '',
+          `Reply directly inside GRSEI Admin Portal → Talent Unbound Chat.`,
+        ].join('\n'),
+        html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #E2E8F0;border-radius:12px;overflow:hidden;"><div style="background:#36213E;color:#fff;padding:18px;"><h3 style="margin:0;">New Support Chat Message</h3></div><div style="padding:20px;font-size:14px;color:#1E293B;line-height:1.6;"><p><strong>From:</strong> ${escapeHtml(creatorName)} (${escapeHtml(authUser.email)})</p><p style="padding:12px;background:#F6F4F8;border-radius:8px;">${escapeHtml(text)}</p><p style="font-size:12px;color:#64748B;">Reply directly in <strong>/admin</strong> or respond to this email.</p></div></div>`,
+      }).catch(() => undefined);
+    }
+
     res.status(201).json({ ok: true, message: msg });
   });
 
@@ -3244,70 +3292,81 @@ async function startServer() {
     };
   }
 
+  // Strictly private Studio endpoint: returns public verified IDs only when signed out;
+  // private analytics, coins, diamonds, and requests ONLY for the authenticated owner.
   app.get('/api/talent/studio', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     const viewerId = await resolveOptionalCreatorId(req);
+    const requestedOwner = typeof req.query.creatorId === 'string' ? req.query.creatorId.trim() : '';
+    if (requestedOwner && requestedOwner !== viewerId) {
+      res.status(403).json({ error: 'Access denied. Creator Studio is strictly private.' });
+      return;
+    }
     const eco = readEcoStore();
-    const metrics = viewerId
-      ? computeCreatorEcoMetrics(viewerId)
-      : {
-          followersCount: 0,
-          totalViews: 0,
-          totalLikes: 0,
-          postsCount: 0,
-          eligibleForMonetization: false,
-        };
-    const latestVer = viewerId
-      ? eco.verificationRequests.find((r) => r.creatorId === viewerId)
-      : undefined;
-    const latestMon = viewerId
-      ? eco.monetizationRequests.find((r) => r.creatorId === viewerId)
-      : undefined;
-    const recentRequests = viewerId
-      ? [
-          ...eco.verificationRequests
-            .filter((r) => r.creatorId === viewerId)
-            .map((r) => ({
-              id: r.id,
-              kind: 'verification' as const,
-              status: r.status,
-              detail: 'Blue Tick Verification',
-              createdAt: r.createdAt,
-            })),
-          ...eco.monetizationRequests
-            .filter((r) => r.creatorId === viewerId)
-            .map((r) => ({
-              id: r.id,
-              kind: 'monetization' as const,
-              status: r.status,
-              detail: `Partner Program (${r.payoutMethod})`,
-              createdAt: r.createdAt,
-            })),
-          ...eco.coinRequests
-            .filter((r) => r.creatorId === viewerId)
-            .map((r) => ({
-              id: r.id,
-              kind: 'coins' as const,
-              status: r.status,
-              detail: `${r.coins} Coins ($${r.priceUsd})`,
-              createdAt: r.createdAt,
-            })),
-        ].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      : [];
+    if (!viewerId) {
+      res.json({
+        followersCount: 0,
+        totalViews: 0,
+        totalLikes: 0,
+        postsCount: 0,
+        eligibleForMonetization: false,
+        thresholds: ECO_THRESHOLDS,
+        verifiedBadge: false,
+        verificationStatus: 'none',
+        monetizationStatus: 'none',
+        coinBalance: 0,
+        earnedDiamonds: 0,
+        verifiedCreatorIds: eco.verifiedIds,
+        monetizedCreatorIds: eco.monetizedIds,
+        recentRequests: [],
+      });
+      return;
+    }
+    const metrics = computeCreatorEcoMetrics(viewerId);
+    const latestVer = eco.verificationRequests.find((r) => r.creatorId === viewerId);
+    const latestMon = eco.monetizationRequests.find((r) => r.creatorId === viewerId);
+    const recentRequests = [
+      ...eco.verificationRequests
+        .filter((r) => r.creatorId === viewerId)
+        .map((r) => ({
+          id: r.id,
+          kind: 'verification' as const,
+          status: r.status,
+          detail: 'Blue Tick Verification',
+          createdAt: r.createdAt,
+        })),
+      ...eco.monetizationRequests
+        .filter((r) => r.creatorId === viewerId)
+        .map((r) => ({
+          id: r.id,
+          kind: 'monetization' as const,
+          status: r.status,
+          detail: `Partner Program (${r.payoutMethod})`,
+          createdAt: r.createdAt,
+        })),
+      ...eco.coinRequests
+        .filter((r) => r.creatorId === viewerId)
+        .map((r) => ({
+          id: r.id,
+          kind: 'coins' as const,
+          status: r.status,
+          detail: `${r.coins} Coins ($${r.priceUsd})`,
+          createdAt: r.createdAt,
+        })),
+    ].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
     res.json({
       ...metrics,
       thresholds: ECO_THRESHOLDS,
-      verifiedBadge: Boolean(viewerId && eco.verifiedIds.includes(viewerId)),
-      verificationStatus:
-        viewerId && eco.verifiedIds.includes(viewerId)
-          ? 'approved'
-          : latestVer?.status || 'none',
-      monetizationStatus:
-        viewerId && eco.monetizedIds.includes(viewerId)
-          ? 'approved'
-          : latestMon?.status || 'none',
-      coinBalance: viewerId ? Math.max(0, Number(eco.coinBalances[viewerId] || 0)) : 0,
-      earnedDiamonds: viewerId ? Math.max(0, Number(eco.earnedDiamonds[viewerId] || 0)) : 0,
+      verifiedBadge: eco.verifiedIds.includes(viewerId),
+      verificationStatus: eco.verifiedIds.includes(viewerId)
+        ? 'approved'
+        : latestVer?.status || 'none',
+      monetizationStatus: eco.monetizedIds.includes(viewerId)
+        ? 'approved'
+        : latestMon?.status || 'none',
+      coinBalance: Math.max(0, Number(eco.coinBalances[viewerId] || 0)),
+      earnedDiamonds: Math.max(0, Number(eco.earnedDiamonds[viewerId] || 0)),
       verifiedCreatorIds: eco.verifiedIds,
       monetizedCreatorIds: eco.monetizedIds,
       recentRequests: recentRequests.slice(0, 15),
@@ -3685,6 +3744,346 @@ async function startServer() {
       return;
     }
     writeJsonSafe(TALENT_ECO_FILE, eco);
+    res.json({ ok: true });
+  });
+
+  // ---------------------------------------------------------------------------
+  // CREATOR EMAIL VERIFICATION CODE (6-digit SHA-256 hashed, 15 min expiry)
+  // ---------------------------------------------------------------------------
+  const TALENT_EMAIL_CODES_FILE = path.resolve(DATA_DIR, 'talent-email-codes.json');
+  interface EmailCodeRecord {
+    userId: string;
+    email: string;
+    codeHash: string;
+    expiresAt: number;
+    attempts: number;
+  }
+  const verifyEmailCooldown = new Map<string, number>();
+
+  app.post('/api/talent/verify-email/send', requireCreatorUser, async (req, res) => {
+    const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    const lastSent = verifyEmailCooldown.get(authUser.id) || 0;
+    if (Date.now() - lastSent < 45 * 1000) {
+      res.status(429).json({ error: 'Please wait 45 seconds before requesting a new code.' });
+      return;
+    }
+    verifyEmailCooldown.set(authUser.id, Date.now());
+    const code = String(crypto.randomInt(100000, 999999));
+    const codeHash = crypto.createHash('sha256').update(`${authUser.id}:${code}`).digest('hex');
+    const records = readJsonSafe<EmailCodeRecord[]>(TALENT_EMAIL_CODES_FILE, []).filter(
+      (r) => r.userId !== authUser.id
+    );
+    records.push({
+      userId: authUser.id,
+      email: authUser.email,
+      codeHash,
+      expiresAt: Date.now() + 15 * 60 * 1000,
+      attempts: 0,
+    });
+    writeJsonSafe(TALENT_EMAIL_CODES_FILE, records);
+
+    const emailRes = await sendDirectEmail({
+      to: [authUser.email],
+      fromOverride: 'TALENT UNBOUND <noreply@talentunbound.com>',
+      replyTo: 'noreply@grseirefugeesports.org',
+      subject: `TALENT UNBOUND Verification Code: ${code}`,
+      text: [
+        'Hello Creator,',
+        `Your TALENT UNBOUND 6-digit verification code is: ${code}`,
+        'This code expires in 15 minutes.',
+        'Sent by TALENT UNBOUND (noreply@talentunbound.com / noreply@grseirefugeesports.org).',
+      ].join('\n'),
+      html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;border:1px solid #2A163D;border-radius:14px;overflow:hidden;background:#0A0312;color:#fff;"><div style="background:linear-gradient(120deg,#7C3AED,#EC008C);padding:22px;text-align:center;"><p style="margin:0;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:#FDE68A;font-weight:bold;">TALENT UNBOUND</p><h2 style="margin:6px 0 0;font-size:20px;">Email Verification Code</h2></div><div style="padding:24px;color:#E9D5FF;font-size:14px;"><p>Enter this 6-digit code in the Talent Unbound app:</p><div style="margin:18px 0;padding:16px;border-radius:12px;background:#1A0D2E;border:1px solid #EC008C;text-align:center;font-size:32px;font-weight:800;letter-spacing:0.28em;color:#fff;">${code}</div><p style="font-size:12px;color:#C4B5FD;">Expires in 15 minutes.</p><p style="font-size:11px;color:#9CA3AF;">TALENT UNBOUND · noreply@talentunbound.com · noreply@grseirefugeesports.org</p></div></div>`,
+    });
+    res.json({
+      ok: true,
+      emailDelivered: emailRes.emailDelivered,
+      message: emailRes.emailDelivered
+        ? 'Verification code sent to your email.'
+        : 'Email service is not active yet on this server. Contact team support if needed.',
+    });
+  });
+
+  app.post('/api/talent/verify-email/confirm', requireCreatorUser, (req, res) => {
+    const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    const code = typeof req.body?.code === 'string' ? req.body.code.replace(/\D/g, '').slice(0, 6) : '';
+    if (code.length !== 6) {
+      res.status(400).json({ error: 'Enter the 6-digit verification code.' });
+      return;
+    }
+    const records = readJsonSafe<EmailCodeRecord[]>(TALENT_EMAIL_CODES_FILE, []);
+    const target = records.find((r) => r.userId === authUser.id);
+    if (!target) {
+      res.status(404).json({ error: 'No active code found. Please request a new code.' });
+      return;
+    }
+    if (Date.now() > target.expiresAt) {
+      writeJsonSafe(TALENT_EMAIL_CODES_FILE, records.filter((r) => r.userId !== authUser.id));
+      res.status(410).json({ error: 'Verification code expired. Please request a new one.' });
+      return;
+    }
+    if (target.attempts >= 5) {
+      writeJsonSafe(TALENT_EMAIL_CODES_FILE, records.filter((r) => r.userId !== authUser.id));
+      res.status(429).json({ error: 'Too many invalid attempts. Request a new code.' });
+      return;
+    }
+    const incomingHash = crypto.createHash('sha256').update(`${authUser.id}:${code}`).digest('hex');
+    const match = crypto.timingSafeEqual(
+      Buffer.from(incomingHash, 'hex'),
+      Buffer.from(target.codeHash, 'hex')
+    );
+    if (!match) {
+      target.attempts += 1;
+      writeJsonSafe(TALENT_EMAIL_CODES_FILE, records);
+      res.status(400).json({ error: 'Incorrect code. Please check your email and try again.' });
+      return;
+    }
+    writeJsonSafe(TALENT_EMAIL_CODES_FILE, records.filter((r) => r.userId !== authUser.id));
+    const creators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
+    const updatedCreators = creators.map((c) =>
+      c.id === authUser.id ? { ...c, emailVerified: true } : c
+    );
+    writeJsonSafe(TALENT_CREATORS_FILE, updatedCreators);
+    res.json({ ok: true, emailVerified: true });
+  });
+
+  // ---------------------------------------------------------------------------
+  // SPONSORED ADS & COMPANY AD REQUESTS (Admin Creates & Controls Live Ads)
+  // ---------------------------------------------------------------------------
+  const TALENT_ADS_FILE = path.resolve(DATA_DIR, 'talent-ads.json');
+  const TALENT_AD_REQUESTS_FILE = path.resolve(DATA_DIR, 'talent-ad-requests.json');
+
+  interface SponsoredAdRecord {
+    id: string;
+    companyName: string;
+    title: string;
+    caption: string;
+    adType: string;
+    mediaType: 'image' | 'video';
+    mediaUrl: string;
+    ctaLabel: string;
+    ctaUrl: string;
+    targetRegion: string;
+    budgetUsd?: number;
+    status: 'active' | 'paused' | 'ended';
+    impressions: number;
+    clicks: number;
+    createdAt: string;
+  }
+  interface AdRequestRecord {
+    id: string;
+    name: string;
+    email: string;
+    companyName: string;
+    adType: string;
+    budgetUsd?: string;
+    notes: string;
+    status: 'new' | 'contacted' | 'approved' | 'rejected';
+    createdAt: string;
+  }
+
+  const sanitizeAdUrl = (raw: unknown): string => {
+    if (typeof raw !== 'string') return '';
+    const v = raw.trim();
+    if (!v) return '';
+    if (v.startsWith('/') && !v.startsWith('//')) return v.slice(0, 500);
+    try {
+      const parsed = new URL(v);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        return parsed.toString().slice(0, 500);
+      }
+    } catch {
+      return '';
+    }
+    return '';
+  };
+
+  app.get('/api/talent/ads', (_req, res) => {
+    const ads = readJsonSafe<SponsoredAdRecord[]>(TALENT_ADS_FILE, []).filter(
+      (a) => a.status === 'active'
+    );
+    res.json({ ads });
+  });
+
+  app.post('/api/talent/ads/:id/impression', (req, res) => {
+    const id = req.params.id;
+    const ads = readJsonSafe<SponsoredAdRecord[]>(TALENT_ADS_FILE, []);
+    const target = ads.find((a) => a.id === id);
+    if (!target) {
+      res.status(404).json({ error: 'Ad not found.' });
+      return;
+    }
+    target.impressions = Math.max(0, Number(target.impressions) || 0) + 1;
+    writeJsonSafe(TALENT_ADS_FILE, ads);
+    res.json({ ok: true, impressions: target.impressions });
+  });
+
+  app.post('/api/talent/ads/:id/click', (req, res) => {
+    const id = req.params.id;
+    const ads = readJsonSafe<SponsoredAdRecord[]>(TALENT_ADS_FILE, []);
+    const target = ads.find((a) => a.id === id);
+    if (!target) {
+      res.status(404).json({ error: 'Ad not found.' });
+      return;
+    }
+    target.clicks = Math.max(0, Number(target.clicks) || 0) + 1;
+    writeJsonSafe(TALENT_ADS_FILE, ads);
+    res.json({ ok: true, clicks: target.clicks });
+  });
+
+  app.post('/api/talent/ads/request', async (req, res) => {
+    const body = (req.body || {}) as Record<string, unknown>;
+    const name = typeof body.name === 'string' ? stripHeaderNewlines(body.name).slice(0, 120) : '';
+    const email = typeof body.email === 'string' ? stripHeaderNewlines(body.email).toLowerCase().slice(0, 160) : '';
+    const companyName = typeof body.companyName === 'string' ? stripHeaderNewlines(body.companyName).slice(0, 120) : 'Advertiser';
+    const adType = typeof body.adType === 'string' ? stripHeaderNewlines(body.adType).slice(0, 80) : 'Sponsored Video Ads';
+    const budgetUsd = typeof body.budgetUsd === 'string' ? stripHeaderNewlines(body.budgetUsd).slice(0, 40) : '';
+    const notes = typeof body.notes === 'string' ? body.notes.trim().slice(0, 1500) : '';
+    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      res.status(400).json({ error: 'Please provide your name and a valid email address.' });
+      return;
+    }
+    const reqRecord: AdRequestRecord = {
+      id: crypto.randomUUID(),
+      name,
+      email,
+      companyName: companyName || name,
+      adType,
+      budgetUsd: budgetUsd || undefined,
+      notes,
+      status: 'new',
+      createdAt: new Date().toISOString(),
+    };
+    const existing = readJsonSafe<AdRequestRecord[]>(TALENT_AD_REQUESTS_FILE, []);
+    writeJsonSafe(TALENT_AD_REQUESTS_FILE, [reqRecord, ...existing]);
+
+    const recipients = Array.from(
+      new Set([
+        ...getNotifyRecipients(),
+        'contact@grseirefugeesports.org',
+        'info@grseirefugeesports.org',
+      ])
+    );
+    const emailRes = await sendDirectEmail({
+      to: recipients,
+      fromOverride: 'TALENT UNBOUND <noreply@grseirefugeesports.org>',
+      replyTo: email,
+      subject: `[Talent Unbound Ad Request] ${companyName} — ${adType}`,
+      text: [
+        `New Advertising / Sponsorship Request on Talent Unbound`,
+        `Name: ${name}`,
+        `Company: ${companyName}`,
+        `Email: ${email}`,
+        `Ad Type: ${adType}`,
+        `Budget: ${budgetUsd || 'Not specified'}`,
+        `Notes: ${notes}`,
+        '',
+        'Manage this request & create the live Sponsored Ad in /admin → Verify & Monetize → Sponsored Ads.',
+      ].join('\n'),
+      html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #E2E8F0;border-radius:12px;overflow:hidden;"><div style="background:linear-gradient(120deg,#7C3AED,#EC008C);color:#fff;padding:18px;"><h3 style="margin:0;">New Sponsored Ad Request</h3></div><div style="padding:20px;font-size:14px;color:#1E293B;line-height:1.6;"><p><strong>Company:</strong> ${escapeHtml(companyName)}</p><p><strong>Contact:</strong> ${escapeHtml(name)} (${escapeHtml(email)})</p><p><strong>Type:</strong> ${escapeHtml(adType)} ${budgetUsd ? `· Budget: $${escapeHtml(budgetUsd)}` : ''}</p><p style="padding:12px;background:#F6F4F8;border-radius:8px;">${escapeHtml(notes || 'No additional notes.')}</p><p style="font-size:12px;color:#64748B;">Create this live Sponsored Ad in <strong>/admin</strong>.</p></div></div>`,
+    });
+
+    res.status(201).json({ ok: true, request: reqRecord, emailDelivered: emailRes.emailDelivered });
+  });
+
+  app.get('/api/admin/ads', requireAdmin, (_req, res) => {
+    const ads = readJsonSafe<SponsoredAdRecord[]>(TALENT_ADS_FILE, []);
+    const requests = readJsonSafe<AdRequestRecord[]>(TALENT_AD_REQUESTS_FILE, []);
+    res.json({ ads, requests });
+  });
+
+  app.post('/api/admin/ads', requireAdmin, (req, res) => {
+    const body = (req.body || {}) as Record<string, unknown>;
+    const companyName = typeof body.companyName === 'string' ? stripHeaderNewlines(body.companyName).slice(0, 120) : '';
+    const title = typeof body.title === 'string' ? body.title.trim().slice(0, 140) : '';
+    const caption = typeof body.caption === 'string' ? body.caption.trim().slice(0, 500) : '';
+    const adType = typeof body.adType === 'string' ? body.adType.trim().slice(0, 80) : 'Sponsored Video Ads';
+    const mediaType: 'image' | 'video' = body.mediaType === 'video' ? 'video' : 'image';
+    const mediaUrl = sanitizeAdUrl(body.mediaUrl);
+    const ctaLabel = typeof body.ctaLabel === 'string' && body.ctaLabel.trim() ? body.ctaLabel.trim().slice(0, 40) : 'Learn More';
+    const ctaUrl = sanitizeAdUrl(body.ctaUrl);
+    const targetRegion = typeof body.targetRegion === 'string' && body.targetRegion.trim() ? body.targetRegion.trim().slice(0, 60) : 'Worldwide';
+    const budgetUsd = Number.isFinite(Number(body.budgetUsd)) ? Math.max(0, Number(body.budgetUsd)) : undefined;
+
+    if (!companyName || !title || !mediaUrl || !ctaUrl) {
+      res.status(400).json({ error: 'Company, title, valid media URL, and valid destination URL are required.' });
+      return;
+    }
+
+    const ad: SponsoredAdRecord = {
+      id: crypto.randomUUID(),
+      companyName,
+      title,
+      caption,
+      adType,
+      mediaType,
+      mediaUrl,
+      ctaLabel,
+      ctaUrl,
+      targetRegion,
+      budgetUsd,
+      status: body.status === 'paused' ? 'paused' : 'active',
+      impressions: 0,
+      clicks: 0,
+      createdAt: new Date().toISOString(),
+    };
+    const ads = readJsonSafe<SponsoredAdRecord[]>(TALENT_ADS_FILE, []);
+    writeJsonSafe(TALENT_ADS_FILE, [ad, ...ads]);
+    res.status(201).json({ ok: true, ad });
+  });
+
+  app.patch('/api/admin/ads/:id', requireAdmin, (req, res) => {
+    const id = req.params.id;
+    const body = (req.body || {}) as Record<string, unknown>;
+    const ads = readJsonSafe<SponsoredAdRecord[]>(TALENT_ADS_FILE, []);
+    const target = ads.find((a) => a.id === id);
+    if (!target) {
+      res.status(404).json({ error: 'Ad not found.' });
+      return;
+    }
+    if (body.status === 'active' || body.status === 'paused' || body.status === 'ended') {
+      target.status = body.status;
+    }
+    if (typeof body.title === 'string' && body.title.trim()) target.title = body.title.trim().slice(0, 140);
+    if (typeof body.caption === 'string') target.caption = body.caption.trim().slice(0, 500);
+    if (typeof body.ctaLabel === 'string' && body.ctaLabel.trim()) target.ctaLabel = body.ctaLabel.trim().slice(0, 40);
+    if (typeof body.ctaUrl === 'string') {
+      const safe = sanitizeAdUrl(body.ctaUrl);
+      if (safe) target.ctaUrl = safe;
+    }
+    writeJsonSafe(TALENT_ADS_FILE, ads);
+    res.json({ ok: true, ad: target });
+  });
+
+  app.delete('/api/admin/ads/:id', requireAdmin, (req, res) => {
+    const id = req.params.id;
+    const ads = readJsonSafe<SponsoredAdRecord[]>(TALENT_ADS_FILE, []);
+    writeJsonSafe(TALENT_ADS_FILE, ads.filter((a) => a.id !== id));
+    res.json({ ok: true });
+  });
+
+  app.patch('/api/admin/ads/request/:id', requireAdmin, (req, res) => {
+    const id = req.params.id;
+    const status = String(req.body?.status || '');
+    if (!['new', 'contacted', 'approved', 'rejected'].includes(status)) {
+      res.status(400).json({ error: 'Invalid status.' });
+      return;
+    }
+    const requests = readJsonSafe<AdRequestRecord[]>(TALENT_AD_REQUESTS_FILE, []);
+    const target = requests.find((r) => r.id === id);
+    if (!target) {
+      res.status(404).json({ error: 'Ad request not found.' });
+      return;
+    }
+    target.status = status as AdRequestRecord['status'];
+    writeJsonSafe(TALENT_AD_REQUESTS_FILE, requests);
+    res.json({ ok: true, request: target });
+  });
+
+  app.delete('/api/admin/ads/request/:id', requireAdmin, (req, res) => {
+    const id = req.params.id;
+    const requests = readJsonSafe<AdRequestRecord[]>(TALENT_AD_REQUESTS_FILE, []);
+    writeJsonSafe(TALENT_AD_REQUESTS_FILE, requests.filter((r) => r.id !== id));
     res.json({ ok: true });
   });
 

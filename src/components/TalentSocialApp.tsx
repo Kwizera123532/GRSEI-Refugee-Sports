@@ -12,6 +12,7 @@ import {
   Compass,
   Disc3,
   Download,
+  ExternalLink,
   Eye,
   EyeOff,
   Film,
@@ -69,6 +70,11 @@ import {
   toggleSavePost,
   updateTalentProfile,
   uploadTalentMediaToSupabase,
+  confirmEmailVerifyCode,
+  fetchActiveAds,
+  sendEmailVerifyCode,
+  trackAdClick,
+  trackAdImpression,
   type TalentSocialSummary,
 } from '../lib/talentSupabase';
 import type {
@@ -80,6 +86,7 @@ import type {
   TalentPost,
   TalentPublicProfile,
   TalentSound,
+  TalentSponsoredAd,
   TalentStudioStatus,
 } from '../types';
 import { useCms } from '../context/CmsContext';
@@ -324,6 +331,9 @@ export function TalentSocialApp({
   const [showInstallModal, setShowInstallModal] = useState(false);
   const [heartBurst, setHeartBurst] = useState(false);
   const [liveRooms, setLiveRooms] = useState<TalentLiveRoom[]>([]);
+  const [sponsoredAds, setSponsoredAds] = useState<TalentSponsoredAd[]>([]);
+  const [emailVerifiedLocal, setEmailVerifiedLocal] = useState<boolean>(false);
+  const viewedAdIdsRef = useRef<Set<string>>(new Set());
   const { isInstalled } = usePWAInstall();
   const { cms } = useCms();
   const appControl = cms.talentUnbound?.appControl;
@@ -374,7 +384,7 @@ export function TalentSocialApp({
       const headers: Record<string, string> = {};
       if (token) headers.Authorization = `Bearer ${token}`;
 
-      const [feedRes, dirList, socialData, studioData, soundsList] = await Promise.all([
+      const [feedRes, dirList, socialData, studioData, soundsList, adsList] = await Promise.all([
         fetch('/api/talent/feed', { headers })
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null),
@@ -382,6 +392,7 @@ export function TalentSocialApp({
         fetchTalentSocialState(token),
         fetchTalentStudioStatus(token),
         fetchTalentSounds(),
+        fetchActiveAds(),
       ]);
 
       let nextPosts: TalentPost[] = Array.isArray(feedRes?.posts) ? feedRes.posts : [];
@@ -395,6 +406,7 @@ export function TalentSocialApp({
       setSocial(socialData);
       setStudio(studioData);
       setSounds(soundsList);
+      setSponsoredAds(adsList);
 
       if (dirList.length > 0) {
         setCreators(dirList);
@@ -578,6 +590,16 @@ export function TalentSocialApp({
       void handleRecordView(activeFeedPost.id);
     }
   }, [screen, activeFeedPost?.id, handleRecordView]);
+
+  const activeSponsoredAd =
+    sponsoredAds.length > 0 ? sponsoredAds[safeFeedIndex % sponsoredAds.length] : null;
+
+  useEffect(() => {
+    if (screen === 'home' && activeSponsoredAd?.id && !viewedAdIdsRef.current.has(activeSponsoredAd.id)) {
+      viewedAdIdsRef.current.add(activeSponsoredAd.id);
+      void trackAdImpression(activeSponsoredAd.id);
+    }
+  }, [screen, activeSponsoredAd?.id]);
 
   const myDisplayName = myCreator?.stageName || myCreator?.fullName || 'Talent Unbound';
 
@@ -1555,28 +1577,100 @@ export function TalentSocialApp({
                 </button>
               </div>
 
-              {/* Active LIVE Streams Strip directly inside Home Feed */}
-              {liveRooms.length > 0 && (
-                <div className="mt-2.5 flex items-center gap-2 overflow-x-auto scrollbar-none pb-0.5">
-                  {liveRooms.map((room) => (
-                    <button
-                      key={room.id}
-                      type="button"
-                      onClick={() => setScreen('live')}
-                      className="inline-flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full bg-black/65 backdrop-blur-md border border-[#EC008C]/70 shrink-0 cursor-pointer hover:bg-[#EC008C]/25"
-                    >
-                      <span className="w-6 h-6 rounded-full bg-gradient-to-tr from-[#EC008C] to-[#7C3AED] flex items-center justify-center text-[9px] font-extrabold text-white ring-2 ring-[#EC008C] animate-pulse">
+              {/* Stories / Highlights Ring Row (matches sleek purple APK design) */}
+              <div className="mt-2.5 flex items-center gap-3 overflow-x-auto scrollbar-none pb-1">
+                <button
+                  type="button"
+                  onClick={() => setScreen('post')}
+                  className="flex flex-col items-center gap-1 shrink-0 cursor-pointer"
+                >
+                  <span className="relative w-11 h-11 rounded-full p-[2px] bg-white/25">
+                    {myCreator?.avatarUrl ? (
+                      <img
+                        src={myCreator.avatarUrl}
+                        alt="My Story"
+                        className="w-full h-full rounded-full object-cover"
+                      />
+                    ) : (
+                      <span className="w-full h-full rounded-full bg-[#1C0B30] flex items-center justify-center text-[11px] font-extrabold text-white">
+                        {getInitials(myDisplayName)}
+                      </span>
+                    )}
+                    <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#EC008C] border border-[#06020A] flex items-center justify-center">
+                      <Plus className="w-2.5 h-2.5 text-white stroke-[3]" />
+                    </span>
+                  </span>
+                  <span className="text-[9px] font-semibold text-white/85">My Story</span>
+                </button>
+
+                {liveRooms.map((room) => (
+                  <button
+                    key={room.id}
+                    type="button"
+                    onClick={() => setScreen('live')}
+                    className="flex flex-col items-center gap-1 shrink-0 cursor-pointer"
+                  >
+                    <span className="relative w-11 h-11 rounded-full p-[2px] bg-gradient-to-tr from-[#EC008C] via-[#F43F5E] to-[#7C3AED] shadow-[0_0_14px_rgba(236,0,140,0.65)] animate-pulse">
+                      <span className="w-full h-full rounded-full bg-[#180A26] flex items-center justify-center text-[10px] font-extrabold text-white">
                         {getInitials(room.hostName)}
                       </span>
-                      <span className="text-[10px] font-bold text-white max-w-[90px] truncate">
-                        {room.hostName}
+                      <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 px-1.5 rounded-full bg-[#EC008C] text-[7px] font-black text-white uppercase">
+                        LIVE
                       </span>
-                      <span className="px-1.5 py-0.5 rounded-full bg-[#EC008C] text-[8px] font-black text-white uppercase">
-                        LIVE · {room.viewersCount || 0}
-                      </span>
-                    </button>
-                  ))}
-                </div>
+                    </span>
+                    <span className="text-[9px] font-semibold text-white max-w-[52px] truncate">
+                      {room.hostName}
+                    </span>
+                  </button>
+                ))}
+
+                {creators.slice(0, 8).map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => openCreatorProfile(c.id)}
+                    className="flex flex-col items-center gap-1 shrink-0 cursor-pointer"
+                  >
+                    <span className="w-11 h-11 rounded-full p-[2px] bg-gradient-to-tr from-[#EC008C] via-[#A855F7] to-[#7C3AED]">
+                      {c.avatarUrl ? (
+                        <img
+                          src={c.avatarUrl}
+                          alt={c.fullName}
+                          className="w-full h-full rounded-full object-cover"
+                        />
+                      ) : (
+                        <span className="w-full h-full rounded-full bg-[#1B0C2E] flex items-center justify-center text-[10px] font-extrabold text-white">
+                          {getInitials(c.fullName)}
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-[9px] font-medium text-white/80 max-w-[52px] truncate">
+                      {c.fullName.split(' ')[0]}
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Active Sponsored Ad Card inside Feed (Admin-created TikTok-style ads) */}
+              {activeSponsoredAd && (
+                <a
+                  href={activeSponsoredAd.ctaUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackAdClick(activeSponsoredAd.id)}
+                  className="mt-2 px-3 py-2 rounded-2xl bg-[#1A0B2B]/85 backdrop-blur-xl border border-[#EC008C]/45 flex items-center justify-between gap-2.5 hover:border-[#EC008C] transition-colors"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[9px] font-extrabold uppercase tracking-wider text-[#F472B6]">
+                      Sponsored · {activeSponsoredAd.companyName}
+                    </p>
+                    <p className="text-[11px] font-bold text-white truncate">{activeSponsoredAd.title}</p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-[#EC008C] to-[#A855F7] text-[10px] font-bold text-white shrink-0">
+                    {activeSponsoredAd.ctaLabel}
+                    <ExternalLink className="w-2.5 h-2.5" />
+                  </span>
+                </a>
               )}
 
               {/* Admin Remote Announcement Banner / Maintenance Notice */}
@@ -1654,7 +1748,7 @@ export function TalentSocialApp({
                 )}
 
                 {/* Bottom Readability Gradient */}
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-60 bg-gradient-to-t from-[#06020A] via-[#06020A]/65 to-transparent" />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-80 bg-gradient-to-t from-[#06020A] via-[#06020A]/70 to-transparent" />
 
                 {/* Up / Down Feed Navigation Arrows */}
                 {scopedFeedPosts.length > 1 && (
@@ -1683,7 +1777,7 @@ export function TalentSocialApp({
                 )}
 
                 {/* Right Vertical Action Rail */}
-                <div className="absolute right-3 bottom-5 z-20 flex flex-col items-center gap-4">
+                <div className="absolute right-3 bottom-24 z-20 flex flex-col items-center gap-3.5">
                   {/* Creator Avatar + Follow Plus */}
                   <div className="relative">
                     <button
@@ -1766,14 +1860,20 @@ export function TalentSocialApp({
                       }`}
                     />
                     <span className="text-[10px] font-bold drop-shadow">
-                      {formatCompactCount(activeFeedPost.viewsCount || 0)}
+                      {activeFeedPost.savedByMe ? 'Saved' : 'Save'}
                     </span>
                   </button>
 
                   {/* Spinning Sound Disc */}
                   <button
                     type="button"
-                    onClick={() => setScreen('studio')}
+                    onClick={() => {
+                      if (!session) {
+                        requireSignIn();
+                        return;
+                      }
+                      setScreen('studio');
+                    }}
                     className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#1F1033] via-[#EC008C] to-[#7C3AED] p-[2px] animate-spin [animation-duration:7s] cursor-pointer"
                     aria-label="Sounds"
                   >
@@ -1784,7 +1884,7 @@ export function TalentSocialApp({
                 </div>
 
                 {/* Bottom-Left Post Info */}
-                <div className="absolute left-3.5 right-20 bottom-4 z-20 space-y-1.5">
+                <div className="absolute left-3.5 right-20 bottom-24 z-20 space-y-1.5">
                   <button
                     type="button"
                     onClick={() => openCreatorProfile(activeFeedPost.creatorId)}
@@ -1799,12 +1899,18 @@ export function TalentSocialApp({
                     {activeFeedPost.title}
                     {activeFeedPost.caption ? ` — ${activeFeedPost.caption}` : ''}
                   </p>
-                  <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-purple-100/90">
-                    <Music2 className="w-3 h-3 text-[#EC008C]" />
-                    <span className="truncate">
-                      Original Sound - {activeFeedPost.creatorName}
+                  <div className="flex items-center gap-3 text-[11px] font-semibold text-purple-100/90">
+                    <span className="inline-flex items-center gap-1.5 min-w-0">
+                      <Music2 className="w-3 h-3 text-[#EC008C] shrink-0" />
+                      <span className="truncate">
+                        Original Sound - {activeFeedPost.creatorName}
+                      </span>
                     </span>
-                  </p>
+                    <span className="inline-flex items-center gap-1 text-white/80 shrink-0 tabular-nums">
+                      <Play className="w-2.5 h-2.5 fill-white/80" />
+                      {formatCompactCount(activeFeedPost.viewsCount || 0)} views
+                    </span>
+                  </div>
                 </div>
               </div>
             ) : (
@@ -1868,7 +1974,7 @@ export function TalentSocialApp({
 
         {/* ================= SCREEN 2: PROFILE ================= */}
         {screen === 'profile' && (
-          <div className="min-h-full bg-[#06020A] text-white pb-20">
+          <div className="min-h-full bg-[#06020A] text-white pb-28">
             {/* Purple Aurora Banner Header */}
             <div className="relative h-40 overflow-hidden bg-gradient-to-tr from-[#260C47] via-[#7C3AED] to-[#EC008C]">
               {profileCover && (
@@ -2255,30 +2361,48 @@ export function TalentSocialApp({
           </div>
         )}
 
-        {/* ================= SCREEN 3: CREATOR DASHBOARD / STUDIO ================= */}
-        {screen === 'studio' && (
-          <TalentDashboardView
-            accessToken={session?.access_token || ''}
-            myDisplayName={myDisplayName}
-            avatarUrl={myCreator?.avatarUrl}
-            studio={studio}
-            sounds={sounds}
-            onBack={() => setScreen('profile')}
-            onOpenSettings={() => setScreen('settings')}
-            onOpenCoinsModal={() => setShowCoinsModal(true)}
-            onOpenLive={() => setScreen('live')}
-            regionLabel={appControl?.regionLabel || 'Worldwide'}
-            enabledPaymentMethods={appControl?.paymentMethods}
-            onRefreshStudio={refreshStudioOnly}
-            onRefreshSounds={refreshSoundsOnly}
-            onUseSoundInPost={(sound) => {
-              if (!requireSignIn()) return;
-              setPostSoundId(sound.id);
-              setScreen('post');
-            }}
-            onFlash={flash}
-          />
-        )}
+        {/* ================= SCREEN 3: CREATOR DASHBOARD / STUDIO (STRICTLY PRIVATE) ================= */}
+        {screen === 'studio' &&
+          (!session || !myCreator ? (
+            <div className="min-h-full bg-gradient-to-b from-[#200834] via-[#0B0414] to-[#06020A] text-white flex flex-col items-center justify-center px-6 text-center pb-28">
+              <div className="w-16 h-16 rounded-full bg-[#EC008C]/20 border border-[#EC008C]/50 flex items-center justify-center mb-4">
+                <Lock className="w-7 h-7 text-[#EC008C]" />
+              </div>
+              <h2 className="text-xl font-extrabold">Private Creator Studio</h2>
+              <p className="text-xs text-purple-200/75 max-w-xs mt-1.5 leading-relaxed">
+                Creator Studio is strictly private to each creator account. Sign in to view only your own analytics, wallet, sounds, and earnings.
+              </p>
+              <button
+                type="button"
+                onClick={() => requireSignIn()}
+                className="mt-5 px-7 py-3 rounded-full bg-gradient-to-r from-[#EC008C] to-[#FF2E93] text-xs font-extrabold shadow-[0_6px_24px_rgba(236,0,140,0.45)] cursor-pointer"
+              >
+                Sign In to My Studio
+              </button>
+            </div>
+          ) : (
+            <TalentDashboardView
+              accessToken={session.access_token}
+              myDisplayName={myDisplayName}
+              avatarUrl={myCreator.avatarUrl}
+              studio={studio}
+              sounds={sounds}
+              onBack={() => setScreen('profile')}
+              onOpenSettings={() => setScreen('settings')}
+              onOpenCoinsModal={() => setShowCoinsModal(true)}
+              onOpenLive={() => setScreen('live')}
+              regionLabel={appControl?.regionLabel || 'Worldwide'}
+              enabledPaymentMethods={appControl?.paymentMethods}
+              onRefreshStudio={refreshStudioOnly}
+              onRefreshSounds={refreshSoundsOnly}
+              onUseSoundInPost={(sound) => {
+                if (!requireSignIn()) return;
+                setPostSoundId(sound.id);
+                setScreen('post');
+              }}
+              onFlash={flash}
+            />
+          ))}
 
         {/* ================= SCREEN 4: ADVERTISE ================= */}
         {screen === 'advertise' && (
@@ -2313,6 +2437,17 @@ export function TalentSocialApp({
             onOpenInstall={() => setShowInstallModal(true)}
             onSignOut={handleSignOut}
             onRequireSignIn={() => requireSignIn()}
+            emailVerified={Boolean(myCreator?.emailVerified || emailVerifiedLocal)}
+            onSendEmailCode={async () => {
+              if (!session?.access_token) return { ok: false, error: 'Please sign in first.' };
+              return sendEmailVerifyCode(session.access_token);
+            }}
+            onConfirmEmailCode={async (code: string) => {
+              if (!session?.access_token) return { ok: false, error: 'Please sign in first.' };
+              const res = await confirmEmailVerifyCode(session.access_token, code);
+              if (res.ok) setEmailVerifiedLocal(true);
+              return res;
+            }}
           />
         )}
 
@@ -2338,7 +2473,7 @@ export function TalentSocialApp({
 
         {/* ================= SCREEN 8: CHATS & MESSAGES ================= */}
         {screen === 'chats' && (
-          <div className="min-h-full bg-[#06020A] text-white flex flex-col pb-20">
+          <div className="min-h-full bg-[#06020A] text-white flex flex-col pb-28">
             {/* Active Conversation View */}
             {activeTeamChat || activePeer ? (
               <div className="flex flex-col h-full min-h-[620px]">
@@ -2593,7 +2728,7 @@ export function TalentSocialApp({
 
         {/* ================= DISCOVER ================= */}
         {screen === 'discover' && (
-          <div className="min-h-full bg-[#06020A] text-white p-4 pb-24 space-y-4">
+          <div className="min-h-full bg-[#06020A] text-white p-4 pb-28 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-extrabold">Discover</h2>
               <button
@@ -2630,7 +2765,13 @@ export function TalentSocialApp({
               </button>
               <button
                 type="button"
-                onClick={() => setScreen('studio')}
+                onClick={() => {
+                  if (!session) {
+                    requireSignIn();
+                    return;
+                  }
+                  setScreen('studio');
+                }}
                 className="p-3.5 rounded-2xl bg-gradient-to-br from-[#2B124C] to-[#7C3AED]/60 border border-[#7C3AED]/40 text-left cursor-pointer"
               >
                 <Disc3 className="w-5 h-5 text-white mb-1.5" />
@@ -2723,7 +2864,7 @@ export function TalentSocialApp({
 
         {/* ================= LIVE HUB ================= */}
         {screen === 'live' && (
-          <div className="min-h-full bg-[#06020A] text-white pb-20">
+          <div className="min-h-full bg-[#06020A] text-white pb-28">
             <div className="sticky top-0 z-20 px-4 py-3 bg-[#06020A]/95 border-b border-white/10 flex items-center justify-between">
               <button
                 type="button"
@@ -2764,71 +2905,87 @@ export function TalentSocialApp({
         )}
       </div>
 
-      {/* ================= FIXED 5-ITEM BOTTOM NAV BAR ================= */}
+      {/* ================= FLOATING ROUNDED-PILL GLASS NAVIGATION DOCK ================= */}
       {screen !== 'post' && (
-      <nav
-        aria-label="Talent Unbound navigation"
-        className="shrink-0 min-h-16 bg-[#07020C]/95 backdrop-blur-lg border-t border-white/10 px-2 pt-1.5 grid grid-cols-5 items-center z-40"
-        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 6px)' }}
-      >
-        <button
-          type="button"
-          onClick={() => setScreen('home')}
-          className={`flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
-            screen === 'home' ? 'text-[#EC008C]' : 'text-white/60 hover:text-white'
-          }`}
+        <div
+          className="fixed bottom-0 inset-x-0 z-40 px-4 pointer-events-none flex justify-center"
+          style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}
         >
-          <Home className="w-5 h-5" />
-          <span className="text-[10px] font-bold">Home</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setScreen('discover')}
-          className={`flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
-            screen === 'discover' ? 'text-[#EC008C]' : 'text-white/60 hover:text-white'
-          }`}
-        >
-          <Compass className="w-5 h-5" />
-          <span className="text-[10px] font-bold">Discover</span>
-        </button>
-
-        <div className="flex items-center justify-center">
-          <button
-            type="button"
-            onClick={() => setScreen('post')}
-            aria-label="Create Post"
-            className="w-11 h-8 rounded-xl bg-white text-[#06020A] flex items-center justify-center shadow-[-3px_0_12px_rgba(124,58,237,0.85),3px_0_12px_rgba(236,0,140,0.9)] hover:scale-105 transition-transform cursor-pointer"
+          <nav
+            aria-label="Talent Unbound navigation"
+            className="pointer-events-auto w-full max-w-[340px] h-16 px-2.5 rounded-full bg-[#190926]/88 backdrop-blur-2xl border border-white/15 shadow-[0_14px_38px_rgba(0,0,0,0.68),0_0_24px_rgba(236,0,140,0.18)] grid grid-cols-5 items-center"
           >
-            <Plus className="w-5 h-5 stroke-[3]" />
-          </button>
+            <button
+              type="button"
+              onClick={() => setScreen('home')}
+              aria-label="Home"
+              className={`mx-auto w-11 h-11 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+                screen === 'home'
+                  ? 'bg-gradient-to-tr from-[#EC008C] to-[#FF2E93] text-white shadow-[0_0_20px_rgba(236,0,140,0.65)] scale-105'
+                  : 'text-white/65 hover:text-white'
+              }`}
+            >
+              <Home className="w-5 h-5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setScreen('discover')}
+              aria-label="Discover"
+              className={`mx-auto w-11 h-11 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+                screen === 'discover'
+                  ? 'bg-gradient-to-tr from-[#EC008C] to-[#FF2E93] text-white shadow-[0_0_20px_rgba(236,0,140,0.65)] scale-105'
+                  : 'text-white/65 hover:text-white'
+              }`}
+            >
+              <Compass className="w-5 h-5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setScreen('post')}
+              aria-label="Create Post"
+              className="mx-auto w-11 h-11 rounded-full bg-white text-[#06020A] flex items-center justify-center shadow-[0_0_18px_rgba(236,0,140,0.6)] hover:scale-105 transition-transform cursor-pointer"
+            >
+              <Plus className="w-5 h-5 stroke-[3]" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (!session) {
+                  requireSignIn();
+                  return;
+                }
+                setScreen('studio');
+              }}
+              aria-label="My Private Studio"
+              className={`mx-auto w-11 h-11 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+                screen === 'studio'
+                  ? 'bg-gradient-to-tr from-[#EC008C] to-[#FF2E93] text-white shadow-[0_0_20px_rgba(236,0,140,0.65)] scale-105'
+                  : 'text-white/65 hover:text-white'
+              }`}
+            >
+              <Film className="w-5 h-5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setViewingProfileId(myCreator?.id || null);
+                setScreen('profile');
+              }}
+              aria-label="Profile"
+              className={`mx-auto w-11 h-11 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+                screen === 'profile'
+                  ? 'bg-gradient-to-tr from-[#EC008C] to-[#FF2E93] text-white shadow-[0_0_20px_rgba(236,0,140,0.65)] scale-105'
+                  : 'text-white/65 hover:text-white'
+              }`}
+            >
+              <User className="w-5 h-5" />
+            </button>
+          </nav>
         </div>
-
-        <button
-          type="button"
-          onClick={() => setScreen('studio')}
-          className={`flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
-            screen === 'studio' ? 'text-[#EC008C]' : 'text-white/60 hover:text-white'
-          }`}
-        >
-          <Film className="w-5 h-5" />
-          <span className="text-[10px] font-bold">Studio</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            setViewingProfileId(myCreator?.id || null);
-            setScreen('profile');
-          }}
-          className={`flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
-            screen === 'profile' ? 'text-[#EC008C]' : 'text-white/60 hover:text-white'
-          }`}
-        >
-          <User className="w-5 h-5" />
-          <span className="text-[10px] font-bold">Profile</span>
-        </button>
-      </nav>
       )}
 
       {/* ================= COMMENTS DRAWER ================= */}

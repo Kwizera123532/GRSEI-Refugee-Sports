@@ -25,6 +25,7 @@ import type {
   TalentAppControlConfig,
   TalentLiveRoom,
 } from '../types';
+import { AdminAdsManager } from './AdminAdsManager';
 
 interface AdminEcosystemPanelProps {
   accessToken: string;
@@ -59,7 +60,7 @@ export function AdminEcosystemPanel({
   const [liveRooms, setLiveRooms] = useState<TalentLiveRoom[]>([]);
   const [loading, setLoading] = useState(true);
   const [section, setSection] = useState<
-    'verification' | 'monetization' | 'coins' | 'live_now' | 'app_control'
+    'verification' | 'monetization' | 'coins' | 'live_now' | 'ads' | 'app_control'
   >('verification');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [savingConfig, setSavingConfig] = useState(false);
@@ -247,6 +248,7 @@ export function AdminEcosystemPanel({
             { id: 'monetization', label: `Monetization (${data?.monetizationRequests.length || 0})` },
             { id: 'coins', label: `Coin Top-Ups (${data?.coinRequests.length || 0})` },
             { id: 'live_now', label: `LIVE Now (${liveRooms.length})` },
+            { id: 'ads', label: 'Sponsored Ads' },
             { id: 'app_control', label: 'App Control & Payments' },
           ] as const
         ).map((t) => (
@@ -267,7 +269,9 @@ export function AdminEcosystemPanel({
 
       {/* Content */}
       <div className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100 overflow-hidden">
-        {section === 'app_control' ? (
+        {section === 'ads' ? (
+          <AdminAdsManager accessToken={accessToken} showNotice={showNotice} />
+        ) : section === 'app_control' ? (
           <form onSubmit={handleSaveAppControl} className="p-5 sm:p-6 space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
