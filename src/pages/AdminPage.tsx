@@ -4152,6 +4152,7 @@ export function AdminPage() {
           </div>
         </div>
       )}
+      </div>
     </>
   );
 }
