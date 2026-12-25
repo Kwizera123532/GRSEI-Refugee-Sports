@@ -181,8 +181,3 @@ export function DiscoverMenuSlider() {
     </section>
   );
 }
-        </div>
-      </div>
-    </section>
-  );
-}
