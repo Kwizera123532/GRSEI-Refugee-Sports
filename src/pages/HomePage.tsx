@@ -43,6 +43,12 @@ export function HomePage() {
     })
     .slice(0, 6);
   const homePartners = cms.partners || [];
+  const featuredFrameworkPartners = homePartners.filter((partner) =>
+    ['ref-unhcr', 'ref-global-compact-on-refugees'].includes(partner.id)
+  );
+  const otherHomePartners = homePartners.filter(
+    (partner) => !['ref-unhcr', 'ref-global-compact-on-refugees'].includes(partner.id)
+  );
 
   return (
     <>
@@ -422,8 +428,65 @@ export function HomePage() {
               <div className="mx-auto mt-7 h-1 w-16 rounded-full bg-gradient-to-r from-emerald-700 to-amber-500" />
             </div>
 
+            {/* UNHCR and GCR are the lead framework marks and appear first, prominently. */}
+            {featuredFrameworkPartners.length > 0 && (
+              <div className="mx-auto mb-10 grid w-full max-w-5xl grid-cols-1 gap-6 md:grid-cols-2">
+                {featuredFrameworkPartners.map((partner) => {
+                  const safeLogo =
+                    partner.logoUrl &&
+                    (isSafeHttpUrl(partner.logoUrl) || partner.logoUrl.startsWith('/'))
+                      ? partner.logoUrl
+                      : null;
+                  const safeSite =
+                    partner.website && isSafeHttpUrl(partner.website)
+                      ? partner.website
+                      : null;
+                  return (
+                    <article
+                      key={partner.id}
+                      className="flex min-h-[300px] flex-col items-center justify-center rounded-3xl border border-emerald-900/15 bg-white px-7 py-8 text-center shadow-[0_18px_48px_-28px_rgba(15,75,55,.35)] sm:min-h-[350px] sm:px-10"
+                    >
+                      <div className="flex h-40 w-full items-center justify-center sm:h-48">
+                        {safeLogo ? (
+                          <img
+                            src={safeLogo}
+                            alt={`${partner.name} official logo`}
+                            className="h-full max-w-full object-contain"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <div className="flex h-32 w-full items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50 text-sm font-bold tracking-widest text-slate-500">
+                            {partner.id === 'ref-unhcr' ? 'UNHCR LOGO' : 'GCR LOGO'}
+                          </div>
+                        )}
+                      </div>
+                      <p className="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-emerald-800">
+                        {partner.id === 'ref-unhcr' ? 'UNHCR · Authorized Initiative Use' : 'Global Compact on Refugees'}
+                      </p>
+                      <h3 className="mt-2 text-xl font-semibold text-[#10243b] sm:text-2xl">
+                        {partner.name}
+                      </h3>
+                      <p className="mt-3 max-w-md text-sm leading-6 text-slate-600">
+                        {partner.relationshipNote}
+                      </p>
+                      {safeSite && (
+                        <a
+                          href={safeSite}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-5 text-sm font-semibold text-emerald-800 underline-offset-4 hover:underline"
+                        >
+                          Official website <ExternalLink className="ml-1 inline h-4 w-4" aria-hidden="true" />
+                        </a>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
-              {homePartners.map((partner) => {
+              {otherHomePartners.map((partner) => {
                 const safeLogo =
                   partner.logoUrl &&
                   (isSafeHttpUrl(partner.logoUrl) || partner.logoUrl.startsWith('/'))
