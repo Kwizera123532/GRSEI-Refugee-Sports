@@ -1,17 +1,13 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   BarChart3,
   BookOpen,
-  ChevronLeft,
-  ChevronRight,
   Compass,
   Handshake,
   HeartHandshake,
   Image as ImageIcon,
-  Pause,
-  Play,
   Sparkles,
   Newspaper,
 } from 'lucide-react';
@@ -94,21 +90,6 @@ const SLIDE_ITEMS = [
 ];
 
 export function DiscoverMenuSlider() {
-  const [paused, setPaused] = useState(false);
-  const [nudgeOffset, setNudgeOffset] = useState(0);
-
-  const loopedItems = [...SLIDE_ITEMS, ...SLIDE_ITEMS];
-
-  const handleStep = (direction: 'prev' | 'next') => {
-    setPaused(true);
-    setNudgeOffset((prev) => {
-      const step = direction === 'next' ? -344 : 344;
-      const next = prev + step;
-      if (next < -2408) return 0;
-      if (next > 0) return -2408;
-      return next;
-    });
-  };
 
   return (
     <section
@@ -125,7 +106,7 @@ export function DiscoverMenuSlider() {
         aria-hidden="true"
       />
 
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
         <div className="max-w-2xl space-y-2.5">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#15803D]">
             Discover More
@@ -134,67 +115,21 @@ export function DiscoverMenuSlider() {
             Explore Our Full Work Through the Menu
           </h2>
           <p className="text-sm sm:text-base text-slate-600">
-            Hover or pause any card to read and step straight into that section.
+            Select any card to explore that section of GRSEI.
           </p>
-        </div>
-
-        {/* Sleek Manual Controls */}
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => handleStep('prev')}
-            aria-label="Previous card"
-            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white border border-slate-200 text-[#0A2240] hover:border-[#D97706] hover:text-[#D97706] shadow-sm transition-colors cursor-pointer"
-          >
-            <ChevronLeft className="w-5 h-5" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setPaused((p) => !p);
-              if (paused) setNudgeOffset(0);
-            }}
-            aria-label={paused ? 'Resume auto-sliding right to left' : 'Pause auto-sliding'}
-            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#0A2240] text-[#FDE68A] hover:bg-[#12335D] shadow-sm transition-colors cursor-pointer"
-          >
-            {paused ? <Play className="w-4 h-4 ml-0.5" aria-hidden="true" /> : <Pause className="w-4 h-4" aria-hidden="true" />}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleStep('next')}
-            aria-label="Next card"
-            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white border border-slate-200 text-[#0A2240] hover:border-[#D97706] hover:text-[#D97706] shadow-sm transition-colors cursor-pointer"
-          >
-            <ChevronRight className="w-5 h-5" aria-hidden="true" />
-          </button>
         </div>
       </div>
 
-      {/* Full-Bleed Right-to-Left 3D Perspective Slider */}
-      <div className="grsei-marquee-viewport w-full">
-        <div
-          className="grsei-marquee-track"
-          data-paused={paused ? 'true' : 'false'}
-          style={
-            nudgeOffset !== 0
-              ? {
-                  animation: 'none',
-                  transform: `translate3d(${nudgeOffset}px, 0, 0)`,
-                  transition: 'transform 480ms cubic-bezier(0.22, 1, 0.36, 1)',
-                }
-              : undefined
-          }
-        >
-          {loopedItems.map((item, idx) => {
+      {/* Stable responsive card grid — no automatic horizontal movement */}
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {SLIDE_ITEMS.map((item) => {
             const Icon = item.icon;
-            const isClone = idx >= SLIDE_ITEMS.length;
             return (
               <Link
-                key={`${item.to}-${idx}`}
+                key={item.to}
                 to={item.to}
-                tabIndex={isClone ? -1 : 0}
-                aria-hidden={isClone ? 'true' : undefined}
-                className="grsei-slider-3d-card group w-[290px] sm:w-[320px] shrink-0 rounded-2xl overflow-hidden flex flex-col justify-between"
+                className="grsei-slider-3d-card group min-w-0 rounded-2xl overflow-hidden flex flex-col justify-between"
               >
                 <div>
                   {/* High-Resolution 3D Media Header */}
@@ -241,6 +176,11 @@ export function DiscoverMenuSlider() {
               </Link>
             );
           })}
+        </div>
+      </div>
+    </section>
+  );
+}
         </div>
       </div>
     </section>
