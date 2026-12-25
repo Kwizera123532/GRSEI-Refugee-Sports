@@ -1021,3 +1021,175 @@
   .native-app-shell .tu-quick-action.is-live { min-width:68px; }
   .native-app-shell .tu-quickbar-brand { font-size:13px; }
 }
+
+
+/* ============================================================
+   TALENT UNBOUND — OFFICIAL PRODUCT THEME
+   Source of truth: user-approved HTML theme (2026-12-24).
+   Scoped strictly to the Talent Unbound app; GRSEI public-site
+   styling remains unchanged.
+   ============================================================ */
+.native-app-shell {
+  --tu-bg: #0B0618;
+  --tu-card: #1A0F2E;
+  --tu-card-raised: #24153D;
+  --tu-pink: #FF2D95;
+  --tu-pink-light: #FF5CB0;
+  --tu-purple: #7B2CBF;
+  --tu-purple-dark: #3C1A6B;
+  --tu-text: #FFFFFF;
+  --tu-muted: #B8A9C9;
+  --tu-success: #00E676;
+  --tu-border: rgba(255, 45, 149, .25);
+  background: var(--tu-bg) !important;
+  color: var(--tu-text) !important;
+  color-scheme: dark;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.native-app-shell :is(#creator-portal, .tu-native-app-inner) {
+  background: var(--tu-bg);
+  color: var(--tu-text);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.native-app-shell #creator-portal :is(h1,h2,h3,h4,.font-serif,.font-display) {
+  color: var(--tu-text) !important;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+}
+.native-app-shell #creator-portal :is(.bg-white,.bg-slate-50,.bg-slate-100,.bg-\\[\\#F8FAFC\\]) {
+  background: var(--tu-card) !important;
+  color: var(--tu-text) !important;
+  border-color: var(--tu-border) !important;
+}
+.native-app-shell #creator-portal :is(.bg-slate-900,.bg-slate-950) {
+  background: var(--tu-card-raised) !important;
+}
+.native-app-shell #creator-portal :is(.border-slate-100,.border-slate-200,.border-slate-300) {
+  border-color: var(--tu-border) !important;
+}
+.native-app-shell #creator-portal :is(.text-slate-800,.text-slate-700,.text-slate-600,.text-slate-500,.text-slate-400,.text-\\[\\#0A2240\\]) {
+  color: var(--tu-muted) !important;
+}
+.native-app-shell #creator-portal :is(.text-\\[\\#0072CE\\],.text-\\[\\#15803D\\],.text-amber-500,.text-amber-700) {
+  color: var(--tu-pink-light) !important;
+}
+.native-app-shell #creator-portal :is(input,textarea,select) {
+  background: var(--tu-card-raised) !important;
+  color: var(--tu-text) !important;
+  border: 1px solid var(--tu-border) !important;
+  border-radius: 12px;
+}
+.native-app-shell #creator-portal :is(input,textarea,select)::placeholder {
+  color: var(--tu-muted) !important;
+  opacity: .8;
+}
+.native-app-shell #creator-portal :is(input,textarea,select):focus {
+  border-color: var(--tu-pink) !important;
+  box-shadow: 0 0 0 3px rgba(255,45,149,.16) !important;
+}
+.native-app-shell #creator-portal button[class*="bg-[#15803D]"],
+.native-app-shell #creator-portal button[class*="bg-[#0A2240]"],
+.native-app-shell #creator-portal button[class*="bg-[#0072CE]"],
+.native-app-shell #creator-portal button[class*="from-[#FDE68A]"],
+.native-app-shell #creator-portal button[class*="bg-amber-"] {
+  background: linear-gradient(100deg, var(--tu-pink), #C51162) !important;
+  color: #FFFFFF !important;
+  border-color: transparent !important;
+}
+.native-app-shell #creator-portal button[class*="border-amber-"],
+.native-app-shell #creator-portal button[class*="border-slate-"] {
+  border-color: var(--tu-border) !important;
+}
+.native-app-shell #creator-portal .rounded-xl,
+.native-app-shell #creator-portal .rounded-2xl,
+.native-app-shell #creator-portal .rounded-3xl {
+  border-color: var(--tu-border);
+}
+.native-app-shell .tu-native-quickbar {
+  background: rgba(11, 6, 24, .97) !important;
+  border-bottom-color: var(--tu-border) !important;
+  color: var(--tu-text);
+}
+.native-app-shell .tu-quickbar-brand span {
+  background: linear-gradient(100deg, var(--tu-pink), var(--tu-purple)) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+}
+.native-app-shell .tu-quick-action,
+.native-app-shell .tu-icon-action {
+  background: var(--tu-card) !important;
+  color: var(--tu-text) !important;
+  border-color: var(--tu-border) !important;
+}
+.native-app-shell .tu-quick-action.is-live {
+  color: var(--tu-pink-light) !important;
+  background: rgba(255,45,149,.12) !important;
+  border-color: var(--tu-border) !important;
+}
+.native-app-shell .tu-native-topbar {
+  background: rgba(11, 6, 24, .97) !important;
+  border-top-color: var(--tu-border) !important;
+}
+.native-app-shell .tu-native-topbar nav button {
+  color: var(--tu-muted) !important;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.native-app-shell .tu-native-topbar nav button[aria-current="page"],
+.native-app-shell .tu-native-topbar nav button[aria-pressed="true"],
+.native-app-shell .tu-native-topbar nav button.bg-\\[\\#0A2240\\] {
+  color: #FFFFFF !important;
+  background: linear-gradient(110deg, var(--tu-pink), var(--tu-purple)) !important;
+  box-shadow: 0 5px 20px rgba(255,45,149,.22);
+}
+.native-app-shell .tu-settings-group,
+.native-app-shell .tu-settings-account,
+.native-app-shell .tu-settings-security-card,
+.native-app-shell .tu-notification-screen-card {
+  background: var(--tu-card) !important;
+  border-color: var(--tu-border) !important;
+}
+.native-app-shell .tu-settings-group h2,
+.native-app-shell .tu-settings-icon,
+.native-app-shell .tu-settings-status,
+.native-app-shell .tu-settings-back {
+  color: var(--tu-pink-light) !important;
+}
+.native-app-shell .tu-settings-row {
+  color: var(--tu-text) !important;
+  border-top-color: rgba(255,255,255,.07) !important;
+}
+.native-app-shell .tu-settings-row small {
+  color: var(--tu-muted) !important;
+}
+.native-app-shell .tu-settings-logout {
+  background: linear-gradient(100deg, var(--tu-pink), #C51162) !important;
+  color: #FFFFFF !important;
+}
+.native-app-shell .tu-native-post {
+  background: var(--tu-bg) !important;
+}
+.native-app-shell .tu-native-post video,
+.native-app-shell .tu-native-post img {
+  background: var(--tu-bg);
+}
+.native-app-shell :is(.tu-native-details,.tu-native-author) {
+  color: var(--tu-text);
+}
+.native-app-shell :is(.tu-native-details h3,.tu-native-details p,.tu-native-author p) {
+  color: #FFFFFF !important;
+}
+.native-app-shell :is(.tu-native-post .tu-native-actions button:active,.tu-native-details button:active) {
+  color: var(--tu-pink-light) !important;
+}
+.native-app-shell :is(.text-green-500,.text-green-600,.text-emerald-500,.text-emerald-600) {
+  color: var(--tu-success) !important;
+}
+.native-app-shell :focus-visible {
+  outline-color: var(--tu-pink) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .native-app-shell *,
+  .native-app-shell *::before,
+  .native-app-shell *::after {
+    scroll-behavior: auto !important;
+  }
+}
