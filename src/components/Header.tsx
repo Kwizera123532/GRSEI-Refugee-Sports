@@ -4,7 +4,6 @@ import { Menu, X, ExternalLink } from 'lucide-react';
 import { useCms } from '../context/CmsContext';
 import { ORGANIZATION_INFO } from '../data/defaults';
 import { trackDonationCheckoutInitiated } from '../lib/googleAds';
-import { FestiveLights } from './FestiveLights';
 
 const NAV_ITEMS = [
   { label: 'Home', to: '/', match: ['/'] },
@@ -30,9 +29,6 @@ export function Header() {
 
   return (
     <header className="grsei-site-header sticky top-2 z-40 mx-auto w-[calc(100%-1rem)] max-w-[1440px] rounded-full border border-cyan-200/20 bg-[#090d32]/80 text-white shadow-[0_12px_42px_rgba(0,0,0,.42),0_0_24px_rgba(82,73,255,.12)] backdrop-blur-2xl">
-      {/* Elegant warm Noël micro-lights across the top edge */}
-      <FestiveLights variant="header" />
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[70px] flex items-center justify-between gap-3">
         {/* Zone 1: Brand Lockup */}
         <Link
@@ -45,8 +41,9 @@ export function Header() {
             alt="GRSEI Official Logo"
             className="h-9 w-9 sm:h-10 sm:w-10 object-contain shrink-0 drop-shadow-xs"
           />
-          <span className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-white">
-            GRSEI
+          <span className="flex flex-col leading-none text-white">
+            <span className="font-serif text-xl sm:text-2xl font-bold tracking-tight">GRSEI</span>
+            <span className="mt-1 hidden text-[8px] font-semibold tracking-wide text-blue-100/75 sm:block">Giharo Refugee Sports &amp; Entertainment Initiative</span>
           </span>
         </Link>
 
