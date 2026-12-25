@@ -5,7 +5,6 @@ import {
   ExternalLink,
   HeartHandshake,
   UtensilsCrossed,
-  ShieldCheck,
   Handshake,
   Users,
   Trophy,
