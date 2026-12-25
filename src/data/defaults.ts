@@ -136,7 +136,7 @@ export const DEFAULT_CMS_STATE: CmsState = {
     partnersEyebrow: 'Our Partners & Supporters',
     partnersHeading: 'Collaboration Grounded in Accountability',
     partnersDescription:
-      'GRSEI partners with international donors, humanitarian allies, and community networks who share our commitment to youth dignity and transparent stewardship. Below we accurately recognize funding channels, prior umbrella history, and active collaboration areas without overstating formal endorsements.',
+      'GRSEI works with donors, humanitarian organizations, and refugee-cooperation initiatives to advance dignity and opportunity. Organizational relationships and permissions are described within their specific scope; recognition does not imply endorsement of all GRSEI activities.',
     talentEyebrow: 'Talent Unbound · Creative Youth & Sports Culture',
     talentHeading: 'Where Young Creativity Gains Recognition',
     talentDescription:
@@ -447,7 +447,7 @@ export const DEFAULT_CMS_STATE: CmsState = {
       relationshipStatus: 'confirmed',
       website: 'https://globalcompactrefugees.org/',
       relationshipNote:
-        'GRSEI recognizes its confirmed collaboration with the Global Compact on Refugees, supporting shared efforts to strengthen refugee protection, self-reliance, and opportunities for host communities.',
+        'GRSEI aligns relevant refugee-focused activities with the Global Compact on Refugees (GCR), a global framework for more predictable and equitable responsibility-sharing. This listing recognizes the initiative framework and does not imply that GCR is a separate contracting organization or endorses all GRSEI activities.',
     },
     {
       id: 'ref-unhcr',
@@ -456,7 +456,7 @@ export const DEFAULT_CMS_STATE: CmsState = {
       relationshipStatus: 'confirmed',
       website: 'https://www.unhcr.org/',
       relationshipNote:
-        'GRSEI recognizes its confirmed collaboration with UNHCR in support of refugee and host-community dignity, protection, and opportunity.',
+        'UNHCR has granted GRSEI a non-exclusive, revocable licence to use the UNHCR name and emblem solely to promote the Global Compact on Refugees, the Global Refugee Forum, and affiliated initiatives, subject to the licence terms and UNHCR's prior written approval of each Licensed Media sample. UNHCR's authorization does not constitute endorsement of GRSEI's other activities, products, services, or public statements.',
     },
     {
       id: 'ref-sscn',
