@@ -21,12 +21,12 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/talent-unbound',
-          name: 'Talent Unbound — GRSEI',
-          short_name: 'TalentUnbnd',
+          name: 'Talent Unbound',
+          short_name: 'TalentUnbound',
           description:
-            'Official Talent Unbound creator platform by GRSEI for short videos, music sounds, live sessions, and youth talent.',
-          theme_color: '#0A2240',
-          background_color: '#041022',
+            'Official Talent Unbound app by GRSEI for short videos, music sounds, live streams, and youth creators.',
+          theme_color: '#06020A',
+          background_color: '#06020A',
           display: 'standalone',
           orientation: 'portrait',
           start_url: '/talent-unbound',

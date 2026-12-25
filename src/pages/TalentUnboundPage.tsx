@@ -1,102 +1,23 @@
-import React, { useCallback } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
-import { useCms } from '../context/CmsContext';
-import { DEFAULT_CMS_STATE, GENERATED_IMAGES } from '../data/defaults';
-import { ResilientImage } from '../components/ResilientImage';
+import React from 'react';
 import { SeoHead } from '../components/SeoHead';
-import { TalentUnboundHistory } from '../components/TalentUnboundHistory';
 import { TalentSocialApp } from '../components/TalentSocialApp';
-import { FestiveLights } from '../components/FestiveLights';
-import { PWAInstallButton } from '../components/PWAInstallButton';
 
 export function TalentUnboundPage() {
-  const { cms } = useCms();
-
-  const scrollToSection = useCallback((sectionId: string) => {
-    const el = document.getElementById(sectionId);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }, []);
-
-  const talentConfig = cms.talentUnbound || DEFAULT_CMS_STATE.talentUnbound!;
-
   return (
     <>
       <SeoHead
-        title="Talent Unbound Creative Showcase – Youth Storytelling & Arts | GRSEI"
-        description="Discover GRSEI's creative youth showcase within our Talent Development & Creative Arts pillar, featuring Milcash, Black Comedy, and community dance and art in Giharo, Burundi."
+        title="Talent Unbound – Official Creator App | GRSEI"
+        description="Open Talent Unbound: short videos, creator profiles, LIVE rooms, artist sounds, monetization, messaging, and settings in a full-screen mobile app experience."
       />
-
-      <div className="talent-unbound-theme">
-      {/* Editorial Hero with Subtle Festive Lights */}
-      <section className="relative overflow-hidden grsei-wash-seasonal text-white">
+      <div className="h-[100dvh] w-full bg-[#030106] flex items-center justify-center overflow-hidden relative">
+        {/* Subtle ambient magenta/purple halo behind desktop app viewport */}
         <div
-          className="grsei-light-bokeh pointer-events-none absolute inset-0 opacity-60"
           aria-hidden="true"
+          className="hidden md:block pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(124,58,237,0.22)_0%,rgba(236,0,140,0.12)_32%,transparent_65%)]"
         />
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 grsei-3d-stage">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-7 space-y-5">
-              <div className="flex items-center gap-3.5">
-                <img
-                  src="/talent-unbound-icon.png"
-                  alt="Talent Unbound app icon"
-                  className="w-14 h-14 rounded-2xl shadow-lg border border-amber-300/40 shrink-0"
-                />
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#FDE68A]">
-                  GRSEI Talent Development &amp; Creative Arts · {talentConfig.slogan}
-                </p>
-              </div>
-              <h1 className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight leading-[1.08] text-white">
-                Talent Unbound
-              </h1>
-              <p className="text-base sm:text-lg text-slate-200 leading-relaxed max-w-2xl">
-                Music, dance, comedy, visual arts, LIVE streams, artist sounds, and creator rewards built for youth in Giharo and beyond.
-              </p>
-              <div className="pt-2 flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => scrollToSection('creator-portal')}
-                  className="inline-flex items-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-[#041022] bg-gradient-to-r from-[#FDE68A] via-[#F59E0B] to-[#D97706] hover:brightness-105 rounded-xl transition-all cursor-pointer"
-                >
-                  <span>Explore Creators &amp; Feed</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </button>
-                <PWAInstallButton variant="primary" />
-                <Link
-                  to="/our-work#talent-development-creative-arts"
-                  className="inline-flex items-center gap-2 px-5 py-3.5 text-sm sm:text-base font-semibold text-white bg-[#15803D] hover:bg-[#166534] border border-[#FDE68A]/35 rounded-xl transition-colors"
-                >
-                  <span>Our Work Pillar</span>
-                </Link>
-              </div>
-            </div>
-
-            <div className="lg:col-span-5">
-              <div className="grsei-3d-media rounded-2xl overflow-hidden border border-white/15 aspect-[4/3]">
-                <ResilientImage
-                  src={GENERATED_IMAGES.creativeArts}
-                  alt="Youth traditional dance and creative expression in Giharo"
-                  className="w-full h-full object-cover"
-                  fallbackTitle="Youth Creative Arts"
-                />
-              </div>
-            </div>
-          </div>
+        <div className="relative z-10 w-full h-full md:max-w-[440px] md:h-[100dvh] md:border-x md:border-white/10 md:shadow-[0_0_90px_rgba(124,58,237,0.28)] bg-[#06020A]">
+          <TalentSocialApp />
         </div>
-        <FestiveLights variant="section" className="relative z-10 pb-1" />
-      </section>
-
-      {/* Clean Social Platform: Feed, Creators, Profiles, Shorts, Messages, Saved */}
-      <TalentSocialApp />
-
-      {/* Editorial Creative Showcase History */}
-      <TalentUnboundHistory
-        config={talentConfig}
-        onScrollToSection={scrollToSection}
-      />
       </div>
     </>
   );

@@ -5,6 +5,8 @@ import { Footer } from './Footer';
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { pathname, hash } = useLocation();
+  const isStandaloneApp =
+    pathname === '/talent-unbound' || pathname.startsWith('/talent-unbound/');
 
   useEffect(() => {
     if (hash) {
@@ -16,6 +18,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
     }
     window.scrollTo(0, 0);
   }, [pathname, hash]);
+
+  if (isStandaloneApp) {
+    return (
+      <div className="min-h-[100dvh] bg-[#06020A] text-white overflow-x-hidden">
+        {children}
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-transparent text-white">

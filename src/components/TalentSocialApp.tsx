@@ -11,6 +11,7 @@ import {
   Coins,
   Compass,
   Disc3,
+  Download,
   Eye,
   EyeOff,
   Film,
@@ -88,11 +89,14 @@ import {
 } from './talent-app/TalentBrandMark';
 import { TalentAdvertiseView } from './talent-app/TalentAdvertiseView';
 import { TalentDashboardView } from './talent-app/TalentDashboardView';
+import { TalentInstallModal } from './talent-app/TalentInstallModal';
+import { TalentUploadStudio } from './talent-app/TalentUploadStudio';
 import {
   TalentNotificationsView,
   TalentSecurityView,
   TalentSettingsView,
 } from './talent-app/TalentSettingsViews';
+import { usePWAInstall } from './PWAInstallButton';
 
 export type TalentAppScreen =
   | 'home'
@@ -313,6 +317,9 @@ export function TalentSocialApp({
   const [modalCoinPkg, setModalCoinPkg] = useState(COIN_PACKAGES[1].id);
   const [modalCoinRef, setModalCoinRef] = useState('');
   const [modalCoinBusy, setModalCoinBusy] = useState(false);
+  const [showInstallModal, setShowInstallModal] = useState(false);
+  const [heartBurst, setHeartBurst] = useState(false);
+  const { isInstalled } = usePWAInstall();
 
   // Chats state (Screen 8: Chats / Notifications / Messages)
   const [chatSearch, setChatSearch] = useState('');
@@ -1280,10 +1287,112 @@ export function TalentSocialApp({
 
   const totalChatCount = peerThreads.length + (teamMessages.length > 0 ? 1 : 0);
 
+  const handleStudioPublish = async (payload: {
+    mediaType: 'video' | 'photo' | 'youtube';
+    title: string;
+    caption: string;
+    youtubeUrl?: string;
+    file?: File | null;
+    durationSeconds?: number | null;
+    soundId?: string;
+  }): Promise<string | null> => {
+    if (!requireSignIn() || !session || !myCreator) return 'Please sign in first.';
+    try {
+      let mediaUrl = '';
+      if (payload.mediaType === 'youtube') {
+        if (!getYouTubeEmbedUrl((payload.youtubeUrl || '').trim())) {
+          return 'Enter a valid YouTube link.';
+        }
+        mediaUrl = (payload.youtubeUrl || '').trim();
+      } else {
+        if (!payload.file) {
+          return payload.mediaType === 'video' ? 'Select a video file.' : 'Select a photo file.';
+        }
+        const uploaded = await uploadTalentMediaToSupabase(session.user.id, payload.file);
+        if (uploaded.url) {
+          mediaUrl = uploaded.url;
+        } else {
+          const uploadRes = await fetch('/api/talent/upload', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${session.access_token}`,
+              'Content-Type': payload.file.type || 'application/octet-stream',
+              'X-File-Name': payload.file.name,
+            },
+            body: payload.file,
+          });
+          const upData = (await uploadRes.json().catch(() => ({}))) as {
+            url?: string;
+            error?: string;
+          };
+          if (!uploadRes.ok || !upData.url) {
+            return upData.error || uploaded.error || 'Upload failed.';
+          }
+          mediaUrl = upData.url;
+        }
+      }
+
+      const created = await createTalentPostInSupabase(myCreator, {
+        title: payload.title,
+        caption: payload.caption,
+        mediaType: payload.mediaType,
+        mediaUrl,
+        youtubeUrl: payload.mediaType === 'youtube' ? payload.youtubeUrl : undefined,
+      });
+
+      if (created.post) {
+        setPosts((prev) => [created.post!, ...prev]);
+      } else {
+        const res = await fetch('/api/talent/posts', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            title: payload.title,
+            caption: payload.caption,
+            mediaType: payload.mediaType,
+            mediaUrl,
+            youtubeUrl: payload.mediaType === 'youtube' ? payload.youtubeUrl : undefined,
+            durationSeconds: payload.durationSeconds ?? undefined,
+          }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          post?: TalentPost;
+          error?: string;
+        };
+        if (!res.ok || !data.post) {
+          return data.error || created.error || 'Could not publish post.';
+        }
+        setPosts((prev) => [data.post!, ...prev]);
+      }
+
+      if (payload.soundId) {
+        void incrementSoundUse(payload.soundId);
+        setSounds((prev) =>
+          prev.map((s) =>
+            s.id === payload.soundId ? { ...s, usesCount: (s.usesCount || 0) + 1 } : s
+          )
+        );
+      }
+
+      setPostSoundId('');
+      setFeedIndex(0);
+      setScreen('home');
+      flash('ok', 'Posted!');
+      onFeedUpdated?.();
+      return null;
+    } catch {
+      return 'Network error while posting.';
+    }
+  };
+
   return (
     <div
       id="creator-portal"
-      className="relative w-full h-[780px] max-h-[88svh] min-h-[640px] bg-[#06020A] text-white flex flex-col overflow-hidden rounded-[2rem] sm:rounded-[2.4rem] border border-[#7C3AED]/45 shadow-[0_24px_90px_rgba(124,58,237,0.32)]"
+      className="relative w-full h-full bg-[#06020A] text-white flex flex-col overflow-hidden"
     >
       {/* Toast Notification */}
       {toast && (
@@ -1333,7 +1442,18 @@ export function TalentSocialApp({
                   <TalentWordmark />
                 </button>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5">
+                  {!isInstalled && (
+                    <button
+                      type="button"
+                      onClick={() => setShowInstallModal(true)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white text-[10px] font-bold hover:bg-white/25 cursor-pointer"
+                      aria-label="Install App"
+                    >
+                      <Download className="w-3 h-3 text-[#EC008C]" />
+                      App
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => setScreen('live')}
@@ -1415,7 +1535,23 @@ export function TalentSocialApp({
                 <div className="w-10 h-10 rounded-full border-2 border-[#EC008C] border-t-transparent animate-spin" />
               </div>
             ) : activeFeedPost ? (
-              <div className="relative w-full h-full bg-[#0A0412]">
+              <div
+                className="relative w-full h-full bg-[#0A0412]"
+                onDoubleClick={() => {
+                  setHeartBurst(true);
+                  window.setTimeout(() => setHeartBurst(false), 750);
+                  if (!activeFeedPost.likedByMe) {
+                    void handleToggleLike(activeFeedPost.id);
+                  }
+                }}
+              >
+                {/* Animated Double-Tap Heart Burst */}
+                {heartBurst && (
+                  <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center">
+                    <Heart className="w-24 h-24 fill-[#EC008C] text-[#FF2E93] drop-shadow-[0_0_32px_rgba(236,0,140,0.9)] animate-ping" />
+                  </div>
+                )}
+
                 {/* Media */}
                 {activeFeedPost.mediaType === 'youtube' ? (
                   <button
@@ -1481,7 +1617,7 @@ export function TalentSocialApp({
                 )}
 
                 {/* Right Vertical Action Rail */}
-                <div className="absolute right-3 bottom-20 z-20 flex flex-col items-center gap-4">
+                <div className="absolute right-3 bottom-5 z-20 flex flex-col items-center gap-4">
                   {/* Creator Avatar + Follow Plus */}
                   <div className="relative">
                     <button
@@ -1582,7 +1718,7 @@ export function TalentSocialApp({
                 </div>
 
                 {/* Bottom-Left Post Info */}
-                <div className="absolute left-3.5 right-20 bottom-16 z-20 space-y-1.5">
+                <div className="absolute left-3.5 right-20 bottom-4 z-20 space-y-1.5">
                   <button
                     type="button"
                     onClick={() => openCreatorProfile(activeFeedPost.creatorId)}
@@ -1730,6 +1866,17 @@ export function TalentSocialApp({
                       >
                         <Shield className="w-3.5 h-3.5 text-emerald-400" />
                         Security
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowProfileMenu(false);
+                          setShowInstallModal(true);
+                        }}
+                        className="w-full px-3.5 py-2.5 text-left text-xs font-semibold hover:bg-white/10 flex items-center gap-2 cursor-pointer border-t border-white/10"
+                      >
+                        <Download className="w-3.5 h-3.5 text-[#EC008C]" />
+                        Install App
                       </button>
                     </div>
                   )}
@@ -2072,6 +2219,7 @@ export function TalentSocialApp({
               setEditingProfile(true);
               setScreen('profile');
             }}
+            onOpenInstall={() => setShowInstallModal(true)}
             onSignOut={handleSignOut}
             onRequireSignIn={() => requireSignIn()}
           />
@@ -2467,136 +2615,19 @@ export function TalentSocialApp({
           </div>
         )}
 
-        {/* ================= CREATE POST (+) ================= */}
+        {/* ================= CREATE POST (+) — TIKTOK STUDIO ================= */}
         {screen === 'post' && (
-          <div className="min-h-full bg-[#06020A] text-white p-4 pb-24 space-y-4">
-            <div className="flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => setScreen('home')}
-                className="p-1.5 -ml-1.5 rounded-full hover:bg-white/10 cursor-pointer"
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
-              <h2 className="text-base font-bold">New Post</h2>
-              <div className="w-8" />
-            </div>
-
-            {!session ? (
-              <div className="py-14 text-center space-y-3">
-                <TalentEmblem size={72} className="mx-auto" />
-                <p className="text-sm font-bold">Sign in to publish</p>
-                <p className="text-xs text-purple-200/70 max-w-xs mx-auto">
-                  Upload 15–60 second Shorts, photos, or YouTube links with artist sounds.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => requireSignIn()}
-                  className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#EC008C] to-[#FF2E93] text-xs font-bold cursor-pointer"
-                >
-                  Sign In / Join
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={handlePublishPost} className="space-y-3.5">
-                <div className="grid grid-cols-3 gap-2">
-                  {(
-                    [
-                      ['video', Video, 'Short (15–60s)'],
-                      ['photo', ImageIcon, 'Photo'],
-                      ['youtube', Youtube, 'YouTube'],
-                    ] as const
-                  ).map(([type, Icon, label]) => (
-                    <button
-                      key={type}
-                      type="button"
-                      onClick={() => {
-                        setPostMediaType(type);
-                        setPostFile(null);
-                        setPostErr('');
-                      }}
-                      className={`py-2.5 px-2 rounded-xl border text-[11px] font-bold flex flex-col items-center gap-1 cursor-pointer ${
-                        postMediaType === type
-                          ? 'bg-[#EC008C]/20 border-[#EC008C] text-white'
-                          : 'bg-[#150C21] border-white/10 text-purple-200/70'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4" />
-                      <span>{label}</span>
-                    </button>
-                  ))}
-                </div>
-
-                {postMediaType === 'youtube' ? (
-                  <input
-                    type="url"
-                    value={postYoutubeUrl}
-                    onChange={(e) => setPostYoutubeUrl(e.target.value)}
-                    placeholder="https://youtube.com/watch?v=..."
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#150C21] border border-white/15 text-xs text-white focus:border-[#EC008C] focus:outline-none"
-                  />
-                ) : (
-                  <label className="block p-5 rounded-2xl border border-dashed border-[#7C3AED]/60 bg-[#150C21] text-center cursor-pointer hover:border-[#EC008C]">
-                    <p className="text-xs font-bold text-white">
-                      {postFile
-                        ? `${postFile.name}${postFileDuration ? ` (${postFileDuration}s)` : ''}`
-                        : postMediaType === 'video'
-                        ? 'Tap to pick a 15–60s video'
-                        : 'Tap to pick a photo'}
-                    </p>
-                    <input
-                      type="file"
-                      accept={postMediaType === 'video' ? 'video/*' : 'image/*'}
-                      className="hidden"
-                      onChange={(e) => void handlePostFileChange(e.target.files?.[0] || null)}
-                    />
-                  </label>
-                )}
-
-                <input
-                  type="text"
-                  required
-                  value={postTitle}
-                  onChange={(e) => setPostTitle(e.target.value)}
-                  placeholder="Title"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#150C21] border border-white/15 text-xs text-white focus:border-[#EC008C] focus:outline-none"
-                />
-
-                <textarea
-                  rows={3}
-                  value={postCaption}
-                  onChange={(e) => setPostCaption(e.target.value)}
-                  placeholder="Caption & hashtags (#TalentUnbound #Peace)"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#150C21] border border-white/15 text-xs text-white focus:border-[#EC008C] focus:outline-none resize-none"
-                />
-
-                {sounds.length > 0 && (
-                  <select
-                    value={postSoundId}
-                    onChange={(e) => setPostSoundId(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#150C21] border border-white/15 text-xs text-white focus:border-[#EC008C] focus:outline-none"
-                  >
-                    <option value="">Attach Sound (Optional)</option>
-                    {sounds.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        ♪ {s.title} — {s.artistName}
-                      </option>
-                    ))}
-                  </select>
-                )}
-
-                {postErr && <p className="text-xs text-rose-400 font-semibold">{postErr}</p>}
-
-                <button
-                  type="submit"
-                  disabled={postBusy}
-                  className="w-full py-3 rounded-xl bg-gradient-to-r from-[#EC008C] to-[#FF2E93] text-sm font-bold text-white shadow-[0_6px_22px_rgba(236,0,140,0.4)] disabled:opacity-50 cursor-pointer"
-                >
-                  {postBusy ? 'Publishing...' : 'Publish'}
-                </button>
-              </form>
-            )}
-          </div>
+          <TalentUploadStudio
+            isSignedIn={Boolean(session)}
+            sounds={sounds}
+            initialSoundId={postSoundId}
+            onRequireSignIn={() => {
+              requireSignIn();
+            }}
+            onClose={() => setScreen('home')}
+            onPublish={handleStudioPublish}
+            onFlash={flash}
+          />
         )}
 
         {/* ================= LIVE HUB ================= */}
@@ -2643,6 +2674,7 @@ export function TalentSocialApp({
       </div>
 
       {/* ================= FIXED 5-ITEM BOTTOM NAV BAR ================= */}
+      {screen !== 'post' && (
       <nav
         aria-label="Talent Unbound navigation"
         className="shrink-0 h-16 bg-[#07020C]/95 backdrop-blur-lg border-t border-white/10 px-2 grid grid-cols-5 items-center z-40"
@@ -2705,6 +2737,7 @@ export function TalentSocialApp({
           <span className="text-[10px] font-bold">Profile</span>
         </button>
       </nav>
+      )}
 
       {/* ================= COMMENTS DRAWER ================= */}
       {openCommentsPostId && (
@@ -3169,6 +3202,12 @@ export function TalentSocialApp({
           </div>
         </div>
       )}
+
+      {/* Official One-Tap App Install Modal */}
+      <TalentInstallModal
+        open={showInstallModal}
+        onClose={() => setShowInstallModal(false)}
+      />
     </div>
   );
 }
