@@ -65,10 +65,10 @@ export function ProgrammesPage() {
       />
 
       {/* Page Header */}
-      <section className="bg-[#0A2240] text-white py-16 sm:py-24 border-b border-white/10">
+      <section className="bg-gradient-to-br from-[#0A2A5E] to-[#1A4A8A] text-white py-16 sm:py-24 border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl space-y-4 grsei-reveal">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#F59E0B]">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#E67E22]">
               Our Work in Giharo
             </p>
             <h1 className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight text-white">
@@ -90,8 +90,8 @@ export function ProgrammesPage() {
               onClick={() => setActiveSlug('all')}
               className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                 activeSlug === 'all'
-                  ? 'bg-[#0A2240] text-white'
-                  : 'bg-white text-slate-700 border border-slate-300 hover:border-[#0A2240]'
+                  ? 'bg-[#0A2A5E] text-white'
+                  : 'bg-white text-slate-700 border border-slate-300 hover:border-[#0A2A5E]'
               }`}
             >
               All {cms.programmes.length} Pillars
@@ -110,8 +110,8 @@ export function ProgrammesPage() {
                 }}
                 className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                   activeSlug === prog.slug
-                    ? 'bg-[#0A2240] text-white'
-                    : 'bg-white text-slate-700 border border-slate-300 hover:border-[#0A2240]'
+                    ? 'bg-[#0A2A5E] text-white'
+                    : 'bg-white text-slate-700 border border-slate-300 hover:border-[#0A2A5E]'
                 }`}
               >
                 {prog.title}
@@ -130,14 +130,14 @@ export function ProgrammesPage() {
               onChange={(e) => setGlobalSearchQuery(e.target.value)}
               placeholder="Filter programmes..."
               aria-label="Filter GRSEI programmes"
-              className="w-full pl-9 pr-8 py-2 text-sm bg-white border border-slate-300 rounded-lg text-[#0B1F3A] placeholder:text-slate-400 focus:border-[#0A2240]"
+              className="w-full pl-9 pr-8 py-2 text-sm bg-white border border-slate-300 rounded-lg text-[#1A1A2E] placeholder:text-slate-400 focus:border-[#0A2A5E]"
             />
             {globalSearchQuery && (
               <button
                 type="button"
                 onClick={clearSearch}
                 aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0A2240]"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0A2A5E]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -151,7 +151,7 @@ export function ProgrammesPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-20">
           {visibleProgrammes.length === 0 ? (
             <div className="py-16 text-center border border-slate-200 rounded-2xl bg-[#F8FAFC] space-y-3">
-              <p className="font-serif text-xl font-semibold text-[#0A2240]">
+              <p className="font-serif text-xl font-semibold text-[#0A2A5E]">
                 No programmes matched your search
               </p>
               <button
@@ -160,7 +160,7 @@ export function ProgrammesPage() {
                   setActiveSlug('all');
                   clearSearch();
                 }}
-                className="px-4 py-2 text-sm font-semibold text-white bg-[#0A2240] rounded-lg hover:bg-[#12335D]"
+                className="px-4 py-2 text-sm font-semibold text-white bg-[#0A2A5E] rounded-lg hover:bg-[#1A4A8A]"
               >
                 Show All Programmes
               </button>
@@ -211,10 +211,10 @@ export function ProgrammesPage() {
 
                   <div className={`lg:col-span-7 space-y-6 ${isEven ? '' : 'lg:order-1'}`}>
                     <div className="space-y-3">
-                      <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#D97706]">
+                      <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#E67E22]">
                         Pillar {String(pillarIdx).padStart(2, '0')}
                       </p>
-                      <h2 className="font-serif text-3xl font-semibold text-[#0A2240]">
+                      <h2 className="font-serif text-3xl font-semibold text-[#0A2A5E]">
                         {prog.title}
                       </h2>
                       <p className="text-base text-slate-600 leading-relaxed max-w-prose">
@@ -224,23 +224,23 @@ export function ProgrammesPage() {
 
                     {prog.audience && (
                       <div className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200 flex items-start gap-3">
-                        <Users className="w-4 h-4 text-[#15803D] mt-0.5 shrink-0" aria-hidden="true" />
+                        <Users className="w-4 h-4 text-[#27AE60] mt-0.5 shrink-0" aria-hidden="true" />
                         <p className="text-sm text-slate-700">
-                          <strong className="text-[#0A2240]">Who Benefits:</strong> {prog.audience}
+                          <strong className="text-[#0A2A5E]">Who Benefits:</strong> {prog.audience}
                         </p>
                       </div>
                     )}
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                       <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
-                        <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-[#0A2240]">
+                        <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-[#0A2A5E]">
                           Objectives
                         </h3>
                         <ul className="space-y-2.5 text-sm text-slate-600">
                           {prog.objectives.map((obj) => (
                             <li key={obj} className="flex items-start gap-2">
                               <CheckCircle2
-                                className="w-4 h-4 text-[#15803D] mt-0.5 shrink-0"
+                                className="w-4 h-4 text-[#27AE60] mt-0.5 shrink-0"
                                 aria-hidden="true"
                               />
                               <span>{obj}</span>
@@ -250,14 +250,14 @@ export function ProgrammesPage() {
                       </div>
 
                       <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
-                        <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-[#D97706]">
+                        <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-[#E67E22]">
                           Core Activities
                         </h3>
                         <ul className="space-y-2.5 text-sm text-slate-600">
                           {prog.activities.map((act) => (
                             <li key={act} className="flex items-start gap-2">
                               <span
-                                className="font-mono text-xs text-[#D97706] mt-0.5 shrink-0"
+                                className="font-mono text-xs text-[#E67E22] mt-0.5 shrink-0"
                                 aria-hidden="true"
                               >
                                 —
@@ -270,14 +270,14 @@ export function ProgrammesPage() {
                     </div>
 
                     {prog.outcomes && prog.outcomes.length > 0 && (
-                      <div className="bg-[#FAF8F5] border border-slate-200 rounded-xl p-5 space-y-2.5">
-                        <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-[#15803D]">
+                      <div className="bg-[#F8FAFC] border border-slate-200 rounded-xl p-5 space-y-2.5">
+                        <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-[#27AE60]">
                           Intended Outcomes
                         </h3>
                         <ul className="grid grid-cols-1 gap-2 text-sm text-slate-700">
                           {prog.outcomes.map((out) => (
                             <li key={out} className="flex items-start gap-2">
-                              <span className="text-[#15803D] font-semibold" aria-hidden="true">·</span>
+                              <span className="text-[#27AE60] font-semibold" aria-hidden="true">·</span>
                               <span>{out}</span>
                             </li>
                           ))}
@@ -295,14 +295,14 @@ export function ProgrammesPage() {
                             source: `our_work_${prog.slug}`,
                           })
                         }
-                        className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors"
+                        className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#27AE60] hover:bg-[#219150] rounded-lg transition-colors"
                       >
                         <span>Support This Work</span>
                         <ExternalLink className="w-4 h-4 text-amber-200" aria-hidden="true" />
                       </a>
                       <Link
                         to="/news"
-                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0A2240] hover:text-[#15803D] transition-colors"
+                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0A2A5E] hover:text-[#27AE60] transition-colors"
                       >
                         <span>Read Related Stories</span>
                         <ArrowRight className="w-4 h-4" aria-hidden="true" />

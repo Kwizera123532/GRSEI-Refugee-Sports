@@ -288,7 +288,7 @@ export function TalentLiveHub({
   return (
     <div className="space-y-6">
       {/* LIVE Header Bar */}
-      <div className="bg-gradient-to-r from-[#06152B] via-[#0A2240] to-[#1A103D] text-white rounded-2xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 border border-white/10 shadow-md">
+      <div className="bg-gradient-to-r from-[#0A2A5E] via-[#0A2A5E] to-[#1A103D] text-white rounded-2xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 border border-white/10 shadow-md">
         <div className="space-y-1">
           <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-rose-300">
             <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse" />
@@ -341,7 +341,7 @@ export function TalentLiveHub({
           <div className="w-12 h-12 mx-auto rounded-full bg-rose-50 text-rose-600 flex items-center justify-center">
             <Radio className="w-6 h-6" />
           </div>
-          <h3 className="text-lg font-semibold text-[#0A2240]">No creators are LIVE right now</h3>
+          <h3 className="text-lg font-semibold text-[#0A2A5E]">No creators are LIVE right now</h3>
           <p className="text-sm text-slate-500 max-w-md mx-auto">
             Start a live session to sing, perform comedy, share dance moves, chat with fans, and receive gifts.
           </p>
@@ -365,9 +365,9 @@ export function TalentLiveHub({
                 key={room.id}
                 type="button"
                 onClick={() => handleJoinRoom(room)}
-                className="group text-left bg-[#06152B] text-white rounded-2xl overflow-hidden border border-slate-800 hover:border-rose-500/70 transition-all shadow-sm cursor-pointer flex flex-col"
+                className="group text-left bg-[#0A2A5E] text-white rounded-2xl overflow-hidden border border-slate-800 hover:border-rose-500/70 transition-all shadow-sm cursor-pointer flex flex-col"
               >
-                <div className="relative h-40 bg-gradient-to-br from-[#0A2240] via-[#1B2A59] to-[#4C1D4F] p-4 flex flex-col justify-between">
+                <div className="relative h-40 bg-gradient-to-br from-[#0A2A5E] via-[#1B2A59] to-[#4C1D4F] p-4 flex flex-col justify-between">
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide rounded-lg bg-rose-600 text-white">
                       <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
@@ -396,7 +396,7 @@ export function TalentLiveHub({
                         className="w-8 h-8 rounded-full object-cover border border-white/20 shrink-0"
                       />
                     ) : (
-                      <div className="w-8 h-8 rounded-full bg-[#15803D] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-[#27AE60] text-white text-xs font-bold flex items-center justify-center shrink-0">
                         {(room.hostName || 'C').slice(0, 1).toUpperCase()}
                       </div>
                     )}
@@ -432,7 +432,7 @@ export function TalentLiveHub({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="font-serif text-xl font-semibold text-[#0A2240]">Go LIVE</h3>
+              <h3 className="font-serif text-xl font-semibold text-[#0A2A5E]">Go LIVE</h3>
               <button
                 type="button"
                 onClick={() => setShowGoLive(false)}
@@ -453,7 +453,7 @@ export function TalentLiveHub({
                   onChange={(e) => setLiveTitle(e.target.value)}
                   maxLength={120}
                   placeholder="e.g. Friday Acoustic Session from Giharo"
-                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-[#0A2240] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-[#0A2A5E] focus:outline-none"
                 />
               </div>
               <div>
@@ -463,7 +463,7 @@ export function TalentLiveHub({
                 <select
                   value={liveCategory}
                   onChange={(e) => setLiveCategory(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white focus:border-[#0A2240] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white focus:border-[#0A2A5E] focus:outline-none"
                 >
                   {LIVE_CATEGORIES.map((c) => (
                     <option key={c} value={c}>
@@ -482,7 +482,7 @@ export function TalentLiveHub({
                   onChange={(e) => setLiveGoal(e.target.value)}
                   maxLength={80}
                   placeholder="e.g. 500 coins for new studio mic"
-                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-[#0A2240] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-[#0A2A5E] focus:outline-none"
                 />
               </div>
               <button
@@ -503,7 +503,7 @@ export function TalentLiveHub({
         <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-2 sm:p-4">
           <div className="w-full max-w-5xl bg-[#07111F] text-white rounded-2xl overflow-hidden border border-white/15 shadow-2xl grid grid-cols-1 lg:grid-cols-12 max-h-[92vh]">
             {/* Video Stage */}
-            <div className="lg:col-span-7 relative min-h-[300px] sm:min-h-[460px] bg-gradient-to-br from-[#0A2240] via-[#1C2147] to-[#3B173D] flex flex-col justify-between p-4">
+            <div className="lg:col-span-7 relative min-h-[300px] sm:min-h-[460px] bg-gradient-to-br from-[#0A2A5E] via-[#1C2147] to-[#3B173D] flex flex-col justify-between p-4">
               {isHosting && (
                 <video
                   ref={videoRef}
@@ -598,7 +598,7 @@ export function TalentLiveHub({
                     onClick={() => {
                       if (onRequireSignIn()) setShowGifts((v) => !v);
                     }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-gradient-to-r from-amber-400 to-amber-600 text-[#06152B] rounded-xl cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-gradient-to-r from-amber-400 to-amber-600 text-[#0A2A5E] rounded-xl cursor-pointer"
                   >
                     <Gift className="w-4 h-4" />
                     <span>Send Gift</span>

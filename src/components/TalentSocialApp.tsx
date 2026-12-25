@@ -2,33 +2,42 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import type { Session } from '@supabase/supabase-js';
 import {
   BadgeCheck,
+  Bell,
   Bookmark,
   Camera,
-  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronUp,
   Coins,
-  Crown,
+  Compass,
+  Disc3,
   Eye,
   EyeOff,
   Film,
+  Grid3X3,
   Heart,
+  Home,
   Image as ImageIcon,
+  Lock,
   LogOut,
+  Megaphone,
   MessageCircle,
+  MoreVertical,
   Music2,
   Play,
-  PlusSquare,
+  Plus,
   Radio,
   Search,
   Send,
+  Settings,
   Share2,
+  Shield,
   Trash2,
   User,
-  UserCheck,
-  UserPlus,
   Users,
+  Video,
   X,
   Youtube,
-  Home,
 } from 'lucide-react';
 import { supabase, getYouTubeEmbedUrl, getYouTubeThumbnailUrl } from '../lib/supabase';
 import { COIN_PACKAGES } from '../lib/talentEcosystemConfig';
@@ -71,12 +80,36 @@ import type {
   TalentStudioStatus,
 } from '../types';
 import { ResilientImage } from './ResilientImage';
-import { PWAInstallButton } from './PWAInstallButton';
 import { TalentLiveHub } from './TalentLiveHub';
-import { TalentCreatorStudio } from './TalentCreatorStudio';
+import {
+  TalentEmblem,
+  TalentWordmark,
+  formatCompactCount,
+} from './talent-app/TalentBrandMark';
+import { TalentAdvertiseView } from './talent-app/TalentAdvertiseView';
+import { TalentDashboardView } from './talent-app/TalentDashboardView';
+import {
+  TalentNotificationsView,
+  TalentSecurityView,
+  TalentSettingsView,
+} from './talent-app/TalentSettingsViews';
 
-type AppTab = 'feed' | 'live' | 'creators' | 'post' | 'studio' | 'messages' | 'saved' | 'profile';
+export type TalentAppScreen =
+  | 'home'
+  | 'discover'
+  | 'post'
+  | 'studio'
+  | 'profile'
+  | 'live'
+  | 'chats'
+  | 'notifications'
+  | 'settings'
+  | 'security'
+  | 'advertise';
+
 type AuthMode = 'login' | 'signup' | 'forgot';
+type FeedScope = 'for-you' | 'following' | 'global';
+type ProfileTab = 'posts' | 'videos' | 'liked' | 'saved';
 
 const CATEGORIES = [
   'Music & Vocals',
@@ -94,6 +127,11 @@ function getInitials(name: string): string {
   return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || 'C';
 }
 
+function toHandle(name: string): string {
+  const cleaned = (name || 'creator').replace(/[^a-zA-Z0-9]/g, '');
+  return cleaned || 'Creator';
+}
+
 function formatShortDate(iso?: string): string {
   if (!iso) return '';
   const d = new Date(iso);
@@ -109,37 +147,29 @@ function formatShortDate(iso?: string): string {
   return d.toLocaleDateString();
 }
 
-function Avatar({
+function DarkAvatar({
   src,
   name,
-  size = 'md',
+  size = 40,
+  ring = false,
 }: {
   src?: string;
   name: string;
-  size?: 'sm' | 'md' | 'lg' | 'xl';
+  size?: number;
+  ring?: boolean;
 }) {
-  const cls =
-    size === 'sm'
-      ? 'w-8 h-8 text-xs'
-      : size === 'lg'
-      ? 'w-14 h-14 text-base'
-      : size === 'xl'
-      ? 'w-24 h-24 text-2xl'
-      : 'w-10 h-10 text-sm';
-  if (src) {
-    return (
-      <img
-        src={src}
-        alt={name}
-        className={`${cls} rounded-full object-cover border border-slate-200 bg-slate-100 shrink-0`}
-      />
-    );
-  }
   return (
     <div
-      className={`${cls} rounded-full bg-[#0A2240] text-[#FDE68A] font-semibold flex items-center justify-center shrink-0 select-none`}
+      className={`rounded-full overflow-hidden shrink-0 flex items-center justify-center select-none ${
+        ring ? 'ring-2 ring-[#EC008C] ring-offset-1 ring-offset-[#06020A]' : 'border border-white/15'
+      } bg-gradient-to-br from-[#2E1065] to-[#86198F] text-white font-bold`}
+      style={{ width: size, height: size, fontSize: Math.max(11, Math.round(size * 0.34)) }}
     >
-      {getInitials(name)}
+      {src ? (
+        <img src={src} alt={name} className="w-full h-full object-cover" />
+      ) : (
+        <span>{getInitials(name)}</span>
+      )}
     </div>
   );
 }
@@ -163,12 +193,36 @@ function getVideoDurationSeconds(file: File): Promise<number> {
   });
 }
 
-export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void }) {
+interface TalentSocialAppProps {
+  onFeedUpdated?: () => void;
+  externalScreen?: TalentAppScreen | null;
+  onScreenChange?: (screen: TalentAppScreen) => void;
+}
+
+export function TalentSocialApp({
+  onFeedUpdated,
+  externalScreen,
+  onScreenChange,
+}: TalentSocialAppProps) {
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(false);
-  const [tab, setTab] = useState<AppTab>('feed');
+  const [screen, setScreenState] = useState<TalentAppScreen>('home');
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authMode, setAuthMode] = useState<AuthMode>('login');
+
+  const setScreen = useCallback(
+    (next: TalentAppScreen) => {
+      setScreenState(next);
+      onScreenChange?.(next);
+    },
+    [onScreenChange]
+  );
+
+  useEffect(() => {
+    if (externalScreen && externalScreen !== screen) {
+      setScreenState(externalScreen);
+    }
+  }, [externalScreen, screen]);
 
   // Auth form state
   const [fullName, setFullName] = useState('');
@@ -182,7 +236,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
   const [authBusy, setAuthBusy] = useState(false);
   const [authMsg, setAuthMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  // App data
+  // Core data
   const [myCreator, setMyCreator] = useState<TalentCreator | null>(null);
   const [creators, setCreators] = useState<TalentPublicProfile[]>([]);
   const [posts, setPosts] = useState<TalentPost[]>([]);
@@ -195,24 +249,28 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  // Feed filters & modals
-  const [feedFilter, setFeedFilter] = useState<'all' | 'video' | 'photo'>('all');
-  const [creatorSearch, setCreatorSearch] = useState('');
-  const [viewingProfileId, setViewingProfileId] = useState<string | null>(null);
-  const [followModal, setFollowModal] = useState<{
-    title: string;
-    ids: string[];
-  } | null>(null);
-  const [activeVideoPost, setActiveVideoPost] = useState<TalentPost | null>(null);
+  // Home vertical feed state
+  const [feedScope, setFeedScope] = useState<FeedScope>('for-you');
+  const [feedIndex, setFeedIndex] = useState(0);
+  const touchStartYRef = useRef<number | null>(null);
   const viewedIdsRef = useRef<Set<string>>(new Set());
 
-  // Comments drawer per post
+  // Discover & Profile state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [viewingProfileId, setViewingProfileId] = useState<string | null>(null);
+  const [profileTab, setProfileTab] = useState<ProfileTab>('posts');
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const [showProfileActionsDrop, setShowProfileActionsDrop] = useState(false);
+  const [followModal, setFollowModal] = useState<{ title: string; ids: string[] } | null>(null);
+  const [activeVideoPost, setActiveVideoPost] = useState<TalentPost | null>(null);
+
+  // Comments drawer
   const [openCommentsPostId, setOpenCommentsPostId] = useState<string | null>(null);
   const [commentsByPost, setCommentsByPost] = useState<Record<string, TalentComment[]>>({});
   const [commentInput, setCommentInput] = useState('');
   const [commentBusy, setCommentBusy] = useState(false);
 
-  // Profile editor
+  // Profile editor modal
   const [editingProfile, setEditingProfile] = useState(false);
   const [editFullName, setEditFullName] = useState('');
   const [editStageName, setEditStageName] = useState('');
@@ -233,7 +291,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
   const [postBusy, setPostBusy] = useState(false);
   const [postErr, setPostErr] = useState('');
 
-  // Creator economy (Verification, Monetization, Coins, Sounds)
+  // Studio & creator economy
   const [studio, setStudio] = useState<TalentStudioStatus>({
     followersCount: 0,
     totalViews: 0,
@@ -256,10 +314,16 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
   const [modalCoinRef, setModalCoinRef] = useState('');
   const [modalCoinBusy, setModalCoinBusy] = useState(false);
 
-  // Messaging (Peer DMs + GRSEI Team Support)
-  const [msgTab, setMsgTab] = useState<'peers' | 'team'>('peers');
+  // Chats state (Screen 8: Chats / Notifications / Messages)
+  const [chatSearch, setChatSearch] = useState('');
+  const [chatTopTab, setChatTopTab] = useState<'chats' | 'notifications' | 'messages'>('chats');
   const [peerThreads, setPeerThreads] = useState<TalentPeerThread[]>([]);
-  const [activePeer, setActivePeer] = useState<{ id: string; name: string; avatarUrl?: string } | null>(null);
+  const [activePeer, setActivePeer] = useState<{
+    id: string;
+    name: string;
+    avatarUrl?: string;
+  } | null>(null);
+  const [activeTeamChat, setActiveTeamChat] = useState(false);
   const [peerDraft, setPeerDraft] = useState('');
   const [peerSending, setPeerSending] = useState(false);
   const [teamMessages, setTeamMessages] = useState<TalentChatMessage[]>([]);
@@ -290,102 +354,98 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
     };
   }, []);
 
-  const loadCommunityData = useCallback(
-    async (activeSession: Session | null) => {
-      const token = activeSession?.access_token;
-      try {
-        const headers: Record<string, string> = {};
-        if (token) headers.Authorization = `Bearer ${token}`;
+  const loadCommunityData = useCallback(async (activeSession: Session | null) => {
+    const token = activeSession?.access_token;
+    try {
+      const headers: Record<string, string> = {};
+      if (token) headers.Authorization = `Bearer ${token}`;
 
-        const [feedRes, dirList, socialData, studioData, soundsList] = await Promise.all([
-          fetch('/api/talent/feed', { headers })
-            .then((r) => (r.ok ? r.json() : null))
-            .catch(() => null),
-          fetchTalentCreatorsDirectory(token),
-          fetchTalentSocialState(token),
-          fetchTalentStudioStatus(token),
-          fetchTalentSounds(),
-        ]);
+      const [feedRes, dirList, socialData, studioData, soundsList] = await Promise.all([
+        fetch('/api/talent/feed', { headers })
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null),
+        fetchTalentCreatorsDirectory(token),
+        fetchTalentSocialState(token),
+        fetchTalentStudioStatus(token),
+        fetchTalentSounds(),
+      ]);
 
-        let nextPosts: TalentPost[] = Array.isArray(feedRes?.posts) ? feedRes.posts : [];
-        if (nextPosts.length === 0) {
-          const supaFeed = await fetchTalentFeedFromSupabase();
-          if (supaFeed && supaFeed.posts.length > 0) {
-            nextPosts = supaFeed.posts;
-          }
+      let nextPosts: TalentPost[] = Array.isArray(feedRes?.posts) ? feedRes.posts : [];
+      if (nextPosts.length === 0) {
+        const supaFeed = await fetchTalentFeedFromSupabase();
+        if (supaFeed && supaFeed.posts.length > 0) {
+          nextPosts = supaFeed.posts;
         }
-        setPosts(nextPosts);
-        setSocial(socialData);
-        setStudio(studioData);
-        setSounds(soundsList);
-
-        if (dirList.length > 0) {
-          setCreators(dirList);
-        } else if (Array.isArray(feedRes?.featuredCreators)) {
-          setCreators(
-            feedRes.featuredCreators.map((c: Record<string, unknown>) => ({
-              id: String(c.id || ''),
-              fullName: String(c.displayName || 'Creator'),
-              category: String(c.category || 'Creator'),
-              avatarUrl: typeof c.avatarUrl === 'string' ? c.avatarUrl : undefined,
-              level: (String(c.level || 'Starter') as TalentPublicProfile['level']),
-              followersCount: (socialData.followersMap[String(c.id || '')] || []).length,
-              followingCount: (socialData.followingMap[String(c.id || '')] || []).length,
-              postsCount: nextPosts.filter((p) => p.creatorId === String(c.id || '')).length,
-            }))
-          );
-        }
-
-        if (activeSession?.user) {
-          const mine = await fetchMyTalentFromSupabase(activeSession.user);
-          const meta = (activeSession.user.user_metadata || {}) as Record<string, unknown>;
-          const tp = (meta.talent_profile || {}) as Record<string, unknown>;
-          const merged: TalentCreator = {
-            id: activeSession.user.id,
-            email: activeSession.user.email || '',
-            fullName:
-              String(tp.fullName || mine?.creator?.fullName || meta.full_name || '').trim() ||
-              (activeSession.user.email || 'creator').split('@')[0],
-            phone: mine?.creator?.phone || String(meta.phone || ''),
-            stageName: String(tp.stageName ?? mine?.creator?.stageName ?? '').trim() || undefined,
-            category: String(tp.category || mine?.creator?.category || 'Creator'),
-            bio: String(tp.bio ?? mine?.creator?.bio ?? '').trim() || undefined,
-            avatarUrl:
-              typeof tp.avatarUrl === 'string' && tp.avatarUrl
-                ? tp.avatarUrl
-                : typeof meta.avatar_url === 'string'
-                ? meta.avatar_url
-                : undefined,
-            coverUrl:
-              typeof tp.coverUrl === 'string' && tp.coverUrl ? tp.coverUrl : undefined,
-            authProvider: mine?.creator?.authProvider || 'email',
-            status: mine?.creator?.status || 'approved',
-            submittedAt: mine?.creator?.submittedAt || activeSession.user.created_at,
-            referralCode: mine?.creator?.referralCode || '',
-            referralCount: mine?.creator?.referralCount || 0,
-            level: mine?.creator?.level || 'Starter',
-          };
-          setMyCreator(merged);
-          setEditFullName(merged.fullName);
-          setEditStageName(merged.stageName || '');
-          setEditCategory(merged.category);
-          setEditBio(merged.bio || '');
-        } else {
-          setMyCreator(null);
-        }
-      } finally {
-        setLoading(false);
       }
-    },
-    []
-  );
+      setPosts(nextPosts);
+      setSocial(socialData);
+      setStudio(studioData);
+      setSounds(soundsList);
+
+      if (dirList.length > 0) {
+        setCreators(dirList);
+      } else if (Array.isArray(feedRes?.featuredCreators)) {
+        setCreators(
+          feedRes.featuredCreators.map((c: Record<string, unknown>) => ({
+            id: String(c.id || ''),
+            fullName: String(c.displayName || 'Creator'),
+            category: String(c.category || 'Creator'),
+            avatarUrl: typeof c.avatarUrl === 'string' ? c.avatarUrl : undefined,
+            level: String(c.level || 'Starter') as TalentPublicProfile['level'],
+            followersCount: (socialData.followersMap[String(c.id || '')] || []).length,
+            followingCount: (socialData.followingMap[String(c.id || '')] || []).length,
+            postsCount: nextPosts.filter((p) => p.creatorId === String(c.id || '')).length,
+          }))
+        );
+      }
+
+      if (activeSession?.user) {
+        const mine = await fetchMyTalentFromSupabase(activeSession.user);
+        const meta = (activeSession.user.user_metadata || {}) as Record<string, unknown>;
+        const tp = (meta.talent_profile || {}) as Record<string, unknown>;
+        const merged: TalentCreator = {
+          id: activeSession.user.id,
+          email: activeSession.user.email || '',
+          fullName:
+            String(tp.fullName || mine?.creator?.fullName || meta.full_name || '').trim() ||
+            (activeSession.user.email || 'creator').split('@')[0],
+          phone: mine?.creator?.phone || String(meta.phone || ''),
+          stageName: String(tp.stageName ?? mine?.creator?.stageName ?? '').trim() || undefined,
+          category: String(tp.category || mine?.creator?.category || 'Creator'),
+          bio: String(tp.bio ?? mine?.creator?.bio ?? '').trim() || undefined,
+          avatarUrl:
+            typeof tp.avatarUrl === 'string' && tp.avatarUrl
+              ? tp.avatarUrl
+              : typeof meta.avatar_url === 'string'
+              ? meta.avatar_url
+              : undefined,
+          coverUrl: typeof tp.coverUrl === 'string' && tp.coverUrl ? tp.coverUrl : undefined,
+          authProvider: mine?.creator?.authProvider || 'email',
+          status: mine?.creator?.status || 'approved',
+          submittedAt: mine?.creator?.submittedAt || activeSession.user.created_at,
+          referralCode: mine?.creator?.referralCode || '',
+          referralCount: mine?.creator?.referralCount || 0,
+          level: mine?.creator?.level || 'Starter',
+        };
+        setMyCreator(merged);
+        setEditFullName(merged.fullName);
+        setEditStageName(merged.stageName || '');
+        setEditCategory(merged.category);
+        setEditBio(merged.bio || '');
+      } else {
+        setMyCreator(null);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (!authReady) return;
     void loadCommunityData(session);
   }, [authReady, session, loadCommunityData]);
 
-  // Load chats when on messages tab
+  // Poll messages when signed in and on chats screen
   const loadMessages = useCallback(async () => {
     if (!session?.access_token) return;
     const [peers, team] = await Promise.all([
@@ -397,19 +457,19 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
   }, [session?.access_token]);
 
   useEffect(() => {
-    if (!session?.access_token || tab !== 'messages') return;
+    if (!session?.access_token || screen !== 'chats') return;
     void loadMessages();
     const timer = window.setInterval(() => {
       void loadMessages();
     }, 4500);
     return () => window.clearInterval(timer);
-  }, [session?.access_token, tab, loadMessages]);
+  }, [session?.access_token, screen, loadMessages]);
 
   useEffect(() => {
-    if (tab === 'messages' && msgBottomRef.current) {
+    if (screen === 'chats' && msgBottomRef.current) {
       msgBottomRef.current.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [tab, msgTab, teamMessages.length, peerThreads, activePeer?.id]);
+  }, [screen, teamMessages.length, peerThreads, activePeer?.id, activeTeamChat]);
 
   const requireSignIn = useCallback((): boolean => {
     if (session?.access_token) return true;
@@ -419,7 +479,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
     return false;
   }, [session?.access_token]);
 
-  // Merge live social counts into posts
+  // Merge live social stats into posts
   const enrichedPosts = useMemo(() => {
     return posts.map((p) => {
       const s = social.postStats[p.id];
@@ -437,18 +497,58 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
     });
   }, [posts, social.postStats, creators]);
 
-  const visibleFeedPosts = useMemo(() => {
-    if (feedFilter === 'all') return enrichedPosts;
-    if (feedFilter === 'photo') return enrichedPosts.filter((p) => p.mediaType === 'photo');
-    return enrichedPosts.filter((p) => p.mediaType === 'video' || p.mediaType === 'youtube');
-  }, [enrichedPosts, feedFilter]);
+  const myFollowingIds = useMemo(() => {
+    if (!session?.user?.id) return new Set<string>();
+    return new Set<string>(social.followingMap[session.user.id] || []);
+  }, [session?.user?.id, social.followingMap]);
 
-  const savedPosts = useMemo(
-    () => enrichedPosts.filter((p) => p.savedByMe || social.savedPostIds.includes(p.id)),
-    [enrichedPosts, social.savedPostIds]
-  );
+  const scopedFeedPosts = useMemo(() => {
+    if (feedScope === 'following' && session?.user?.id) {
+      const only = enrichedPosts.filter((p) => myFollowingIds.has(p.creatorId));
+      return only;
+    }
+    if (feedScope === 'global') {
+      return [...enrichedPosts].sort((a, b) => (b.viewsCount || 0) - (a.viewsCount || 0));
+    }
+    return enrichedPosts;
+  }, [enrichedPosts, feedScope, session?.user?.id, myFollowingIds]);
 
-  const myDisplayName = myCreator?.stageName || myCreator?.fullName || 'Creator';
+  const safeFeedIndex =
+    scopedFeedPosts.length > 0 ? Math.min(feedIndex, scopedFeedPosts.length - 1) : 0;
+  const activeFeedPost = scopedFeedPosts[safeFeedIndex] || null;
+
+  // Record view automatically when active post displays
+  const handleRecordView = useCallback(async (postId: string) => {
+    if (viewedIdsRef.current.has(postId)) return;
+    viewedIdsRef.current.add(postId);
+    const nextViews = await incrementPostView(postId);
+    if (typeof nextViews === 'number') {
+      setSocial((prev) => {
+        const cur = prev.postStats[postId] || {
+          viewsCount: 0,
+          likesCount: 0,
+          commentsCount: 0,
+          likedByMe: false,
+          savedByMe: false,
+        };
+        return {
+          ...prev,
+          postStats: {
+            ...prev.postStats,
+            [postId]: { ...cur, viewsCount: nextViews },
+          },
+        };
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (screen === 'home' && activeFeedPost?.id) {
+      void handleRecordView(activeFeedPost.id);
+    }
+  }, [screen, activeFeedPost?.id, handleRecordView]);
+
+  const myDisplayName = myCreator?.stageName || myCreator?.fullName || 'Talent Unbound';
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -467,10 +567,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
         if (error) {
           setAuthMsg({ type: 'err', text: error.message });
         } else {
-          setAuthMsg({
-            type: 'ok',
-            text: 'Password reset link sent to your email.',
-          });
+          setAuthMsg({ type: 'ok', text: 'Password reset link sent to your email.' });
         }
         return;
       }
@@ -490,7 +587,6 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
         return;
       }
 
-      // Sign up
       if (!fullName.trim()) {
         setAuthMsg({ type: 'err', text: 'Enter your full name.' });
         return;
@@ -526,15 +622,11 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
         password,
       });
       if (loginErr || !loginData.session) {
-        setAuthMsg({
-          type: 'ok',
-          text: 'Account created! Please sign in now.',
-        });
+        setAuthMsg({ type: 'ok', text: 'Account created! Please sign in now.' });
         setAuthMode('login');
         return;
       }
 
-      // Fire signup notification quietly in background
       void fetch('/api/talent/notify-signup', {
         method: 'POST',
         headers: {
@@ -551,37 +643,13 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
       setShowAuthModal(false);
       setPassword('');
       setConfirmPassword('');
-      setTab('profile');
+      setScreen('profile');
       flash('ok', 'Account ready!');
       onFeedUpdated?.();
     } finally {
       setAuthBusy(false);
     }
   };
-
-  const handleRecordView = useCallback(async (postId: string) => {
-    if (viewedIdsRef.current.has(postId)) return;
-    viewedIdsRef.current.add(postId);
-    const nextViews = await incrementPostView(postId);
-    if (typeof nextViews === 'number') {
-      setSocial((prev) => {
-        const cur = prev.postStats[postId] || {
-          viewsCount: 0,
-          likesCount: 0,
-          commentsCount: 0,
-          likedByMe: false,
-          savedByMe: false,
-        };
-        return {
-          ...prev,
-          postStats: {
-            ...prev.postStats,
-            [postId]: { ...cur, viewsCount: nextViews },
-          },
-        };
-      });
-    }
-  }, []);
 
   const handleToggleLike = async (postId: string) => {
     if (!requireSignIn() || !session) return;
@@ -634,7 +702,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
             : prev.savedPostIds.filter((id) => id !== postId),
         };
       });
-      flash('ok', res.saved ? 'Saved to your collection.' : 'Removed from saved.');
+      flash('ok', res.saved ? 'Saved!' : 'Removed from saved.');
     }
   };
 
@@ -649,7 +717,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
         });
         return;
       } catch {
-        // user canceled or unsupported, fall through to copy
+        // fallback to clipboard
       }
     }
     try {
@@ -801,9 +869,9 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
               : c
           )
         );
-        flash('ok', kind === 'avatar' ? 'Profile photo updated.' : 'Cover updated.');
+        flash('ok', kind === 'avatar' ? 'Profile photo updated.' : 'Banner updated.');
       } else {
-        flash('err', res.error || 'Could not upload image.');
+        flash('err', res.error || 'Could not update image.');
       }
     } catch {
       flash('err', 'Image could not be processed.');
@@ -903,9 +971,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
       } else {
         if (!postFile) {
           setPostErr(
-            postMediaType === 'video'
-              ? 'Select a 15–60s video file.'
-              : 'Select a photo file.'
+            postMediaType === 'video' ? 'Select a 15–60s video file.' : 'Select a photo file.'
           );
           return;
         }
@@ -913,7 +979,6 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
         if (uploaded.url) {
           mediaUrl = uploaded.url;
         } else {
-          // Fallback to Express local upload endpoint
           const uploadRes = await fetch('/api/talent/upload', {
             method: 'POST',
             headers: {
@@ -988,7 +1053,8 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
       setPostFile(null);
       setPostFileDuration(null);
       setPostSoundId('');
-      setTab('feed');
+      setFeedIndex(0);
+      setScreen('home');
       flash('ok', 'Published!');
       onFeedUpdated?.();
     } finally {
@@ -1042,18 +1108,6 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
     setPosts((prev) => prev.filter((p) => p.id !== postId));
     flash('ok', 'Post deleted.');
     onFeedUpdated?.();
-  };
-
-  const openCreatorProfile = (id: string) => {
-    setViewingProfileId(id);
-    setTab('profile');
-  };
-
-  const openPeerChat = (target: { id: string; name: string; avatarUrl?: string }) => {
-    if (!requireSignIn() || !session || target.id === session.user.id) return;
-    setActivePeer(target);
-    setMsgTab('peers');
-    setTab('messages');
   };
 
   const handleSendPeerDm = async (e: React.FormEvent) => {
@@ -1124,1390 +1178,1855 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
     setTeamSending(false);
   };
 
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    setMyCreator(null);
+    setViewingProfileId(null);
+    setScreen('home');
+    flash('ok', 'Signed out.');
+  };
+
+  const handleSecurityPasswordReset = async () => {
+    const targetEmail = session?.user?.email || myCreator?.email;
+    if (!targetEmail) {
+      setShowAuthModal(true);
+      return;
+    }
+    const { error } = await supabase.auth.resetPasswordForEmail(targetEmail, {
+      redirectTo: `${window.location.origin}/talent-unbound`,
+    });
+    if (error) flash('err', error.message);
+    else flash('ok', 'Password reset email sent!');
+  };
+
+  const openCreatorProfile = (id: string) => {
+    setViewingProfileId(id);
+    setProfileTab('posts');
+    setScreen('profile');
+  };
+
+  const openPeerChat = (target: { id: string; name: string; avatarUrl?: string }) => {
+    if (!requireSignIn() || !session || target.id === session.user.id) return;
+    setActiveTeamChat(false);
+    setActivePeer(target);
+    setScreen('chats');
+  };
+
+  // Resolved profile for Screen 2
+  const resolvedProfileId = viewingProfileId || myCreator?.id || creators[0]?.id || 'brand';
+  const isOwnProfile = Boolean(myCreator && resolvedProfileId === myCreator.id);
+  const viewedCreatorObj = creators.find((c) => c.id === resolvedProfileId) || null;
+  const profileDisplayName = isOwnProfile
+    ? myDisplayName
+    : viewedCreatorObj?.stageName || viewedCreatorObj?.fullName || 'Talent Unbound';
+  const profileHandle = toHandle(profileDisplayName);
+  const profileAvatar = isOwnProfile ? myCreator?.avatarUrl : viewedCreatorObj?.avatarUrl;
+  const profileCover = isOwnProfile ? myCreator?.coverUrl : viewedCreatorObj?.coverUrl;
+  const profileBio = isOwnProfile
+    ? myCreator?.bio || 'Discover talent. Share your world. A global stage for creators.'
+    : viewedCreatorObj?.bio || `${viewedCreatorObj?.category || 'Creator'} · Talent Unbound`;
+  const profileVerified =
+    resolvedProfileId === 'brand' ||
+    studio.verifiedCreatorIds.includes(resolvedProfileId) ||
+    (isOwnProfile && studio.verifiedBadge);
+  const profileFollowersIds = social.followersMap[resolvedProfileId] || [];
+  const profileFollowingIds = social.followingMap[resolvedProfileId] || [];
+  const profileAllPosts = enrichedPosts.filter((p) =>
+    resolvedProfileId === 'brand' ? true : p.creatorId === resolvedProfileId
+  );
+  const profileLikesSum = profileAllPosts.reduce((sum, p) => sum + (p.likesCount || 0), 0);
+  const profileGridPosts = useMemo(() => {
+    if (profileTab === 'videos') {
+      return profileAllPosts.filter((p) => p.mediaType === 'video' || p.mediaType === 'youtube');
+    }
+    if (profileTab === 'liked') {
+      return enrichedPosts.filter((p) => p.likedByMe);
+    }
+    if (profileTab === 'saved') {
+      return enrichedPosts.filter((p) => p.savedByMe || social.savedPostIds.includes(p.id));
+    }
+    return profileAllPosts;
+  }, [profileTab, profileAllPosts, enrichedPosts, social.savedPostIds]);
+
+  const isFollowingViewed = Boolean(
+    session?.user?.id && profileFollowersIds.includes(session.user.id)
+  );
+
+  // Filtered creators & chats
   const filteredCreators = useMemo(() => {
-    const q = creatorSearch.trim().toLowerCase();
+    const q = searchQuery.trim().toLowerCase();
     if (!q) return creators;
     return creators.filter(
       (c) =>
-        (c.stageName || c.fullName).toLowerCase().includes(q) ||
-        c.category.toLowerCase().includes(q) ||
-        (c.bio || '').toLowerCase().includes(q)
+        (c.fullName || '').toLowerCase().includes(q) ||
+        (c.stageName || '').toLowerCase().includes(q) ||
+        (c.category || '').toLowerCase().includes(q)
     );
-  }, [creators, creatorSearch]);
+  }, [creators, searchQuery]);
 
-  // Active profile object (own or another creator)
-  const targetProfileId = viewingProfileId || myCreator?.id || null;
-  const isOwnProfile = Boolean(myCreator && targetProfileId === myCreator.id);
-  const viewedProfile: TalentPublicProfile | null = useMemo(() => {
-    if (!targetProfileId) return null;
-    if (isOwnProfile && myCreator) {
-      const fIds = social.followersMap[myCreator.id] || [];
-      const fgIds = social.followingMap[myCreator.id] || [];
-      return {
-        id: myCreator.id,
-        fullName: myCreator.fullName,
-        stageName: myCreator.stageName,
-        category: myCreator.category,
-        bio: myCreator.bio,
-        avatarUrl: myCreator.avatarUrl,
-        coverUrl: myCreator.coverUrl,
-        level: myCreator.level,
-        followersCount: fIds.length,
-        followingCount: fgIds.length,
-        postsCount: enrichedPosts.filter((p) => p.creatorId === myCreator.id).length,
-      };
-    }
-    const found = creators.find((c) => c.id === targetProfileId);
-    if (!found) return null;
-    const fIds = social.followersMap[found.id] || [];
-    const fgIds = social.followingMap[found.id] || [];
-    return {
-      ...found,
-      followersCount: fIds.length,
-      followingCount: fgIds.length,
-      postsCount: enrichedPosts.filter((p) => p.creatorId === found.id).length,
-      isFollowing: Boolean(myCreator && fIds.includes(myCreator.id)),
-    };
-  }, [targetProfileId, isOwnProfile, myCreator, creators, social.followersMap, social.followingMap, enrichedPosts]);
-
-  const profilePosts = useMemo(
-    () =>
-      targetProfileId
-        ? enrichedPosts.filter((p) => p.creatorId === targetProfileId)
-        : [],
-    [enrichedPosts, targetProfileId]
-  );
-
-  const activePeerThread = useMemo(
-    () =>
-      activePeer
-        ? peerThreads.find((t) => t.otherId === activePeer.id) || null
-        : null,
-    [peerThreads, activePeer]
-  );
-
-  const renderPostCard = (post: TalentPost) => {
-    const isYoutube = post.mediaType === 'youtube';
-    const isVideo = post.mediaType === 'video';
-    const thumb = isYoutube ? getYouTubeThumbnailUrl(post.youtubeUrl) : post.mediaUrl;
-    const isOwner = Boolean(myCreator && post.creatorId === myCreator.id);
-    const commentsOpen = openCommentsPostId === post.id;
-    const comments = commentsByPost[post.id] || [];
-
-    return (
-      <article
-        key={post.id}
-        id={`post-${post.id}`}
-        className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs"
-      >
-        <div className="px-4 py-3 flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => openCreatorProfile(post.creatorId)}
-            className="flex items-center gap-3 text-left min-w-0 cursor-pointer"
-          >
-            <Avatar src={post.creatorAvatarUrl} name={post.creatorName} size="md" />
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-[#0A2240] truncate hover:underline inline-flex items-center gap-1 max-w-full">
-                <span className="truncate">{post.creatorName}</span>
-                {studio.verifiedCreatorIds.includes(post.creatorId) && (
-                  <BadgeCheck
-                    className="w-4 h-4 text-[#0072CE] shrink-0"
-                    aria-label="Verified Creator"
-                  />
-                )}
-              </p>
-              <p className="text-xs text-slate-500 truncate">
-                {post.creatorCategory} · {formatShortDate(post.createdAt)}
-              </p>
-            </div>
-          </button>
-          {isOwner && (
-            <button
-              type="button"
-              onClick={() => void handleDeletePost(post.id)}
-              className="p-2 text-slate-400 hover:text-red-600 rounded-lg cursor-pointer"
-              aria-label="Delete post"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
-          )}
-        </div>
-
-        <div className="bg-slate-950 relative">
-          {isVideo ? (
-            <video
-              src={post.mediaUrl}
-              controls
-              playsInline
-              preload="metadata"
-              onPlay={() => void handleRecordView(post.id)}
-              className="w-full max-h-[520px] object-contain bg-black"
-            />
-          ) : isYoutube ? (
-            <button
-              type="button"
-              onClick={() => {
-                setActiveVideoPost(post);
-                void handleRecordView(post.id);
-              }}
-              className="w-full aspect-video relative group cursor-pointer block"
-            >
-              <ResilientImage
-                src={thumb}
-                alt={post.title}
-                className="w-full h-full object-cover"
-                fallbackTitle={post.title}
-              />
-              <span className="absolute inset-0 bg-black/25 group-hover:bg-black/35 flex items-center justify-center transition-colors">
-                <span className="w-14 h-14 rounded-full bg-[#0A2240]/90 text-white flex items-center justify-center shadow-lg">
-                  <Play className="w-6 h-6 ml-0.5" />
-                </span>
-              </span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                setActiveVideoPost(post);
-                void handleRecordView(post.id);
-              }}
-              className="w-full max-h-[520px] overflow-hidden block cursor-pointer"
-            >
-              <ResilientImage
-                src={post.mediaUrl}
-                alt={post.title}
-                className="w-full max-h-[520px] object-cover"
-                fallbackTitle={post.title}
-              />
-            </button>
-          )}
-        </div>
-
-        <div className="p-4 space-y-3">
-          {/* Action bar */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-4">
-              <button
-                type="button"
-                onClick={() => void handleToggleLike(post.id)}
-                className={`inline-flex items-center gap-1.5 text-sm font-semibold transition-colors cursor-pointer ${
-                  post.likedByMe ? 'text-rose-600' : 'text-slate-600 hover:text-rose-600'
-                }`}
-              >
-                <Heart
-                  className={`w-5 h-5 ${post.likedByMe ? 'fill-rose-600' : ''}`}
-                />
-                <span>{post.likesCount || 0}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleToggleComments(post.id)}
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-[#0A2240] cursor-pointer"
-              >
-                <MessageCircle className="w-5 h-5" />
-                <span>{post.commentsCount || 0}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleShare(post)}
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-[#0A2240] cursor-pointer"
-                aria-label="Share"
-              >
-                <Share2 className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="flex items-center gap-4">
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
-                <Eye className="w-4 h-4" />
-                <span>{post.viewsCount || 0}</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => void handleToggleSave(post.id)}
-                className={`p-1 transition-colors cursor-pointer ${
-                  post.savedByMe ? 'text-[#0A2240]' : 'text-slate-500 hover:text-[#0A2240]'
-                }`}
-                aria-label="Save post"
-              >
-                <Bookmark
-                  className={`w-5 h-5 ${post.savedByMe ? 'fill-[#0A2240]' : ''}`}
-                />
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <h3 className="font-semibold text-base text-[#0A2240]">{post.title}</h3>
-            {post.caption && (
-              <p className="text-sm text-slate-600 mt-1 whitespace-pre-wrap leading-relaxed">
-                {post.caption}
-              </p>
-            )}
-          </div>
-
-          {/* Comments Drawer */}
-          {commentsOpen && (
-            <div className="pt-3 border-t border-slate-100 space-y-3">
-              <div className="max-h-56 overflow-y-auto space-y-2.5">
-                {comments.length === 0 ? (
-                  <p className="text-xs text-slate-400">No comments yet.</p>
-                ) : (
-                  comments.map((c) => (
-                    <div key={c.id} className="flex items-start gap-2.5">
-                      <Avatar src={c.creatorAvatarUrl} name={c.creatorName} size="sm" />
-                      <div className="flex-1 bg-slate-50 rounded-xl px-3 py-2 text-xs">
-                        <div className="flex items-center justify-between gap-2">
-                          <button
-                            type="button"
-                            onClick={() => openCreatorProfile(c.creatorId)}
-                            className="font-semibold text-[#0A2240] hover:underline cursor-pointer"
-                          >
-                            {c.creatorName}
-                          </button>
-                          <div className="flex items-center gap-2 text-slate-400">
-                            <span>{formatShortDate(c.createdAt)}</span>
-                            {myCreator && c.creatorId === myCreator.id && (
-                              <button
-                                type="button"
-                                onClick={() => void handleDeleteComment(post.id, c.id)}
-                                className="hover:text-red-600 cursor-pointer"
-                                aria-label="Delete comment"
-                              >
-                                <Trash2 className="w-3 h-3" />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                        <p className="text-slate-700 mt-0.5 break-words">{c.text}</p>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={commentInput}
-                  onChange={(e) => setCommentInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      void handleAddComment(post.id);
-                    }
-                  }}
-                  maxLength={600}
-                  placeholder={session ? 'Write a comment...' : 'Sign in to comment...'}
-                  className="flex-1 px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:border-[#0A2240] focus:outline-none"
-                />
-                <button
-                  type="button"
-                  disabled={commentBusy}
-                  onClick={() => void handleAddComment(post.id)}
-                  className="px-4 py-2 text-sm font-semibold text-white bg-[#0A2240] hover:bg-[#12335D] rounded-xl cursor-pointer disabled:opacity-50"
-                >
-                  Post
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      </article>
+  const filteredThreads = useMemo(() => {
+    const q = chatSearch.trim().toLowerCase();
+    if (!q) return peerThreads;
+    return peerThreads.filter(
+      (t) =>
+        t.otherName.toLowerCase().includes(q) ||
+        (t.lastMessage || '').toLowerCase().includes(q)
     );
-  };
+  }, [peerThreads, chatSearch]);
+
+  const activeThreadObj = activePeer
+    ? peerThreads.find((t) => t.otherId === activePeer.id) || null
+    : null;
+
+  const totalChatCount = peerThreads.length + (teamMessages.length > 0 ? 1 : 0);
 
   return (
-    <section id="creator-portal" className="scroll-mt-24 py-10 sm:py-14 bg-[#F4F6F9]">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-6">
-        {/* Toast */}
-        {toast && (
-          <div
-            className={`fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-xl text-sm font-semibold shadow-lg ${
-              toast.type === 'ok' ? 'bg-[#0A2240] text-white' : 'bg-red-600 text-white'
-            }`}
-          >
-            {toast.text}
-          </div>
-        )}
-
-        {/* Top Bar */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <img
-              src="/talent-unbound-icon.png"
-              alt="Talent Unbound"
-              className="w-9 h-9 rounded-xl shadow-xs shrink-0 hidden sm:block"
-            />
-            <nav className="flex flex-wrap items-center gap-1">
-              {(
-                [
-                  { id: 'feed', label: 'Feed', icon: Home },
-                  { id: 'live', label: 'LIVE', icon: Radio },
-                  { id: 'creators', label: 'Creators', icon: Users },
-                  { id: 'post', label: 'Post', icon: PlusSquare },
-                  { id: 'studio', label: 'Studio', icon: Crown },
-                  { id: 'messages', label: 'Messages', icon: MessageCircle },
-                  { id: 'saved', label: 'Saved', icon: Bookmark },
-                  { id: 'profile', label: 'Profile', icon: User },
-                ] as const
-              ).map((item) => {
-                const Icon = item.icon;
-                const active = tab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      if (
-                        (item.id === 'post' ||
-                          item.id === 'studio' ||
-                          item.id === 'messages' ||
-                          item.id === 'saved' ||
-                          item.id === 'profile') &&
-                        !session
-                      ) {
-                        requireSignIn();
-                        return;
-                      }
-                      if (item.id === 'profile') setViewingProfileId(myCreator?.id || null);
-                      setTab(item.id);
-                    }}
-                    className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl transition-colors cursor-pointer ${
-                      active
-                        ? item.id === 'live'
-                          ? 'bg-rose-600 text-white'
-                          : 'bg-[#0A2240] text-white'
-                        : item.id === 'live'
-                        ? 'text-rose-600 hover:bg-rose-50'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-[#0A2240]'
-                    }`}
-                  >
-                    <Icon className="w-4 h-4" />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
-            </nav>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <div className="hidden md:flex">
-              <PWAInstallButton variant="compact" />
-            </div>
-            {session && myCreator ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setViewingProfileId(myCreator.id);
-                    setTab('profile');
-                  }}
-                  className="flex items-center gap-2 pr-1 cursor-pointer"
-                >
-                  <Avatar src={myCreator.avatarUrl} name={myDisplayName} size="sm" />
-                  <span className="hidden sm:inline-flex items-center gap-1 text-sm font-semibold text-[#0A2240] max-w-[130px] truncate">
-                    <span className="truncate">{myDisplayName}</span>
-                    {studio.verifiedBadge && (
-                      <BadgeCheck className="w-4 h-4 text-[#0072CE] shrink-0" />
-                    )}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await supabase.auth.signOut();
-                    setTab('feed');
-                    setViewingProfileId(null);
-                  }}
-                  className="p-2 text-slate-500 hover:text-red-600 rounded-lg cursor-pointer"
-                  aria-label="Sign out"
-                >
-                  <LogOut className="w-4 h-4" />
-                </button>
-              </>
-            ) : (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthMode('login');
-                    setAuthMsg(null);
-                    setShowAuthModal(true);
-                  }}
-                  className="px-4 py-2 text-xs sm:text-sm font-semibold text-[#0A2240] bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"
-                >
-                  Sign In
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthMode('signup');
-                    setAuthMsg(null);
-                    setShowAuthModal(true);
-                  }}
-                  className="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-xl cursor-pointer"
-                >
-                  Join
-                </button>
-              </div>
-            )}
-          </div>
+    <div
+      id="creator-portal"
+      className="relative w-full h-[780px] max-h-[88svh] min-h-[640px] bg-[#06020A] text-white flex flex-col overflow-hidden rounded-[2rem] sm:rounded-[2.4rem] border border-[#7C3AED]/45 shadow-[0_24px_90px_rgba(124,58,237,0.32)]"
+    >
+      {/* Toast Notification */}
+      {toast && (
+        <div
+          className={`absolute top-14 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full text-xs font-bold shadow-xl whitespace-nowrap ${
+            toast.type === 'ok'
+              ? 'bg-emerald-500 text-white'
+              : 'bg-rose-600 text-white'
+          }`}
+        >
+          {toast.text}
         </div>
+      )}
 
-        {/* FEED TAB */}
-        {tab === 'feed' && (
-          <div className="space-y-5">
-            <div className="flex items-center justify-between gap-3">
-              <div className="inline-flex bg-white border border-slate-200 rounded-xl p-1">
-                {(['all', 'video', 'photo'] as const).map((f) => (
-                  <button
-                    key={f}
-                    type="button"
-                    onClick={() => setFeedFilter(f)}
-                    className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg capitalize cursor-pointer ${
-                      feedFilter === f
-                        ? 'bg-[#0A2240] text-white'
-                        : 'text-slate-600 hover:text-[#0A2240]'
-                    }`}
-                  >
-                    {f === 'all' ? 'All' : f === 'video' ? 'Shorts' : 'Photos'}
-                  </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  if (requireSignIn()) setTab('post');
-                }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-xl cursor-pointer"
-              >
-                <PlusSquare className="w-4 h-4" />
-                <span>New Post</span>
-              </button>
-            </div>
-
-            {loading ? (
-              <div className="space-y-4">
-                {[1, 2].map((n) => (
-                  <div key={n} className="h-80 bg-white border border-slate-200 rounded-2xl animate-pulse" />
-                ))}
-              </div>
-            ) : visibleFeedPosts.length === 0 ? (
-              <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center space-y-3">
-                <Film className="w-8 h-8 mx-auto text-slate-300" />
-                <p className="text-sm text-slate-600">No posts yet. Be the first to share a short or photo.</p>
+      {/* Main Scrollable Screen Container */}
+      <div className="flex-1 min-h-0 overflow-y-auto scrollbar-none relative bg-[#06020A]">
+        {/* ================= SCREEN 1: VERTICAL HOME FEED ================= */}
+        {screen === 'home' && (
+          <div
+            className="relative h-full w-full bg-[#06020A] overflow-hidden select-none"
+            onTouchStart={(e) => {
+              touchStartYRef.current = e.touches[0].clientY;
+            }}
+            onTouchEnd={(e) => {
+              if (touchStartYRef.current === null || scopedFeedPosts.length <= 1) return;
+              const dy = touchStartYRef.current - e.changedTouches[0].clientY;
+              touchStartYRef.current = null;
+              if (dy > 48) {
+                setFeedIndex((i) => Math.min(scopedFeedPosts.length - 1, i + 1));
+              } else if (dy < -48) {
+                setFeedIndex((i) => Math.max(0, i - 1));
+              }
+            }}
+          >
+            {/* Top Overlay Header matching screenshot */}
+            <div className="absolute top-0 inset-x-0 z-30 pt-3 px-3.5 pb-6 bg-gradient-to-b from-black/80 via-black/40 to-transparent">
+              <div className="flex items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => {
-                    if (requireSignIn()) setTab('post');
+                    setFeedScope('for-you');
+                    setFeedIndex(0);
                   }}
-                  className="px-5 py-2.5 text-sm font-semibold text-white bg-[#0A2240] rounded-xl cursor-pointer"
+                  className="cursor-pointer text-left"
+                  aria-label="Talent Unbound Home"
                 >
-                  Create Post
+                  <TalentWordmark />
                 </button>
-              </div>
-            ) : (
-              <div className="max-w-2xl mx-auto space-y-6">
-                {visibleFeedPosts.map(renderPostCard)}
-              </div>
-            )}
-          </div>
-        )}
 
-        {/* LIVE TAB */}
-        {tab === 'live' && (
-          <TalentLiveHub
-            accessToken={session?.access_token}
-            myCreatorId={myCreator?.id}
-            myDisplayName={myDisplayName}
-            coinBalance={studio.coinBalance}
-            verifiedCreatorIds={studio.verifiedCreatorIds}
-            onCoinBalanceChange={(next) =>
-              setStudio((prev) => ({ ...prev, coinBalance: next }))
-            }
-            onOpenCoinsModal={() => setShowCoinsModal(true)}
-            onRequireSignIn={requireSignIn}
-            onFlash={flash}
-          />
-        )}
-
-        {/* CREATOR STUDIO TAB */}
-        {tab === 'studio' && session && (
-          <TalentCreatorStudio
-            accessToken={session.access_token}
-            myDisplayName={myDisplayName}
-            studio={studio}
-            sounds={sounds}
-            onRefreshStudio={refreshStudioOnly}
-            onRefreshSounds={refreshSoundsOnly}
-            onUseSoundInPost={(s) => {
-              setPostSoundId(s.id);
-              setPostMediaType('video');
-              setTab('post');
-              flash('ok', `Selected sound: ${s.title}`);
-            }}
-            onOpenCoinsModal={() => setShowCoinsModal(true)}
-            onFlash={flash}
-          />
-        )}
-
-        {/* CREATORS DIRECTORY TAB */}
-        {tab === 'creators' && (
-          <div className="space-y-5">
-            <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={creatorSearch}
-                onChange={(e) => setCreatorSearch(e.target.value)}
-                placeholder="Search creators..."
-                className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#0A2240] focus:outline-none"
-              />
-            </div>
-
-            {filteredCreators.length === 0 ? (
-              <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-sm text-slate-500">
-                No creators found.
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {filteredCreators.map((c) => {
-                  const display = c.stageName || c.fullName;
-                  const isMe = Boolean(myCreator && c.id === myCreator.id);
-                  const fIds = social.followersMap[c.id] || [];
-                  const fgIds = social.followingMap[c.id] || [];
-                  const isFollowing = Boolean(myCreator && fIds.includes(myCreator.id));
-                  return (
-                    <div
-                      key={c.id}
-                      className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs flex flex-col"
-                    >
-                      <div className="h-20 bg-gradient-to-r from-[#0A2240] via-[#12335D] to-[#15803D] relative overflow-hidden">
-                        {c.coverUrl && (
-                          <img
-                            src={c.coverUrl}
-                            alt=""
-                            className="w-full h-full object-cover"
-                          />
-                        )}
-                      </div>
-                      <div className="px-4 pb-4 flex-1 flex flex-col">
-                        <div className="-mt-7 mb-2 flex items-end justify-between gap-2">
-                          <button
-                            type="button"
-                            onClick={() => openCreatorProfile(c.id)}
-                            className="rounded-full ring-2 ring-white cursor-pointer"
-                          >
-                            <Avatar src={c.avatarUrl} name={display} size="lg" />
-                          </button>
-                          {!isMe && (
-                            <button
-                              type="button"
-                              onClick={() => void handleToggleFollow(c.id)}
-                              className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer ${
-                                isFollowing
-                                  ? 'bg-slate-100 text-[#0A2240]'
-                                  : 'bg-[#0A2240] text-white hover:bg-[#12335D]'
-                              }`}
-                            >
-                              {isFollowing ? (
-                                <>
-                                  <UserCheck className="w-3.5 h-3.5" />
-                                  <span>Following</span>
-                                </>
-                              ) : (
-                                <>
-                                  <UserPlus className="w-3.5 h-3.5" />
-                                  <span>Follow</span>
-                                </>
-                              )}
-                            </button>
-                          )}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => openCreatorProfile(c.id)}
-                          className="text-left cursor-pointer"
-                        >
-                          <p className="font-semibold text-[#0A2240] truncate hover:underline inline-flex items-center gap-1 max-w-full">
-                            <span className="truncate">{display}</span>
-                            {studio.verifiedCreatorIds.includes(c.id) && (
-                              <BadgeCheck className="w-4 h-4 text-[#0072CE] shrink-0" />
-                            )}
-                          </p>
-                          <p className="text-xs text-[#0072CE] font-medium">{c.category}</p>
-                        </button>
-                        {c.bio && (
-                          <p className="text-xs text-slate-600 mt-2 line-clamp-2">{c.bio}</p>
-                        )}
-                        <div className="flex items-center gap-4 text-xs text-slate-500 mt-3 pt-3 border-t border-slate-100">
-                          <span>
-                            <strong className="text-[#0A2240]">{fIds.length}</strong> followers
-                          </span>
-                          <span>
-                            <strong className="text-[#0A2240]">{fgIds.length}</strong> following
-                          </span>
-                        </div>
-                        <div className="mt-3 flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => openCreatorProfile(c.id)}
-                            className="flex-1 py-1.5 text-xs font-semibold text-[#0A2240] bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
-                          >
-                            Profile
-                          </button>
-                          {!isMe && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                openPeerChat({
-                                  id: c.id,
-                                  name: display,
-                                  avatarUrl: c.avatarUrl,
-                                })
-                              }
-                              className="flex-1 py-1.5 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg cursor-pointer"
-                            >
-                              Message
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* POST COMPOSER TAB */}
-        {tab === 'post' && session && (
-          <div className="max-w-xl mx-auto bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-5">
-            <h2 className="font-serif text-2xl font-semibold text-[#0A2240]">New Post</h2>
-            <div className="grid grid-cols-3 gap-2">
-              {(
-                [
-                  { id: 'video', label: 'Short (15–60s)', icon: Film },
-                  { id: 'photo', label: 'Photo', icon: ImageIcon },
-                  { id: 'youtube', label: 'YouTube', icon: Youtube },
-                ] as const
-              ).map((m) => {
-                const Icon = m.icon;
-                return (
+                <div className="flex items-center gap-2">
                   <button
-                    key={m.id}
                     type="button"
-                    onClick={() => {
-                      setPostMediaType(m.id);
-                      setPostFile(null);
-                      setPostFileDuration(null);
-                      setPostErr('');
-                    }}
-                    className={`flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold rounded-xl border cursor-pointer ${
-                      postMediaType === m.id
-                        ? 'bg-[#0A2240] text-white border-[#0A2240]'
-                        : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                    }`}
+                    onClick={() => setScreen('live')}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gradient-to-r from-[#EC008C] to-[#FF2E93] text-white text-[10px] font-extrabold tracking-wide shadow-[0_0_16px_rgba(236,0,140,0.65)] cursor-pointer"
                   >
-                    <Icon className="w-4 h-4" />
-                    <span>{m.label}</span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                    LIVE
                   </button>
-                );
-              })}
-            </div>
-
-            <form onSubmit={handlePublishPost} className="space-y-4">
-              <input
-                type="text"
-                value={postTitle}
-                onChange={(e) => setPostTitle(e.target.value)}
-                maxLength={140}
-                placeholder="Title"
-                className="w-full px-4 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-[#0A2240] focus:outline-none"
-              />
-              <textarea
-                value={postCaption}
-                onChange={(e) => setPostCaption(e.target.value)}
-                maxLength={1000}
-                rows={3}
-                placeholder="Caption..."
-                className="w-full px-4 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-[#0A2240] focus:outline-none resize-none"
-              />
-
-              {postMediaType === 'youtube' ? (
-                <input
-                  type="url"
-                  value={postYoutubeUrl}
-                  onChange={(e) => setPostYoutubeUrl(e.target.value)}
-                  placeholder="https://youtube.com/watch?v=..."
-                  className="w-full px-4 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-[#0A2240] focus:outline-none"
-                />
-              ) : (
-                <label className="block border-2 border-dashed border-slate-300 rounded-xl p-6 text-center cursor-pointer hover:border-[#0A2240] transition-colors">
-                  <input
-                    type="file"
-                    accept={postMediaType === 'video' ? 'video/*' : 'image/*'}
-                    onChange={(e) => void handlePostFileChange(e.target.files?.[0] || null)}
-                    className="hidden"
-                  />
-                  {postFile ? (
-                    <div className="space-y-1 text-sm text-[#0A2240] font-semibold">
-                      <Check className="w-5 h-5 mx-auto text-[#15803D]" />
-                      <p className="truncate">{postFile.name}</p>
-                      {postFileDuration !== null && (
-                        <p className="text-xs text-[#15803D]">{postFileDuration}s</p>
-                      )}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-slate-600">
-                      {postMediaType === 'video'
-                        ? 'Choose a short video (15s – 60s)'
-                        : 'Choose a photo'}
-                    </p>
-                  )}
-                </label>
-              )}
-
-              {/* Work With Artists Sound Picker */}
-              <div className="space-y-1.5">
-                <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0A2240]">
-                  <Music2 className="w-3.5 h-3.5 text-[#0072CE]" />
-                  <span>Use Sound (Work With Artists)</span>
-                </label>
-                <select
-                  value={postSoundId}
-                  onChange={(e) => setPostSoundId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white focus:border-[#0A2240] focus:outline-none"
-                >
-                  <option value="">Original audio (no library sound)</option>
-                  {sounds.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.title} — {s.artistName} ({s.durationSeconds}s)
-                    </option>
-                  ))}
-                </select>
+                  <button
+                    type="button"
+                    onClick={() => setScreen('chats')}
+                    className="relative p-1.5 rounded-full hover:bg-white/15 cursor-pointer"
+                    aria-label="Chats"
+                  >
+                    <MessageCircle className="w-5 h-5 text-white" />
+                    {totalChatCount > 0 && (
+                      <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#EC008C] text-[9px] font-extrabold flex items-center justify-center">
+                        {totalChatCount}
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setScreen('notifications')}
+                    className="relative p-1.5 rounded-full hover:bg-white/15 cursor-pointer"
+                    aria-label="Notifications"
+                  >
+                    <Bell className="w-5 h-5 text-white" />
+                    {studio.recentRequests.length > 0 && (
+                      <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#EC008C] text-[9px] font-extrabold flex items-center justify-center">
+                        {studio.recentRequests.length}
+                      </span>
+                    )}
+                  </button>
+                </div>
               </div>
 
-              {postErr && <p className="text-sm text-red-600">{postErr}</p>}
-
-              <button
-                type="submit"
-                disabled={postBusy}
-                className="w-full py-3 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-50 rounded-xl cursor-pointer"
-              >
-                {postBusy ? 'Publishing...' : 'Publish'}
-              </button>
-            </form>
-          </div>
-        )}
-
-        {/* MESSAGES TAB */}
-        {tab === 'messages' && session && (
-          <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
-            <div className="flex border-b border-slate-200">
-              <button
-                type="button"
-                onClick={() => setMsgTab('peers')}
-                className={`flex-1 py-3 text-sm font-semibold cursor-pointer ${
-                  msgTab === 'peers'
-                    ? 'bg-[#0A2240] text-white'
-                    : 'text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                Members
-              </button>
-              <button
-                type="button"
-                onClick={() => setMsgTab('team')}
-                className={`flex-1 py-3 text-sm font-semibold cursor-pointer ${
-                  msgTab === 'team'
-                    ? 'bg-[#0A2240] text-white'
-                    : 'text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                GRSEI Team
-              </button>
-            </div>
-
-            {msgTab === 'peers' ? (
-              <div className="grid grid-cols-1 md:grid-cols-12 min-h-[440px]">
-                <div className="md:col-span-4 border-b md:border-b-0 md:border-r border-slate-200 divide-y divide-slate-100 max-h-[440px] overflow-y-auto">
-                  {peerThreads.map((t) => (
+              {/* Sub Tabs: For You · Following · Global + Search */}
+              <div className="mt-2.5 flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  {(
+                    [
+                      ['for-you', 'For You'],
+                      ['following', 'Following'],
+                      ['global', 'Global'],
+                    ] as const
+                  ).map(([id, label]) => (
                     <button
-                      key={t.threadKey}
+                      key={id}
                       type="button"
-                      onClick={() =>
-                        setActivePeer({
-                          id: t.otherId,
-                          name: t.otherName,
-                          avatarUrl: t.otherAvatarUrl,
-                        })
-                      }
-                      className={`w-full text-left p-3.5 flex items-center gap-3 cursor-pointer ${
-                        activePeer?.id === t.otherId ? 'bg-[#0A2240]/5' : 'hover:bg-slate-50'
+                      onClick={() => {
+                        setFeedScope(id);
+                        setFeedIndex(0);
+                      }}
+                      className={`pb-1 text-xs font-bold transition-colors cursor-pointer ${
+                        feedScope === id
+                          ? 'text-white border-b-2 border-[#EC008C]'
+                          : 'text-white/65 hover:text-white'
                       }`}
                     >
-                      <Avatar src={t.otherAvatarUrl} name={t.otherName} size="sm" />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-[#0A2240] truncate">
-                          {t.otherName}
-                        </p>
-                        <p className="text-xs text-slate-500 truncate">{t.lastMessage}</p>
-                      </div>
+                      {label}
                     </button>
                   ))}
-                  {creators
-                    .filter(
-                      (c) =>
-                        c.id !== session.user.id &&
-                        !peerThreads.some((t) => t.otherId === c.id)
-                    )
-                    .map((c) => {
-                      const d = c.stageName || c.fullName;
-                      return (
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setScreen('discover')}
+                  className="p-1 text-white/85 hover:text-white cursor-pointer"
+                  aria-label="Search"
+                >
+                  <Search className="w-4.5 h-4.5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Active Full-Bleed Vertical Media Card */}
+            {loading ? (
+              <div className="w-full h-full flex items-center justify-center">
+                <div className="w-10 h-10 rounded-full border-2 border-[#EC008C] border-t-transparent animate-spin" />
+              </div>
+            ) : activeFeedPost ? (
+              <div className="relative w-full h-full bg-[#0A0412]">
+                {/* Media */}
+                {activeFeedPost.mediaType === 'youtube' ? (
+                  <button
+                    type="button"
+                    onClick={() => setActiveVideoPost(activeFeedPost)}
+                    className="w-full h-full relative cursor-pointer"
+                  >
+                    <img
+                      src={getYouTubeThumbnailUrl(activeFeedPost.youtubeUrl || activeFeedPost.mediaUrl) || ''}
+                      alt={activeFeedPost.title}
+                      className="w-full h-full object-cover"
+                    />
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/25">
+                      <span className="w-16 h-16 rounded-full bg-[#EC008C]/90 flex items-center justify-center shadow-[0_0_28px_rgba(236,0,140,0.6)]">
+                        <Play className="w-7 h-7 fill-white text-white ml-1" />
+                      </span>
+                    </span>
+                  </button>
+                ) : activeFeedPost.mediaType === 'video' ? (
+                  <video
+                    key={activeFeedPost.id}
+                    src={activeFeedPost.mediaUrl}
+                    controls
+                    playsInline
+                    className="w-full h-full object-cover bg-black"
+                  />
+                ) : (
+                  <ResilientImage
+                    src={activeFeedPost.mediaUrl}
+                    alt={activeFeedPost.title}
+                    className="w-full h-full object-cover"
+                    fallbackTitle={activeFeedPost.title}
+                  />
+                )}
+
+                {/* Bottom Readability Gradient */}
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-60 bg-gradient-to-t from-[#06020A] via-[#06020A]/65 to-transparent" />
+
+                {/* Up / Down Feed Navigation Arrows */}
+                {scopedFeedPosts.length > 1 && (
+                  <div className="absolute right-3 top-28 z-20 flex flex-col gap-1.5">
+                    <button
+                      type="button"
+                      disabled={safeFeedIndex === 0}
+                      onClick={() => setFeedIndex((i) => Math.max(0, i - 1))}
+                      className="w-7 h-7 rounded-full bg-black/45 border border-white/15 flex items-center justify-center text-white disabled:opacity-30 cursor-pointer"
+                      aria-label="Previous post"
+                    >
+                      <ChevronUp className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={safeFeedIndex >= scopedFeedPosts.length - 1}
+                      onClick={() =>
+                        setFeedIndex((i) => Math.min(scopedFeedPosts.length - 1, i + 1))
+                      }
+                      className="w-7 h-7 rounded-full bg-black/45 border border-white/15 flex items-center justify-center text-white disabled:opacity-30 cursor-pointer"
+                      aria-label="Next post"
+                    >
+                      <ChevronDown className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+
+                {/* Right Vertical Action Rail */}
+                <div className="absolute right-3 bottom-20 z-20 flex flex-col items-center gap-4">
+                  {/* Creator Avatar + Follow Plus */}
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => openCreatorProfile(activeFeedPost.creatorId)}
+                      className="cursor-pointer"
+                      aria-label={`View ${activeFeedPost.creatorName}`}
+                    >
+                      <DarkAvatar
+                        src={activeFeedPost.creatorAvatarUrl}
+                        name={activeFeedPost.creatorName}
+                        size={44}
+                        ring
+                      />
+                    </button>
+                    {session?.user?.id !== activeFeedPost.creatorId &&
+                      !myFollowingIds.has(activeFeedPost.creatorId) && (
                         <button
-                          key={c.id}
                           type="button"
-                          onClick={() =>
-                            setActivePeer({ id: c.id, name: d, avatarUrl: c.avatarUrl })
-                          }
-                          className={`w-full text-left p-3.5 flex items-center gap-3 cursor-pointer ${
-                            activePeer?.id === c.id ? 'bg-[#0A2240]/5' : 'hover:bg-slate-50'
-                          }`}
+                          onClick={() => handleToggleFollow(activeFeedPost.creatorId)}
+                          className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-[#EC008C] text-white flex items-center justify-center shadow cursor-pointer"
+                          aria-label="Follow creator"
                         >
-                          <Avatar src={c.avatarUrl} name={d} size="sm" />
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm font-medium text-[#0A2240] truncate">{d}</p>
-                            <p className="text-xs text-slate-400 truncate">{c.category}</p>
-                          </div>
+                          <Plus className="w-3 h-3 stroke-[3]" />
                         </button>
-                      );
-                    })}
+                      )}
+                  </div>
+
+                  {/* Like */}
+                  <button
+                    type="button"
+                    onClick={() => handleToggleLike(activeFeedPost.id)}
+                    className="flex flex-col items-center gap-0.5 cursor-pointer"
+                  >
+                    <Heart
+                      className={`w-7 h-7 drop-shadow ${
+                        activeFeedPost.likedByMe
+                          ? 'fill-[#EC008C] text-[#EC008C]'
+                          : 'fill-white/95 text-white'
+                      }`}
+                    />
+                    <span className="text-[11px] font-bold tabular-nums drop-shadow">
+                      {formatCompactCount(activeFeedPost.likesCount || 0)}
+                    </span>
+                  </button>
+
+                  {/* Comments */}
+                  <button
+                    type="button"
+                    onClick={() => handleToggleComments(activeFeedPost.id)}
+                    className="flex flex-col items-center gap-0.5 cursor-pointer"
+                  >
+                    <MessageCircle className="w-7 h-7 fill-white/90 text-white drop-shadow" />
+                    <span className="text-[11px] font-bold tabular-nums drop-shadow">
+                      {formatCompactCount(activeFeedPost.commentsCount || 0)}
+                    </span>
+                  </button>
+
+                  {/* Share */}
+                  <button
+                    type="button"
+                    onClick={() => handleShare(activeFeedPost)}
+                    className="flex flex-col items-center gap-0.5 cursor-pointer"
+                  >
+                    <Share2 className="w-6.5 h-6.5 text-white drop-shadow" />
+                    <span className="text-[10px] font-bold drop-shadow">Share</span>
+                  </button>
+
+                  {/* Save */}
+                  <button
+                    type="button"
+                    onClick={() => handleToggleSave(activeFeedPost.id)}
+                    className="flex flex-col items-center gap-0.5 cursor-pointer"
+                  >
+                    <Bookmark
+                      className={`w-6 h-6 drop-shadow ${
+                        activeFeedPost.savedByMe
+                          ? 'fill-[#EC008C] text-[#EC008C]'
+                          : 'text-white'
+                      }`}
+                    />
+                    <span className="text-[10px] font-bold drop-shadow">
+                      {formatCompactCount(activeFeedPost.viewsCount || 0)}
+                    </span>
+                  </button>
+
+                  {/* Spinning Sound Disc */}
+                  <button
+                    type="button"
+                    onClick={() => setScreen('studio')}
+                    className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#1F1033] via-[#EC008C] to-[#7C3AED] p-[2px] animate-spin [animation-duration:7s] cursor-pointer"
+                    aria-label="Sounds"
+                  >
+                    <div className="w-full h-full rounded-full bg-[#0A0412] flex items-center justify-center">
+                      <Music2 className="w-3.5 h-3.5 text-white" />
+                    </div>
+                  </button>
                 </div>
 
-                <div className="md:col-span-8 flex flex-col">
-                  {!activePeer ? (
-                    <div className="flex-1 flex items-center justify-center p-8 text-sm text-slate-500">
-                      Select a creator to start chatting.
-                    </div>
-                  ) : (
-                    <>
-                      <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center gap-3">
-                        <Avatar src={activePeer.avatarUrl} name={activePeer.name} size="sm" />
-                        <button
-                          type="button"
-                          onClick={() => openCreatorProfile(activePeer.id)}
-                          className="text-sm font-semibold text-[#0A2240] hover:underline cursor-pointer"
-                        >
-                          {activePeer.name}
-                        </button>
-                      </div>
-                      <div className="flex-1 max-h-[340px] overflow-y-auto p-4 bg-[#F8FAFC] space-y-2.5">
-                        {(activePeerThread?.messages || []).map((m) => {
-                          const mine = m.senderId === session.user.id;
-                          return (
-                            <div
-                              key={m.id}
-                              className={`flex ${mine ? 'justify-end' : 'justify-start'}`}
-                            >
-                              <div
-                                className={`max-w-[78%] rounded-2xl px-3.5 py-2 text-sm ${
-                                  mine
-                                    ? 'bg-[#0A2240] text-white rounded-br-sm'
-                                    : 'bg-white border border-slate-200 text-slate-800 rounded-bl-sm'
-                                }`}
-                              >
-                                <p className="whitespace-pre-wrap break-words">{m.message}</p>
-                                <p
-                                  className={`text-[10px] mt-1 ${
-                                    mine ? 'text-slate-300' : 'text-slate-400'
-                                  }`}
-                                >
-                                  {formatShortDate(m.createdAt)}
-                                </p>
-                              </div>
-                            </div>
-                          );
-                        })}
-                        <div ref={msgBottomRef} />
-                      </div>
-                      <form
-                        onSubmit={handleSendPeerDm}
-                        className="p-3 border-t border-slate-200 flex items-center gap-2"
-                      >
-                        <input
-                          type="text"
-                          value={peerDraft}
-                          onChange={(e) => setPeerDraft(e.target.value)}
-                          maxLength={1200}
-                          placeholder={`Message ${activePeer.name}...`}
-                          className="flex-1 px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:border-[#0A2240] focus:outline-none"
-                        />
-                        <button
-                          type="submit"
-                          disabled={peerSending || !peerDraft.trim()}
-                          className="p-2.5 bg-[#15803D] text-white rounded-xl hover:bg-[#166534] disabled:opacity-50 cursor-pointer"
-                          aria-label="Send message"
-                        >
-                          <Send className="w-4 h-4" />
-                        </button>
-                      </form>
-                    </>
-                  )}
+                {/* Bottom-Left Post Info */}
+                <div className="absolute left-3.5 right-20 bottom-16 z-20 space-y-1.5">
+                  <button
+                    type="button"
+                    onClick={() => openCreatorProfile(activeFeedPost.creatorId)}
+                    className="inline-flex items-center gap-1.5 font-extrabold text-sm text-white drop-shadow cursor-pointer"
+                  >
+                    <span>@{toHandle(activeFeedPost.creatorName)}</span>
+                    {studio.verifiedCreatorIds.includes(activeFeedPost.creatorId) && (
+                      <BadgeCheck className="w-4 h-4 text-[#1D9BF0]" />
+                    )}
+                  </button>
+                  <p className="text-xs font-medium text-white/95 line-clamp-2 drop-shadow">
+                    {activeFeedPost.title}
+                    {activeFeedPost.caption ? ` — ${activeFeedPost.caption}` : ''}
+                  </p>
+                  <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-purple-100/90">
+                    <Music2 className="w-3 h-3 text-[#EC008C]" />
+                    <span className="truncate">
+                      Original Sound - {activeFeedPost.creatorName}
+                    </span>
+                  </p>
                 </div>
               </div>
             ) : (
-              <div className="flex flex-col min-h-[420px]">
-                <div className="flex-1 max-h-[340px] overflow-y-auto p-4 bg-[#F8FAFC] space-y-2.5">
-                  {teamMessages.length === 0 ? (
-                    <p className="text-center text-sm text-slate-500 py-8">
-                      Send a message to the GRSEI team.
-                    </p>
+              /* Clean Empty State with Official Emblem */
+              <div className="w-full h-full flex flex-col items-center justify-center px-6 text-center bg-gradient-to-b from-[#2B0C4D] via-[#0F061A] to-[#06020A]">
+                <TalentEmblem size={88} />
+                <h3 className="mt-4 text-xl font-extrabold">
+                  {feedScope === 'following'
+                    ? 'No posts from creators you follow'
+                    : 'Share the first moment'}
+                </h3>
+                <p className="mt-1.5 text-xs text-purple-200/75 max-w-xs">
+                  {feedScope === 'following'
+                    ? 'Follow creators in Discover to see their latest Shorts and photos here.'
+                    : 'Join Talent Unbound to publish 15–60s Shorts, go LIVE, and grow with the community.'}
+                </p>
+                <div className="mt-5 flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => (feedScope === 'following' ? setScreen('discover') : setScreen('post'))}
+                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#EC008C] to-[#FF2E93] text-xs font-bold shadow-[0_0_20px_rgba(236,0,140,0.4)] cursor-pointer"
+                  >
+                    {feedScope === 'following' ? 'Explore Creators' : 'Create Post'}
+                  </button>
+                  {!session && (
+                    <button
+                      type="button"
+                      onClick={() => requireSignIn()}
+                      className="px-5 py-2.5 rounded-xl bg-white/10 border border-white/15 text-xs font-bold cursor-pointer"
+                    >
+                      Sign In
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ================= SCREEN 2: PROFILE ================= */}
+        {screen === 'profile' && (
+          <div className="min-h-full bg-[#06020A] text-white pb-20">
+            {/* Purple Aurora Banner Header */}
+            <div className="relative h-40 overflow-hidden bg-gradient-to-tr from-[#260C47] via-[#7C3AED] to-[#EC008C]">
+              {profileCover && (
+                <img
+                  src={profileCover}
+                  alt="Cover"
+                  className="absolute inset-0 w-full h-full object-cover opacity-65"
+                />
+              )}
+              <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-[#06020A]" />
+              <div className="relative z-10 px-4 pt-3 flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => setScreen('home')}
+                  className="w-8 h-8 rounded-full bg-black/40 flex items-center justify-center cursor-pointer"
+                  aria-label="Back"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+
+                <div className="relative flex items-center gap-1.5">
+                  {isOwnProfile && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => coverInputRef.current?.click()}
+                        className="w-8 h-8 rounded-full bg-black/40 flex items-center justify-center cursor-pointer"
+                        aria-label="Change cover"
+                      >
+                        <Camera className="w-4 h-4" />
+                      </button>
+                      <input
+                        ref={coverInputRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) void handleProfileImagePick('cover', f);
+                        }}
+                      />
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setShowProfileMenu((v) => !v)}
+                    className="w-8 h-8 rounded-full bg-black/40 flex items-center justify-center cursor-pointer"
+                    aria-label="Menu"
+                  >
+                    <MoreVertical className="w-4.5 h-4.5" />
+                  </button>
+                  {showProfileMenu && (
+                    <div className="absolute right-0 top-10 w-44 rounded-xl bg-[#190D29] border border-[#7C3AED]/40 shadow-2xl overflow-hidden z-40">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowProfileMenu(false);
+                          setScreen('settings');
+                        }}
+                        className="w-full px-3.5 py-2.5 text-left text-xs font-semibold hover:bg-white/10 flex items-center gap-2 cursor-pointer"
+                      >
+                        <Settings className="w-3.5 h-3.5 text-purple-300" />
+                        Settings &amp; Privacy
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowProfileMenu(false);
+                          setScreen('advertise');
+                        }}
+                        className="w-full px-3.5 py-2.5 text-left text-xs font-semibold hover:bg-white/10 flex items-center gap-2 cursor-pointer"
+                      >
+                        <Megaphone className="w-3.5 h-3.5 text-[#EC008C]" />
+                        Advertise
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowProfileMenu(false);
+                          setScreen('security');
+                        }}
+                        className="w-full px-3.5 py-2.5 text-left text-xs font-semibold hover:bg-white/10 flex items-center gap-2 cursor-pointer"
+                      >
+                        <Shield className="w-3.5 h-3.5 text-emerald-400" />
+                        Security
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Avatar overlapping banner */}
+            <div className="px-4 -mt-12 text-center space-y-2.5 relative z-10">
+              <div className="relative inline-block">
+                {profileAvatar ? (
+                  <img
+                    src={profileAvatar}
+                    alt={profileDisplayName}
+                    className="w-24 h-24 rounded-full object-cover ring-4 ring-[#7C3AED]/70 border-2 border-[#06020A] shadow-[0_0_28px_rgba(236,0,140,0.45)]"
+                  />
+                ) : (
+                  <TalentEmblem size={96} />
+                )}
+                {profileVerified && (
+                  <span className="absolute bottom-1 right-1 w-6 h-6 rounded-full bg-[#06020A] flex items-center justify-center">
+                    <BadgeCheck className="w-5 h-5 text-[#1D9BF0]" />
+                  </span>
+                )}
+                {isOwnProfile && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => avatarInputRef.current?.click()}
+                      className="absolute top-0 right-0 w-7 h-7 rounded-full bg-[#EC008C] text-white flex items-center justify-center shadow cursor-pointer"
+                      aria-label="Upload avatar"
+                    >
+                      <Camera className="w-3.5 h-3.5" />
+                    </button>
+                    <input
+                      ref={avatarInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) void handleProfileImagePick('avatar', f);
+                      }}
+                    />
+                  </>
+                )}
+              </div>
+
+              <div>
+                <h2 className="text-xl font-extrabold inline-flex items-center gap-1.5">
+                  <span>{profileDisplayName}</span>
+                  {profileVerified && <BadgeCheck className="w-4.5 h-4.5 text-[#1D9BF0]" />}
+                </h2>
+                <p className="text-xs text-purple-200/70">@{profileHandle}</p>
+              </div>
+
+              {/* 3-Column Stats matching screenshot */}
+              <div className="grid grid-cols-3 gap-2 max-w-[280px] mx-auto pt-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFollowModal({ title: 'Following', ids: profileFollowingIds })
+                  }
+                  className="cursor-pointer"
+                >
+                  <p className="text-base font-extrabold tabular-nums">
+                    {formatCompactCount(profileFollowingIds.length)}
+                  </p>
+                  <p className="text-[11px] text-purple-200/65">Following</p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFollowModal({ title: 'Followers', ids: profileFollowersIds })
+                  }
+                  className="cursor-pointer"
+                >
+                  <p className="text-base font-extrabold tabular-nums">
+                    {formatCompactCount(profileFollowersIds.length)}
+                  </p>
+                  <p className="text-[11px] text-purple-200/65">Followers</p>
+                </button>
+                <div>
+                  <p className="text-base font-extrabold tabular-nums">
+                    {formatCompactCount(profileLikesSum)}
+                  </p>
+                  <p className="text-[11px] text-purple-200/65">Likes</p>
+                </div>
+              </div>
+
+              <p className="text-xs text-purple-100/80 max-w-xs mx-auto leading-relaxed">
+                {profileBio}
+              </p>
+
+              {/* CTA Row: Follow / Edit Profile + Message + v dropdown */}
+              <div className="flex items-center justify-center gap-2 pt-1 relative">
+                {isOwnProfile ? (
+                  <button
+                    type="button"
+                    onClick={() => setEditingProfile(true)}
+                    className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#EC008C] to-[#FF2E93] text-xs font-bold shadow-[0_4px_16px_rgba(236,0,140,0.4)] cursor-pointer"
+                  >
+                    Edit Profile
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      resolvedProfileId === 'brand'
+                        ? requireSignIn()
+                        : handleToggleFollow(resolvedProfileId)
+                    }
+                    className={`px-7 py-2.5 rounded-xl text-xs font-bold cursor-pointer ${
+                      isFollowingViewed
+                        ? 'bg-white/15 border border-white/20 text-white'
+                        : 'bg-gradient-to-r from-[#EC008C] to-[#FF2E93] shadow-[0_4px_16px_rgba(236,0,140,0.4)] text-white'
+                    }`}
+                  >
+                    {isFollowingViewed ? 'Following' : 'Follow'}
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isOwnProfile || resolvedProfileId === 'brand') {
+                      setScreen('chats');
+                    } else {
+                      openPeerChat({
+                        id: resolvedProfileId,
+                        name: profileDisplayName,
+                        avatarUrl: profileAvatar,
+                      });
+                    }
+                  }}
+                  className="px-5 py-2.5 rounded-xl bg-[#1A0E29] border border-white/15 text-xs font-bold hover:bg-[#241338] cursor-pointer"
+                >
+                  Message
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowProfileActionsDrop((v) => !v)}
+                  className="p-2.5 rounded-xl bg-[#1A0E29] border border-white/15 cursor-pointer"
+                  aria-label="More options"
+                >
+                  <ChevronDown className="w-4 h-4" />
+                </button>
+
+                {showProfileActionsDrop && (
+                  <div className="absolute right-6 top-12 w-44 rounded-xl bg-[#190D29] border border-[#7C3AED]/40 shadow-xl z-30 overflow-hidden text-left">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowProfileActionsDrop(false);
+                        setScreen('studio');
+                      }}
+                      className="w-full px-3.5 py-2.5 text-xs font-semibold hover:bg-white/10 cursor-pointer"
+                    >
+                      Creator Dashboard
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowProfileActionsDrop(false);
+                        setScreen('advertise');
+                      }}
+                      className="w-full px-3.5 py-2.5 text-xs font-semibold hover:bg-white/10 cursor-pointer"
+                    >
+                      Advertise with Us
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowProfileActionsDrop(false);
+                        setScreen('settings');
+                      }}
+                      className="w-full px-3.5 py-2.5 text-xs font-semibold hover:bg-white/10 cursor-pointer"
+                    >
+                      Settings &amp; Privacy
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* 4-Icon Tabs */}
+            <div className="mt-5 grid grid-cols-4 border-y border-white/10">
+              {(
+                [
+                  ['posts', Grid3X3, 'Posts'],
+                  ['videos', Film, 'Videos'],
+                  ['liked', Heart, 'Liked'],
+                  ['saved', Bookmark, 'Saved'],
+                ] as const
+              ).map(([id, Icon, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setProfileTab(id)}
+                  className={`py-3 flex items-center justify-center cursor-pointer transition-colors ${
+                    profileTab === id
+                      ? 'text-white border-b-2 border-[#EC008C]'
+                      : 'text-purple-200/50 hover:text-white'
+                  }`}
+                  aria-label={label}
+                >
+                  <Icon className="w-4.5 h-4.5" />
+                </button>
+              ))}
+            </div>
+
+            {/* 3-Column Tight Portrait Media Grid */}
+            {profileGridPosts.length > 0 ? (
+              <div className="grid grid-cols-3 gap-0.5 pt-0.5">
+                {profileGridPosts.map((post) => (
+                  <button
+                    key={post.id}
+                    type="button"
+                    onClick={() => {
+                      const idx = enrichedPosts.findIndex((p) => p.id === post.id);
+                      if (idx >= 0) {
+                        setFeedScope('for-you');
+                        setFeedIndex(idx);
+                        setScreen('home');
+                      }
+                    }}
+                    className="relative aspect-[3/4] bg-[#140A20] overflow-hidden group cursor-pointer"
+                  >
+                    {post.mediaType === 'youtube' ? (
+                      <img
+                        src={getYouTubeThumbnailUrl(post.youtubeUrl || post.mediaUrl) || ''}
+                        alt={post.title}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : post.mediaType === 'video' ? (
+                      <video
+                        src={post.mediaUrl}
+                        className="w-full h-full object-cover"
+                        muted
+                        playsInline
+                      />
+                    ) : (
+                      <ResilientImage
+                        src={post.mediaUrl}
+                        alt={post.title}
+                        className="w-full h-full object-cover"
+                        fallbackTitle={post.title}
+                      />
+                    )}
+                    <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/80 to-transparent" />
+                    <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 text-[10px] font-bold text-white tabular-nums">
+                      <Play className="w-2.5 h-2.5 fill-white" />
+                      {formatCompactCount(post.viewsCount || 0)}
+                    </span>
+                    {isOwnProfile && post.creatorId === myCreator?.id && (
+                      <span
+                        role="button"
+                        tabIndex={0}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handleDeletePost(post.id);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.stopPropagation();
+                            void handleDeletePost(post.id);
+                          }
+                        }}
+                        className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/65 text-rose-400 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                        aria-label="Delete post"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="py-12 px-6 text-center text-xs text-purple-200/60">
+                {profileTab === 'posts'
+                  ? 'No posts published yet.'
+                  : profileTab === 'saved'
+                  ? 'No saved posts yet.'
+                  : 'Nothing here yet.'}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ================= SCREEN 3: CREATOR DASHBOARD / STUDIO ================= */}
+        {screen === 'studio' && (
+          <TalentDashboardView
+            accessToken={session?.access_token || ''}
+            myDisplayName={myDisplayName}
+            avatarUrl={myCreator?.avatarUrl}
+            studio={studio}
+            sounds={sounds}
+            onBack={() => setScreen('profile')}
+            onOpenSettings={() => setScreen('settings')}
+            onOpenCoinsModal={() => setShowCoinsModal(true)}
+            onRefreshStudio={refreshStudioOnly}
+            onRefreshSounds={refreshSoundsOnly}
+            onUseSoundInPost={(sound) => {
+              if (!requireSignIn()) return;
+              setPostSoundId(sound.id);
+              setScreen('post');
+            }}
+            onFlash={flash}
+          />
+        )}
+
+        {/* ================= SCREEN 4: ADVERTISE ================= */}
+        {screen === 'advertise' && (
+          <TalentAdvertiseView
+            onBack={() => setScreen('profile')}
+            defaultName={myCreator?.fullName || ''}
+            defaultEmail={myCreator?.email || ''}
+            onFlash={flash}
+          />
+        )}
+
+        {/* ================= SCREEN 5: SETTINGS & PRIVACY ================= */}
+        {screen === 'settings' && (
+          <TalentSettingsView
+            displayName={myDisplayName}
+            handle={toHandle(myDisplayName)}
+            avatarUrl={myCreator?.avatarUrl}
+            isSignedIn={Boolean(session)}
+            onBack={() => setScreen('profile')}
+            onOpenSecurity={() => setScreen('security')}
+            onOpenNotifications={() => setScreen('notifications')}
+            onOpenHelp={() => {
+              setActiveTeamChat(true);
+              setActivePeer(null);
+              setScreen('chats');
+            }}
+            onOpenProfileEdit={() => {
+              if (!requireSignIn()) return;
+              setEditingProfile(true);
+              setScreen('profile');
+            }}
+            onSignOut={handleSignOut}
+            onRequireSignIn={() => requireSignIn()}
+          />
+        )}
+
+        {/* ================= SCREEN 6: SECURITY ================= */}
+        {screen === 'security' && (
+          <TalentSecurityView
+            lastSignIn={session?.user?.last_sign_in_at}
+            authProvider={myCreator?.authProvider || 'email'}
+            onBack={() => setScreen('settings')}
+            onChangePassword={handleSecurityPasswordReset}
+          />
+        )}
+
+        {/* ================= SCREEN 7: NOTIFICATIONS ================= */}
+        {screen === 'notifications' && (
+          <TalentNotificationsView
+            onBack={() => setScreen('chats')}
+            onSelectCategory={() => {
+              setScreen('chats');
+            }}
+          />
+        )}
+
+        {/* ================= SCREEN 8: CHATS & MESSAGES ================= */}
+        {screen === 'chats' && (
+          <div className="min-h-full bg-[#06020A] text-white flex flex-col pb-20">
+            {/* Active Conversation View */}
+            {activeTeamChat || activePeer ? (
+              <div className="flex flex-col h-full min-h-[620px]">
+                <div className="sticky top-0 z-20 px-4 py-3 bg-[#06020A]/95 border-b border-white/10 flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTeamChat(false);
+                      setActivePeer(null);
+                    }}
+                    className="p-1 -ml-1 rounded-full hover:bg-white/10 cursor-pointer"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  {activeTeamChat ? (
+                    <TalentEmblem size={36} />
                   ) : (
-                    teamMessages.map((m) => {
-                      const mine = m.senderRole === 'creator';
+                    <DarkAvatar
+                      src={activePeer?.avatarUrl}
+                      name={activePeer?.name || 'Creator'}
+                      size={36}
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-bold truncate">
+                      {activeTeamChat ? 'GRSEI Team' : activePeer?.name}
+                    </p>
+                    <p className="text-[11px] text-purple-200/65">
+                      {activeTeamChat ? 'Official Support' : 'Direct Message'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
+                  {activeTeamChat ? (
+                    teamMessages.length === 0 ? (
+                      <p className="text-center text-xs text-purple-200/60 py-10">
+                        Message GRSEI Team for support or collaborations.
+                      </p>
+                    ) : (
+                      teamMessages.map((m) => {
+                        const mine = m.senderRole !== 'admin';
+                        return (
+                          <div
+                            key={m.id}
+                            className={`flex ${mine ? 'justify-end' : 'justify-start'}`}
+                          >
+                            <div
+                              className={`max-w-[80%] px-3.5 py-2.5 rounded-2xl text-xs ${
+                                mine
+                                  ? 'bg-gradient-to-r from-[#EC008C] to-[#9333EA] text-white'
+                                  : 'bg-[#190D29] border border-white/10 text-purple-50'
+                              }`}
+                            >
+                              <p>{m.message}</p>
+                              <p className="mt-1 text-[9px] opacity-70">
+                                {formatShortDate(m.createdAt)}
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )
+                  ) : activeThreadObj?.messages.length ? (
+                    activeThreadObj.messages.map((m) => {
+                      const mine = m.senderId === session?.user?.id;
                       return (
                         <div
                           key={m.id}
                           className={`flex ${mine ? 'justify-end' : 'justify-start'}`}
                         >
                           <div
-                            className={`max-w-[78%] rounded-2xl px-3.5 py-2 text-sm ${
+                            className={`max-w-[80%] px-3.5 py-2.5 rounded-2xl text-xs ${
                               mine
-                                ? 'bg-[#0A2240] text-white rounded-br-sm'
-                                : 'bg-white border border-slate-200 text-slate-800 rounded-bl-sm'
+                                ? 'bg-gradient-to-r from-[#EC008C] to-[#9333EA] text-white'
+                                : 'bg-[#190D29] border border-white/10 text-purple-50'
                             }`}
                           >
-                            {!mine && (
-                              <p className="text-[11px] font-semibold text-[#15803D] mb-0.5">
-                                GRSEI Team
-                              </p>
-                            )}
-                            <p className="whitespace-pre-wrap break-words">{m.message}</p>
-                            <p
-                              className={`text-[10px] mt-1 ${
-                                mine ? 'text-slate-300' : 'text-slate-400'
-                              }`}
-                            >
+                            <p>{m.message}</p>
+                            <p className="mt-1 text-[9px] opacity-70">
                               {formatShortDate(m.createdAt)}
                             </p>
                           </div>
                         </div>
                       );
                     })
+                  ) : (
+                    <p className="text-center text-xs text-purple-200/60 py-10">
+                      Say hello to {activePeer?.name}!
+                    </p>
                   )}
                   <div ref={msgBottomRef} />
                 </div>
+
                 <form
-                  onSubmit={handleSendTeamMessage}
-                  className="p-3 border-t border-slate-200 flex items-center gap-2"
+                  onSubmit={activeTeamChat ? handleSendTeamMessage : handleSendPeerDm}
+                  className="p-3 border-t border-white/10 bg-[#0A0412] flex items-center gap-2"
                 >
                   <input
                     type="text"
-                    value={teamDraft}
-                    onChange={(e) => setTeamDraft(e.target.value)}
-                    maxLength={1500}
-                    placeholder="Message GRSEI Team..."
-                    className="flex-1 px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:border-[#0A2240] focus:outline-none"
+                    value={activeTeamChat ? teamDraft : peerDraft}
+                    onChange={(e) =>
+                      activeTeamChat
+                        ? setTeamDraft(e.target.value)
+                        : setPeerDraft(e.target.value)
+                    }
+                    placeholder="Type a message..."
+                    className="flex-1 px-4 py-2.5 rounded-full bg-[#190D29] border border-white/10 text-xs text-white placeholder:text-purple-200/45 focus:outline-none focus:border-[#EC008C]"
                   />
                   <button
                     type="submit"
-                    disabled={teamSending || !teamDraft.trim()}
-                    className="p-2.5 bg-[#15803D] text-white rounded-xl hover:bg-[#166534] disabled:opacity-50 cursor-pointer"
-                    aria-label="Send message"
+                    disabled={activeTeamChat ? teamSending : peerSending}
+                    className="w-10 h-10 rounded-full bg-gradient-to-r from-[#EC008C] to-[#7C3AED] flex items-center justify-center cursor-pointer shrink-0"
+                    aria-label="Send"
                   >
-                    <Send className="w-4 h-4" />
+                    <Send className="w-4 h-4 text-white" />
                   </button>
                 </form>
               </div>
-            )}
-          </div>
-        )}
-
-        {/* SAVED TAB */}
-        {tab === 'saved' && session && (
-          <div className="max-w-2xl mx-auto space-y-6">
-            {savedPosts.length === 0 ? (
-              <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center text-sm text-slate-500">
-                No saved posts yet.
-              </div>
             ) : (
-              savedPosts.map(renderPostCard)
-            )}
-          </div>
-        )}
+              /* Inbox List View matching Screen 8 */
+              <div className="p-4 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <button
+                      type="button"
+                      onClick={() => setChatTopTab('chats')}
+                      className={`text-sm font-bold pb-1 cursor-pointer ${
+                        chatTopTab === 'chats'
+                          ? 'text-white border-b-2 border-[#EC008C]'
+                          : 'text-purple-200/60'
+                      }`}
+                    >
+                      Chats
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setScreen('notifications')}
+                      className="text-sm font-bold pb-1 text-purple-200/60 hover:text-white inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      Notifications
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setChatTopTab('messages')}
+                      className={`text-sm font-bold pb-1 inline-flex items-center gap-1 cursor-pointer ${
+                        chatTopTab === 'messages'
+                          ? 'text-white border-b-2 border-[#EC008C]'
+                          : 'text-purple-200/60'
+                      }`}
+                    >
+                      Messages
+                      {peerThreads.length > 0 && (
+                        <span className="px-1.5 py-0.5 text-[9px] rounded-full bg-[#EC008C] text-white">
+                          {peerThreads.length}
+                        </span>
+                      )}
+                    </button>
+                  </div>
+                </div>
 
-        {/* PROFILE TAB */}
-        {tab === 'profile' && viewedProfile && (
-          <div className="space-y-6">
-            <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
-              {/* Cover Banner */}
-              <div className="h-44 sm:h-56 bg-gradient-to-r from-[#0A2240] via-[#12335D] to-[#15803D] relative overflow-hidden">
-                {viewedProfile.coverUrl && (
-                  <img
-                    src={viewedProfile.coverUrl}
-                    alt="Cover"
-                    className="w-full h-full object-cover"
+                {/* Search bar */}
+                <div className="relative">
+                  <Search className="w-4 h-4 text-purple-200/50 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={chatSearch}
+                    onChange={(e) => setChatSearch(e.target.value)}
+                    placeholder="Search chats..."
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#150C21] border border-white/10 text-xs text-white placeholder:text-purple-200/45 focus:outline-none focus:border-[#EC008C]"
                   />
-                )}
-                {isOwnProfile && (
-                  <>
-                    <input
-                      ref={coverInputRef}
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) void handleProfileImagePick('cover', f);
-                      }}
-                    />
-                    <button
-                      type="button"
-                      disabled={profileSaving}
-                      onClick={() => coverInputRef.current?.click()}
-                      className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 bg-black/60 hover:bg-black/75 text-white text-xs font-semibold rounded-lg cursor-pointer"
-                    >
-                      <Camera className="w-3.5 h-3.5" />
-                      <span>Cover</span>
-                    </button>
-                  </>
-                )}
-              </div>
-
-              <div className="px-6 pb-6">
-                <div className="-mt-12 flex flex-wrap items-end justify-between gap-4">
-                  <div className="relative">
-                    <div className="rounded-full ring-4 ring-white bg-white">
-                      <Avatar
-                        src={viewedProfile.avatarUrl}
-                        name={viewedProfile.stageName || viewedProfile.fullName}
-                        size="xl"
-                      />
-                    </div>
-                    {isOwnProfile && (
-                      <>
-                        <input
-                          ref={avatarInputRef}
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) => {
-                            const f = e.target.files?.[0];
-                            if (f) void handleProfileImagePick('avatar', f);
-                          }}
-                        />
-                        <button
-                          type="button"
-                          disabled={profileSaving}
-                          onClick={() => avatarInputRef.current?.click()}
-                          className="absolute bottom-1 right-1 w-8 h-8 rounded-full bg-[#0A2240] text-white flex items-center justify-center shadow ring-2 ring-white cursor-pointer"
-                          aria-label="Change profile photo"
-                        >
-                          <Camera className="w-4 h-4" />
-                        </button>
-                      </>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-2 pt-2">
-                    {isOwnProfile ? (
-                      <button
-                        type="button"
-                        onClick={() => setEditingProfile((v) => !v)}
-                        className="px-4 py-2 text-xs sm:text-sm font-semibold text-[#0A2240] bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"
-                      >
-                        {editingProfile ? 'Cancel' : 'Edit Profile'}
-                      </button>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => void handleToggleFollow(viewedProfile.id)}
-                          className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl cursor-pointer ${
-                            viewedProfile.isFollowing
-                              ? 'bg-slate-100 text-[#0A2240]'
-                              : 'bg-[#0A2240] text-white hover:bg-[#12335D]'
-                          }`}
-                        >
-                          {viewedProfile.isFollowing ? (
-                            <>
-                              <UserCheck className="w-4 h-4" />
-                              <span>Following</span>
-                            </>
-                          ) : (
-                            <>
-                              <UserPlus className="w-4 h-4" />
-                              <span>Follow</span>
-                            </>
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            openPeerChat({
-                              id: viewedProfile.id,
-                              name: viewedProfile.stageName || viewedProfile.fullName,
-                              avatarUrl: viewedProfile.avatarUrl,
-                            })
-                          }
-                          className="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-xl cursor-pointer"
-                        >
-                          Message
-                        </button>
-                      </>
-                    )}
-                  </div>
                 </div>
 
-                <div className="mt-4 space-y-2">
-                  <h2 className="font-serif text-2xl font-semibold text-[#0A2240] inline-flex items-center gap-2">
-                    <span>{viewedProfile.stageName || viewedProfile.fullName}</span>
-                    {studio.verifiedCreatorIds.includes(viewedProfile.id) && (
-                      <BadgeCheck
-                        className="w-5 h-5 text-[#0072CE] shrink-0"
-                        aria-label="Verified Creator"
-                      />
-                    )}
-                  </h2>
-                  <p className="text-xs font-semibold text-[#0072CE] uppercase tracking-wider">
-                    {viewedProfile.category}
-                  </p>
-                  {viewedProfile.bio && (
-                    <p className="text-sm text-slate-600 max-w-2xl whitespace-pre-wrap">
-                      {viewedProfile.bio}
-                    </p>
-                  )}
-
-                  <div className="pt-2 flex flex-wrap items-center gap-6 text-sm">
-                    <span>
-                      <strong className="text-[#0A2240]">{profilePosts.length}</strong>{' '}
-                      <span className="text-slate-500">posts</span>
-                    </span>
+                {!session ? (
+                  <div className="py-10 text-center space-y-3">
+                    <TalentEmblem size={64} className="mx-auto" />
+                    <p className="text-sm font-bold">Sign in to message creators</p>
                     <button
                       type="button"
-                      onClick={() =>
-                        setFollowModal({
-                          title: 'Followers',
-                          ids: social.followersMap[viewedProfile.id] || [],
-                        })
-                      }
-                      className="hover:underline cursor-pointer"
+                      onClick={() => requireSignIn()}
+                      className="px-6 py-2.5 rounded-xl bg-[#EC008C] text-xs font-bold cursor-pointer"
                     >
-                      <strong className="text-[#0A2240]">
-                        {viewedProfile.followersCount}
-                      </strong>{' '}
-                      <span className="text-slate-500">followers</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setFollowModal({
-                          title: 'Following',
-                          ids: social.followingMap[viewedProfile.id] || [],
-                        })
-                      }
-                      className="hover:underline cursor-pointer"
-                    >
-                      <strong className="text-[#0A2240]">
-                        {viewedProfile.followingCount}
-                      </strong>{' '}
-                      <span className="text-slate-500">following</span>
+                      Sign In / Join
                     </button>
                   </div>
-                </div>
-
-                {isOwnProfile && editingProfile && (
-                  <form
-                    onSubmit={handleSaveProfileDetails}
-                    className="mt-6 pt-5 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3"
-                  >
-                    <input
-                      type="text"
-                      value={editFullName}
-                      onChange={(e) => setEditFullName(e.target.value)}
-                      placeholder="Full Name"
-                      className="px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:border-[#0A2240] focus:outline-none"
-                    />
-                    <input
-                      type="text"
-                      value={editStageName}
-                      onChange={(e) => setEditStageName(e.target.value)}
-                      placeholder="Stage Name"
-                      className="px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:border-[#0A2240] focus:outline-none"
-                    />
-                    <select
-                      value={editCategory}
-                      onChange={(e) => setEditCategory(e.target.value)}
-                      className="px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:border-[#0A2240] focus:outline-none bg-white"
-                    >
-                      {CATEGORIES.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      type="text"
-                      value={editBio}
-                      onChange={(e) => setEditBio(e.target.value)}
-                      maxLength={400}
-                      placeholder="Short bio..."
-                      className="px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:border-[#0A2240] focus:outline-none"
-                    />
-                    <div className="sm:col-span-2">
-                      <button
-                        type="submit"
-                        disabled={profileSaving}
-                        className="px-6 py-2 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-xl cursor-pointer disabled:opacity-50"
-                      >
-                        {profileSaving ? 'Saving...' : 'Save Changes'}
-                      </button>
-                    </div>
-                  </form>
-                )}
-              </div>
-            </div>
-
-            <div className="max-w-2xl mx-auto space-y-6">
-              {profilePosts.length === 0 ? (
-                <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-sm text-slate-500">
-                  No posts yet.
-                </div>
-              ) : (
-                profilePosts.map(renderPostCard)
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Followers / Following Modal */}
-      {followModal && (
-        <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setFollowModal(null)}
-        >
-          <div
-            className="w-full max-w-sm bg-white rounded-2xl shadow-2xl overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="font-semibold text-[#0A2240]">{followModal.title}</h3>
-              <button
-                type="button"
-                onClick={() => setFollowModal(null)}
-                className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
-              {followModal.ids.length === 0 ? (
-                <p className="p-6 text-center text-sm text-slate-500">No members yet.</p>
-              ) : (
-                followModal.ids.map((uid) => {
-                  const c = creators.find((x) => x.id === uid);
-                  const name = c ? c.stageName || c.fullName : 'Member';
-                  return (
+                ) : (
+                  <div className="space-y-2">
+                    {/* Pinned GRSEI Team Row */}
                     <button
-                      key={uid}
                       type="button"
                       onClick={() => {
-                        setFollowModal(null);
-                        openCreatorProfile(uid);
+                        setActivePeer(null);
+                        setActiveTeamChat(true);
                       }}
-                      className="w-full px-5 py-3 flex items-center gap-3 hover:bg-slate-50 text-left cursor-pointer"
+                      className="w-full p-3 rounded-2xl bg-[#150C21] hover:bg-[#1E1030] border border-[#7C3AED]/30 flex items-center gap-3 text-left cursor-pointer"
                     >
-                      <Avatar src={c?.avatarUrl} name={name} size="sm" />
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-[#0A2240] truncate">
-                          {name}
+                      <TalentEmblem size={44} />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-bold text-white flex items-center gap-1">
+                          GRSEI Team
+                          <BadgeCheck className="w-3.5 h-3.5 text-[#1D9BF0]" />
                         </p>
-                        {c?.category && (
-                          <p className="text-xs text-slate-500 truncate">{c.category}</p>
-                        )}
+                        <p className="text-xs text-purple-200/70 truncate">
+                          {teamMessages[teamMessages.length - 1]?.message ||
+                            'Welcome to Talent Unbound!'}
+                        </p>
                       </div>
+                      <span className="text-[10px] text-purple-200/50">
+                        {teamMessages.length > 0
+                          ? formatShortDate(teamMessages[teamMessages.length - 1].createdAt)
+                          : 'Official'}
+                      </span>
                     </button>
+
+                    {/* Real Peer Threads */}
+                    {filteredThreads.map((t) => (
+                      <button
+                        key={t.threadKey}
+                        type="button"
+                        onClick={() => {
+                          setActiveTeamChat(false);
+                          setActivePeer({
+                            id: t.otherId,
+                            name: t.otherName,
+                            avatarUrl: t.otherAvatarUrl,
+                          });
+                        }}
+                        className="w-full p-3 rounded-2xl bg-[#120A1D] hover:bg-[#1C0F2C] border border-white/8 flex items-center gap-3 text-left cursor-pointer"
+                      >
+                        <DarkAvatar src={t.otherAvatarUrl} name={t.otherName} size={44} />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-bold text-white truncate">{t.otherName}</p>
+                          <p className="text-xs text-purple-200/65 truncate">{t.lastMessage}</p>
+                        </div>
+                        <span className="text-[10px] text-purple-200/50">
+                          {formatShortDate(t.lastAt)}
+                        </span>
+                      </button>
+                    ))}
+
+                    {filteredThreads.length === 0 && (
+                      <p className="text-center text-xs text-purple-200/55 py-6">
+                        Start a conversation from any creator profile in Discover.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ================= DISCOVER ================= */}
+        {screen === 'discover' && (
+          <div className="min-h-full bg-[#06020A] text-white p-4 pb-24 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-extrabold">Discover</h2>
+              <button
+                type="button"
+                onClick={() => setScreen('advertise')}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1C0F2E] border border-[#7C3AED]/40 text-[11px] font-bold text-purple-100 cursor-pointer"
+              >
+                <Megaphone className="w-3.5 h-3.5 text-[#EC008C]" />
+                Advertise
+              </button>
+            </div>
+
+            <div className="relative">
+              <Search className="w-4 h-4 text-purple-200/50 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search creators or categories..."
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#150C21] border border-white/10 text-xs text-white placeholder:text-purple-200/45 focus:outline-none focus:border-[#EC008C]"
+              />
+            </div>
+
+            {/* Quick Action Tiles: LIVE + Sounds */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => setScreen('live')}
+                className="p-3.5 rounded-2xl bg-gradient-to-br from-[#5B0F47] to-[#EC008C]/60 border border-[#EC008C]/40 text-left cursor-pointer"
+              >
+                <Radio className="w-5 h-5 text-white mb-1.5" />
+                <p className="text-sm font-extrabold">LIVE Rooms</p>
+                <p className="text-[11px] text-white/80">Watch &amp; send gifts</p>
+              </button>
+              <button
+                type="button"
+                onClick={() => setScreen('studio')}
+                className="p-3.5 rounded-2xl bg-gradient-to-br from-[#2B124C] to-[#7C3AED]/60 border border-[#7C3AED]/40 text-left cursor-pointer"
+              >
+                <Disc3 className="w-5 h-5 text-white mb-1.5" />
+                <p className="text-sm font-extrabold">Sounds</p>
+                <p className="text-[11px] text-white/80">Work with artists</p>
+              </button>
+            </div>
+
+            <div className="space-y-2.5">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-purple-200/65 flex items-center gap-1.5">
+                <Users className="w-3.5 h-3.5 text-[#EC008C]" />
+                Creators ({filteredCreators.length})
+              </h3>
+              {filteredCreators.length === 0 ? (
+                <p className="text-xs text-purple-200/60 text-center py-8">
+                  No creators found yet. Be the first to join!
+                </p>
+              ) : (
+                filteredCreators.map((c) => {
+                  const isMe = session?.user?.id === c.id;
+                  const following =
+                    Boolean(c.isFollowing) ||
+                    Boolean(session?.user?.id && (social.followingMap[session.user.id] || []).includes(c.id));
+                  return (
+                    <div
+                      key={c.id}
+                      className="p-3 rounded-2xl bg-[#150C21] border border-white/10 flex items-center gap-3"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => openCreatorProfile(c.id)}
+                        className="cursor-pointer shrink-0"
+                      >
+                        <DarkAvatar
+                          src={c.avatarUrl}
+                          name={c.stageName || c.fullName}
+                          size={44}
+                        />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openCreatorProfile(c.id)}
+                        className="flex-1 min-w-0 text-left cursor-pointer"
+                      >
+                        <p className="text-sm font-bold text-white truncate flex items-center gap-1">
+                          {c.stageName || c.fullName}
+                          {studio.verifiedCreatorIds.includes(c.id) && (
+                            <BadgeCheck className="w-3.5 h-3.5 text-[#1D9BF0]" />
+                          )}
+                        </p>
+                        <p className="text-[11px] text-purple-200/65 truncate">
+                          {c.category} · {formatCompactCount(c.followersCount || 0)} followers
+                        </p>
+                      </button>
+                      {!isMe && (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleFollow(c.id)}
+                          className={`px-3.5 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer shrink-0 ${
+                            following
+                              ? 'bg-white/10 text-white border border-white/15'
+                              : 'bg-[#EC008C] text-white'
+                          }`}
+                        >
+                          {following ? 'Following' : 'Follow'}
+                        </button>
+                      )}
+                    </div>
                   );
                 })
               )}
             </div>
           </div>
+        )}
+
+        {/* ================= CREATE POST (+) ================= */}
+        {screen === 'post' && (
+          <div className="min-h-full bg-[#06020A] text-white p-4 pb-24 space-y-4">
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setScreen('home')}
+                className="p-1.5 -ml-1.5 rounded-full hover:bg-white/10 cursor-pointer"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <h2 className="text-base font-bold">New Post</h2>
+              <div className="w-8" />
+            </div>
+
+            {!session ? (
+              <div className="py-14 text-center space-y-3">
+                <TalentEmblem size={72} className="mx-auto" />
+                <p className="text-sm font-bold">Sign in to publish</p>
+                <p className="text-xs text-purple-200/70 max-w-xs mx-auto">
+                  Upload 15–60 second Shorts, photos, or YouTube links with artist sounds.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => requireSignIn()}
+                  className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#EC008C] to-[#FF2E93] text-xs font-bold cursor-pointer"
+                >
+                  Sign In / Join
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handlePublishPost} className="space-y-3.5">
+                <div className="grid grid-cols-3 gap-2">
+                  {(
+                    [
+                      ['video', Video, 'Short (15–60s)'],
+                      ['photo', ImageIcon, 'Photo'],
+                      ['youtube', Youtube, 'YouTube'],
+                    ] as const
+                  ).map(([type, Icon, label]) => (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() => {
+                        setPostMediaType(type);
+                        setPostFile(null);
+                        setPostErr('');
+                      }}
+                      className={`py-2.5 px-2 rounded-xl border text-[11px] font-bold flex flex-col items-center gap-1 cursor-pointer ${
+                        postMediaType === type
+                          ? 'bg-[#EC008C]/20 border-[#EC008C] text-white'
+                          : 'bg-[#150C21] border-white/10 text-purple-200/70'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4" />
+                      <span>{label}</span>
+                    </button>
+                  ))}
+                </div>
+
+                {postMediaType === 'youtube' ? (
+                  <input
+                    type="url"
+                    value={postYoutubeUrl}
+                    onChange={(e) => setPostYoutubeUrl(e.target.value)}
+                    placeholder="https://youtube.com/watch?v=..."
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#150C21] border border-white/15 text-xs text-white focus:border-[#EC008C] focus:outline-none"
+                  />
+                ) : (
+                  <label className="block p-5 rounded-2xl border border-dashed border-[#7C3AED]/60 bg-[#150C21] text-center cursor-pointer hover:border-[#EC008C]">
+                    <p className="text-xs font-bold text-white">
+                      {postFile
+                        ? `${postFile.name}${postFileDuration ? ` (${postFileDuration}s)` : ''}`
+                        : postMediaType === 'video'
+                        ? 'Tap to pick a 15–60s video'
+                        : 'Tap to pick a photo'}
+                    </p>
+                    <input
+                      type="file"
+                      accept={postMediaType === 'video' ? 'video/*' : 'image/*'}
+                      className="hidden"
+                      onChange={(e) => void handlePostFileChange(e.target.files?.[0] || null)}
+                    />
+                  </label>
+                )}
+
+                <input
+                  type="text"
+                  required
+                  value={postTitle}
+                  onChange={(e) => setPostTitle(e.target.value)}
+                  placeholder="Title"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#150C21] border border-white/15 text-xs text-white focus:border-[#EC008C] focus:outline-none"
+                />
+
+                <textarea
+                  rows={3}
+                  value={postCaption}
+                  onChange={(e) => setPostCaption(e.target.value)}
+                  placeholder="Caption & hashtags (#TalentUnbound #Peace)"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#150C21] border border-white/15 text-xs text-white focus:border-[#EC008C] focus:outline-none resize-none"
+                />
+
+                {sounds.length > 0 && (
+                  <select
+                    value={postSoundId}
+                    onChange={(e) => setPostSoundId(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#150C21] border border-white/15 text-xs text-white focus:border-[#EC008C] focus:outline-none"
+                  >
+                    <option value="">Attach Sound (Optional)</option>
+                    {sounds.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        ♪ {s.title} — {s.artistName}
+                      </option>
+                    ))}
+                  </select>
+                )}
+
+                {postErr && <p className="text-xs text-rose-400 font-semibold">{postErr}</p>}
+
+                <button
+                  type="submit"
+                  disabled={postBusy}
+                  className="w-full py-3 rounded-xl bg-gradient-to-r from-[#EC008C] to-[#FF2E93] text-sm font-bold text-white shadow-[0_6px_22px_rgba(236,0,140,0.4)] disabled:opacity-50 cursor-pointer"
+                >
+                  {postBusy ? 'Publishing...' : 'Publish'}
+                </button>
+              </form>
+            )}
+          </div>
+        )}
+
+        {/* ================= LIVE HUB ================= */}
+        {screen === 'live' && (
+          <div className="min-h-full bg-[#06020A] text-white pb-20">
+            <div className="sticky top-0 z-20 px-4 py-3 bg-[#06020A]/95 border-b border-white/10 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setScreen('home')}
+                className="p-1.5 -ml-1.5 rounded-full hover:bg-white/10 cursor-pointer"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <span className="inline-flex items-center gap-1.5 text-sm font-extrabold">
+                <span className="w-2 h-2 rounded-full bg-[#EC008C] animate-pulse" />
+                Talent Unbound LIVE
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowCoinsModal(true)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-bold cursor-pointer"
+              >
+                <Coins className="w-3.5 h-3.5" />
+                {studio.coinBalance}
+              </button>
+            </div>
+            <div className="p-3 bg-white text-slate-900 rounded-2xl m-2">
+              <TalentLiveHub
+                accessToken={session?.access_token}
+                myCreatorId={session?.user?.id}
+                myDisplayName={myDisplayName}
+                coinBalance={studio.coinBalance}
+                verifiedCreatorIds={studio.verifiedCreatorIds}
+                onCoinBalanceChange={(next) =>
+                  setStudio((prev) => ({ ...prev, coinBalance: next }))
+                }
+                onOpenCoinsModal={() => setShowCoinsModal(true)}
+                onRequireSignIn={requireSignIn}
+                onFlash={flash}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ================= FIXED 5-ITEM BOTTOM NAV BAR ================= */}
+      <nav
+        aria-label="Talent Unbound navigation"
+        className="shrink-0 h-16 bg-[#07020C]/95 backdrop-blur-lg border-t border-white/10 px-2 grid grid-cols-5 items-center z-40"
+      >
+        <button
+          type="button"
+          onClick={() => setScreen('home')}
+          className={`flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
+            screen === 'home' ? 'text-[#EC008C]' : 'text-white/60 hover:text-white'
+          }`}
+        >
+          <Home className="w-5 h-5" />
+          <span className="text-[10px] font-bold">Home</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setScreen('discover')}
+          className={`flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
+            screen === 'discover' ? 'text-[#EC008C]' : 'text-white/60 hover:text-white'
+          }`}
+        >
+          <Compass className="w-5 h-5" />
+          <span className="text-[10px] font-bold">Discover</span>
+        </button>
+
+        <div className="flex items-center justify-center">
+          <button
+            type="button"
+            onClick={() => setScreen('post')}
+            aria-label="Create Post"
+            className="w-11 h-8 rounded-xl bg-white text-[#06020A] flex items-center justify-center shadow-[-3px_0_12px_rgba(124,58,237,0.85),3px_0_12px_rgba(236,0,140,0.9)] hover:scale-105 transition-transform cursor-pointer"
+          >
+            <Plus className="w-5 h-5 stroke-[3]" />
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setScreen('studio')}
+          className={`flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
+            screen === 'studio' ? 'text-[#EC008C]' : 'text-white/60 hover:text-white'
+          }`}
+        >
+          <Film className="w-5 h-5" />
+          <span className="text-[10px] font-bold">Studio</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setViewingProfileId(myCreator?.id || null);
+            setScreen('profile');
+          }}
+          className={`flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
+            screen === 'profile' ? 'text-[#EC008C]' : 'text-white/60 hover:text-white'
+          }`}
+        >
+          <User className="w-5 h-5" />
+          <span className="text-[10px] font-bold">Profile</span>
+        </button>
+      </nav>
+
+      {/* ================= COMMENTS DRAWER ================= */}
+      {openCommentsPostId && (
+        <div
+          className="absolute inset-0 z-50 bg-black/75 flex items-end"
+          onClick={() => setOpenCommentsPostId(null)}
+        >
+          <div
+            className="w-full max-h-[68%] bg-[#130A1F] border-t border-[#7C3AED]/40 rounded-t-3xl p-4 flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <h3 className="text-sm font-bold">Comments</h3>
+              <button
+                type="button"
+                onClick={() => setOpenCommentsPostId(null)}
+                className="p-1 text-purple-200 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto py-3 space-y-3">
+              {(commentsByPost[openCommentsPostId] || []).length === 0 ? (
+                <p className="text-xs text-purple-200/60 text-center py-6">
+                  Be the first to comment!
+                </p>
+              ) : (
+                (commentsByPost[openCommentsPostId] || []).map((c) => (
+                  <div key={c.id} className="flex items-start justify-between gap-2 text-xs">
+                    <div className="min-w-0">
+                      <p className="font-bold text-white">{c.creatorName}</p>
+                      <p className="text-purple-100/85 mt-0.5">{c.text}</p>
+                    </div>
+                    {session?.user?.id === c.creatorId && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteComment(openCommentsPostId, c.id)}
+                        className="text-rose-400 p-1 cursor-pointer"
+                        aria-label="Delete comment"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="pt-2 border-t border-white/10 flex gap-2">
+              <input
+                type="text"
+                value={commentInput}
+                onChange={(e) => setCommentInput(e.target.value)}
+                placeholder="Add a comment..."
+                className="flex-1 px-3.5 py-2 rounded-full bg-[#090412] border border-white/15 text-xs text-white focus:outline-none focus:border-[#EC008C]"
+              />
+              <button
+                type="button"
+                disabled={commentBusy}
+                onClick={() => handleAddComment(openCommentsPostId)}
+                className="px-4 py-2 rounded-full bg-[#EC008C] text-xs font-bold cursor-pointer"
+              >
+                Post
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
-      {/* Media Lightbox */}
+      {/* ================= YOUTUBE VIDEO MODAL ================= */}
       {activeVideoPost && (
         <div
-          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-xs flex items-center justify-center p-4"
+          className="absolute inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
           onClick={() => setActiveVideoPost(null)}
         >
           <div
-            className="w-full max-w-3xl bg-black rounded-2xl overflow-hidden shadow-2xl"
+            className="w-full max-w-md space-y-2"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-4 py-3 text-white border-b border-white/10">
-              <p className="text-sm font-semibold truncate">{activeVideoPost.title}</p>
+            <div className="flex justify-end">
               <button
                 type="button"
                 onClick={() => setActiveVideoPost(null)}
-                className="p-1 text-white/70 hover:text-white cursor-pointer"
+                className="p-2 rounded-full bg-white/10 text-white cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
-            {activeVideoPost.mediaType === 'youtube' &&
-            getYouTubeEmbedUrl(activeVideoPost.youtubeUrl) ? (
-              <div className="aspect-video">
-                <iframe
-                  src={getYouTubeEmbedUrl(activeVideoPost.youtubeUrl)!}
-                  title={activeVideoPost.title}
-                  className="w-full h-full border-0"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              </div>
-            ) : (
-              <img
-                src={activeVideoPost.mediaUrl}
-                alt={activeVideoPost.title}
-                className="w-full max-h-[75vh] object-contain"
+            <div className="aspect-video w-full rounded-xl overflow-hidden bg-black">
+              <iframe
+                src={getYouTubeEmbedUrl(activeVideoPost.youtubeUrl || activeVideoPost.mediaUrl) || ''}
+                title={activeVideoPost.title}
+                className="w-full h-full"
+                allow="autoplay; encrypted-media; picture-in-picture"
+                allowFullScreen
               />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================= FOLLOWERS / FOLLOWING MODAL ================= */}
+      {followModal && (
+        <div
+          className="absolute inset-0 z-50 bg-black/80 flex items-end"
+          onClick={() => setFollowModal(null)}
+        >
+          <div
+            className="w-full max-h-[65%] bg-[#130A1F] border-t border-[#7C3AED]/40 rounded-t-3xl p-4 space-y-3 overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold">{followModal.title}</h3>
+              <button
+                type="button"
+                onClick={() => setFollowModal(null)}
+                className="p-1 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            {followModal.ids.length === 0 ? (
+              <p className="text-xs text-purple-200/60 text-center py-6">None yet.</p>
+            ) : (
+              followModal.ids.map((id) => {
+                const c = creators.find((x) => x.id === id);
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      setFollowModal(null);
+                      openCreatorProfile(id);
+                    }}
+                    className="w-full p-2.5 rounded-xl bg-white/5 flex items-center gap-3 text-left cursor-pointer"
+                  >
+                    <DarkAvatar
+                      src={c?.avatarUrl}
+                      name={c?.stageName || c?.fullName || 'Creator'}
+                      size={36}
+                    />
+                    <span className="text-xs font-bold">
+                      {c?.stageName || c?.fullName || 'Creator'}
+                    </span>
+                  </button>
+                );
+              })
             )}
           </div>
         </div>
       )}
 
-      {/* Auth Modal */}
-      {showAuthModal && (
+      {/* ================= EDIT PROFILE MODAL ================= */}
+      {editingProfile && (
         <div
-          className="fixed inset-0 z-50 bg-[#06152B]/75 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setShowAuthModal(false)}
+          className="absolute inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
+          onClick={() => setEditingProfile(false)}
         >
-          <div
-            className="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden"
+          <form
+            onSubmit={handleSaveProfileDetails}
             onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm bg-[#130A1F] border border-[#7C3AED]/40 rounded-2xl p-5 space-y-3"
           >
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="font-serif text-xl font-semibold text-[#0A2240]">
-                {authMode === 'login'
-                  ? 'Sign In'
-                  : authMode === 'signup'
-                  ? 'Create Account'
-                  : 'Reset Password'}
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold">Edit Profile</h3>
+              <button
+                type="button"
+                onClick={() => setEditingProfile(false)}
+                className="p-1 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <input
+              type="text"
+              required
+              value={editFullName}
+              onChange={(e) => setEditFullName(e.target.value)}
+              placeholder="Full Name"
+              className="w-full px-3.5 py-2 rounded-xl bg-[#090412] border border-white/15 text-xs text-white"
+            />
+            <input
+              type="text"
+              value={editStageName}
+              onChange={(e) => setEditStageName(e.target.value)}
+              placeholder="Stage / Creator Name"
+              className="w-full px-3.5 py-2 rounded-xl bg-[#090412] border border-white/15 text-xs text-white"
+            />
+            <select
+              value={editCategory}
+              onChange={(e) => setEditCategory(e.target.value)}
+              className="w-full px-3.5 py-2 rounded-xl bg-[#090412] border border-white/15 text-xs text-white"
+            >
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+            <textarea
+              rows={3}
+              value={editBio}
+              onChange={(e) => setEditBio(e.target.value)}
+              placeholder="Bio"
+              className="w-full px-3.5 py-2 rounded-xl bg-[#090412] border border-white/15 text-xs text-white resize-none"
+            />
+            <button
+              type="submit"
+              disabled={profileSaving}
+              className="w-full py-2.5 rounded-xl bg-[#EC008C] text-xs font-bold cursor-pointer"
+            >
+              {profileSaving ? 'Saving...' : 'Save Changes'}
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* ================= COINS TOP-UP MODAL ================= */}
+      {showCoinsModal && (
+        <div
+          className="absolute inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
+          onClick={() => setShowCoinsModal(false)}
+        >
+          <form
+            onSubmit={handleModalCoinSubmit}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm bg-[#130A1F] border border-[#7C3AED]/40 rounded-2xl p-5 space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold flex items-center gap-1.5">
+                <Coins className="w-4 h-4 text-amber-300" />
+                Get Coins
               </h3>
               <button
                 type="button"
-                onClick={() => setShowAuthModal(false)}
-                className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                onClick={() => setShowCoinsModal(false)}
+                className="p-1 cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {COIN_PACKAGES.map((pkg) => (
+                <button
+                  key={pkg.id}
+                  type="button"
+                  onClick={() => setModalCoinPkg(pkg.id)}
+                  className={`p-2.5 rounded-xl border text-left cursor-pointer ${
+                    modalCoinPkg === pkg.id
+                      ? 'bg-[#EC008C]/20 border-[#EC008C]'
+                      : 'bg-[#090412] border-white/10'
+                  }`}
+                >
+                  <p className="text-xs font-bold text-white">{pkg.coins} Coins</p>
+                  <p className="text-[11px] text-amber-300">${pkg.priceUsd}</p>
+                </button>
+              ))}
+            </div>
+            <input
+              type="text"
+              required
+              value={modalCoinRef}
+              onChange={(e) => setModalCoinRef(e.target.value)}
+              placeholder="Payment reference code"
+              className="w-full px-3.5 py-2 rounded-xl bg-[#090412] border border-white/15 text-xs text-white"
+            />
+            <button
+              type="submit"
+              disabled={modalCoinBusy}
+              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#EC008C] to-[#FF2E93] text-xs font-bold cursor-pointer"
+            >
+              {modalCoinBusy ? 'Submitting...' : 'Request Coins'}
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* ================= AUTH MODAL ================= */}
+      {showAuthModal && (
+        <div
+          className="absolute inset-0 z-50 bg-black/85 flex items-center justify-center p-4"
+          onClick={() => setShowAuthModal(false)}
+        >
+          <div
+            className="w-full max-w-sm bg-[#130A1F] border border-[#7C3AED]/45 rounded-2xl p-5 space-y-4 max-h-[90%] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <TalentEmblem size={36} />
+                <div>
+                  <h3 className="text-sm font-extrabold">
+                    {authMode === 'login'
+                      ? 'Sign In'
+                      : authMode === 'signup'
+                      ? 'Join Talent Unbound'
+                      : 'Reset Password'}
+                  </h3>
+                  <p className="text-[11px] text-purple-200/65">Real Creator Account</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAuthModal(false)}
+                className="p-1 text-purple-200 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleAuthSubmit} className="p-6 space-y-3.5">
+            {authMsg && (
+              <p
+                className={`text-xs px-3 py-2 rounded-xl font-semibold ${
+                  authMsg.type === 'ok'
+                    ? 'bg-emerald-500/20 text-emerald-300'
+                    : 'bg-rose-500/20 text-rose-300'
+                }`}
+              >
+                {authMsg.text}
+              </p>
+            )}
+
+            <form onSubmit={handleAuthSubmit} className="space-y-2.5">
               {authMode === 'signup' && (
                 <>
                   <input
@@ -2516,7 +3035,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Full Name"
-                    className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-[#0A2240] focus:outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#090412] border border-white/15 text-xs text-white focus:border-[#EC008C] focus:outline-none"
                   />
                   <input
                     type="tel"
@@ -2524,12 +3043,12 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="Phone Number"
-                    className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-[#0A2240] focus:outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#090412] border border-white/15 text-xs text-white focus:border-[#EC008C] focus:outline-none"
                   />
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-[#0A2240] focus:outline-none bg-white"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#090412] border border-white/15 text-xs text-white focus:border-[#EC008C] focus:outline-none"
                   >
                     {CATEGORIES.map((c) => (
                       <option key={c} value={c}>
@@ -2546,7 +3065,7 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Email"
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-[#0A2240] focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#090412] border border-white/15 text-xs text-white focus:border-[#EC008C] focus:outline-none"
               />
 
               {authMode !== 'forgot' && (
@@ -2557,13 +3076,13 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Password"
-                    className="w-full pl-3.5 pr-10 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-[#0A2240] focus:outline-none"
+                    className="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-[#090412] border border-white/15 text-xs text-white focus:border-[#EC008C] focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPass((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-                    aria-label="Toggle password visibility"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-purple-200/60 cursor-pointer"
+                    aria-label="Toggle password"
                   >
                     {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -2578,13 +3097,13 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Confirm Password"
-                    className="w-full pl-3.5 pr-10 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-[#0A2240] focus:outline-none"
+                    className="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-[#090412] border border-white/15 text-xs text-white focus:border-[#EC008C] focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowConfirmPass((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-                    aria-label="Toggle confirm password visibility"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-purple-200/60 cursor-pointer"
+                    aria-label="Toggle confirm password"
                   >
                     {showConfirmPass ? (
                       <EyeOff className="w-4 h-4" />
@@ -2595,20 +3114,10 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
                 </div>
               )}
 
-              {authMsg && (
-                <p
-                  className={`text-xs font-medium ${
-                    authMsg.type === 'ok' ? 'text-[#15803D]' : 'text-red-600'
-                  }`}
-                >
-                  {authMsg.text}
-                </p>
-              )}
-
               <button
                 type="submit"
                 disabled={authBusy}
-                className="w-full py-2.5 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-xl cursor-pointer disabled:opacity-50"
+                className="w-full py-3 rounded-xl bg-gradient-to-r from-[#EC008C] to-[#FF2E93] text-xs font-bold text-white cursor-pointer disabled:opacity-50"
               >
                 {authBusy
                   ? 'Please wait...'
@@ -2618,122 +3127,48 @@ export function TalentSocialApp({ onFeedUpdated }: { onFeedUpdated?: () => void 
                   ? 'Create Account'
                   : 'Send Reset Link'}
               </button>
+            </form>
 
-              <div className="flex items-center justify-between pt-2 text-xs text-slate-600">
-                {authMode === 'login' ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAuthMode('signup');
-                        setAuthMsg(null);
-                      }}
-                      className="font-semibold text-[#0A2240] hover:underline cursor-pointer"
-                    >
-                      Create account
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAuthMode('forgot');
-                        setAuthMsg(null);
-                      }}
-                      className="hover:underline cursor-pointer"
-                    >
-                      Forgot password?
-                    </button>
-                  </>
-                ) : (
+            <div className="flex items-center justify-between text-[11px] text-purple-200/75 pt-1">
+              {authMode === 'login' ? (
+                <>
                   <button
                     type="button"
                     onClick={() => {
-                      setAuthMode('login');
+                      setAuthMode('forgot');
                       setAuthMsg(null);
                     }}
-                    className="font-semibold text-[#0A2240] hover:underline cursor-pointer"
+                    className="hover:text-white cursor-pointer"
                   >
-                    Back to Sign In
+                    Forgot password?
                   </button>
-                )}
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-      {/* Coins Top-Up Modal */}
-      {showCoinsModal && (
-        <div
-          className="fixed inset-0 z-50 bg-[#06152B]/75 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setShowCoinsModal(false)}
-        >
-          <div
-            className="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Coins className="w-5 h-5 text-amber-500" />
-                <h3 className="font-serif text-xl font-semibold text-[#0A2240]">
-                  Get Gift Coins
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowCoinsModal(false)}
-                className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <form onSubmit={handleModalCoinSubmit} className="p-6 space-y-4">
-              <p className="text-xs text-slate-500">
-                Current balance:{' '}
-                <strong className="text-[#0A2240] tabular-nums">
-                  {studio.coinBalance.toLocaleString()} coins
-                </strong>
-                . Coins are credited once your payment reference is verified.
-              </p>
-              <div className="grid grid-cols-2 gap-2.5">
-                {COIN_PACKAGES.map((pkg) => (
                   <button
-                    key={pkg.id}
                     type="button"
-                    onClick={() => setModalCoinPkg(pkg.id)}
-                    className={`p-3 rounded-xl border text-left cursor-pointer ${
-                      modalCoinPkg === pkg.id
-                        ? 'border-amber-500 bg-amber-50 ring-1 ring-amber-400'
-                        : 'border-slate-200 hover:border-slate-300'
-                    }`}
+                    onClick={() => {
+                      setAuthMode('signup');
+                      setAuthMsg(null);
+                    }}
+                    className="font-bold text-[#EC008C] hover:underline cursor-pointer"
                   >
-                    <p className="text-[11px] font-semibold text-slate-500">{pkg.label}</p>
-                    <p className="text-base font-bold text-[#0A2240] tabular-nums">
-                      {pkg.coins.toLocaleString()}
-                      {pkg.bonusCoins > 0 ? `+${pkg.bonusCoins}` : ''} coins
-                    </p>
-                    <p className="text-xs font-bold text-amber-700">${pkg.priceUsd} USD</p>
+                    Create Account
                   </button>
-                ))}
-              </div>
-              <input
-                type="text"
-                required
-                value={modalCoinRef}
-                onChange={(e) => setModalCoinRef(e.target.value)}
-                maxLength={140}
-                placeholder="Payment reference (Lumicash / EcoCash / Receipt)"
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-[#0A2240] focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={modalCoinBusy}
-                className="w-full py-2.5 text-sm font-semibold text-[#06152B] bg-gradient-to-r from-[#FDE68A] via-[#F59E0B] to-[#D97706] hover:brightness-105 disabled:opacity-50 rounded-xl cursor-pointer"
-              >
-                {modalCoinBusy ? 'Submitting...' : 'Request Coin Top-Up'}
-              </button>
-            </form>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('login');
+                    setAuthMsg(null);
+                  }}
+                  className="font-bold text-[#EC008C] hover:underline cursor-pointer mx-auto"
+                >
+                  Back to Sign In
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}
-    </section>
+    </div>
   );
 }

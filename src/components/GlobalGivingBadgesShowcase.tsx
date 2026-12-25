@@ -131,7 +131,7 @@ export function GlobalGivingBadgesShowcase({
               </div>
               <div className="mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
                 <span>Has earned these 2026 badges on GlobalGiving</span>
-                <span className="font-mono text-[#F59E0B] tabular-nums">
+                <span className="font-mono text-[#E67E22] tabular-nums">
                   Project ID: {ORGANIZATION_INFO.globalGivingProjectId}
                 </span>
               </div>

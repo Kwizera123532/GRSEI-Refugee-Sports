@@ -148,7 +148,7 @@ function createFootballLeatherTexture(maxAniso: number): {
       // Gold micro-seam trim on accent panels
       if (row === 2) {
         ctx.lineWidth = 2.5;
-        ctx.strokeStyle = '#F59E0B';
+        ctx.strokeStyle = '#E67E22';
         ctx.stroke();
       }
       ctx.restore();
@@ -782,7 +782,7 @@ export function HeroFootball3D() {
 
       {/* Minimal Top-Left Stadium Label (solid rgba, zero backdrop-blur over WebGL) */}
       <div className="pointer-events-none absolute top-3.5 left-3.5 px-3 py-1.5 rounded-lg bg-[#040914]/90 border border-white/15">
-        <p className="font-mono text-[11px] font-medium tracking-wider uppercase text-[#F59E0B]">
+        <p className="font-mono text-[11px] font-medium tracking-wider uppercase text-[#E67E22]">
           Giharo 3D Pitch · Interactive
         </p>
       </div>

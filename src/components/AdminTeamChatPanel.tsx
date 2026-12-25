@@ -119,10 +119,10 @@ export function AdminTeamChatPanel({
     <div className="space-y-6">
       <div className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0072CE]">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#1A4A8A]">
             Admin Private Communications
           </p>
-          <h2 className="font-serif text-2xl font-semibold text-[#0A2240]">
+          <h2 className="font-serif text-2xl font-semibold text-[#0A2A5E]">
             Chats &amp; Anti-Spam Monitor
           </h2>
           <p className="text-sm text-slate-600 mt-0.5">
@@ -145,7 +145,7 @@ export function AdminTeamChatPanel({
           type="button"
           onClick={() => setMode('team')}
           className={`inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg cursor-pointer ${
-            mode === 'team' ? 'bg-[#0A2240] text-white' : 'text-slate-600 hover:text-[#0A2240]'
+            mode === 'team' ? 'bg-[#0A2A5E] text-white' : 'text-slate-600 hover:text-[#0A2A5E]'
           }`}
         >
           <MessageSquare className="w-4 h-4" />
@@ -155,7 +155,7 @@ export function AdminTeamChatPanel({
           type="button"
           onClick={() => setMode('peers')}
           className={`inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg cursor-pointer ${
-            mode === 'peers' ? 'bg-[#0A2240] text-white' : 'text-slate-600 hover:text-[#0A2240]'
+            mode === 'peers' ? 'bg-[#0A2A5E] text-white' : 'text-slate-600 hover:text-[#0A2A5E]'
           }`}
         >
           <ShieldAlert className="w-4 h-4" />
@@ -192,15 +192,15 @@ export function AdminTeamChatPanel({
                       type="button"
                       onClick={() => setSelectedId(thread.creatorId)}
                       className={`w-full text-left p-4 transition-colors cursor-pointer ${
-                        active ? 'bg-[#0A2240]/5 border-l-4 border-[#0A2240]' : 'hover:bg-slate-50'
+                        active ? 'bg-[#0A2A5E]/5 border-l-4 border-[#0A2A5E]' : 'hover:bg-slate-50'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-sm text-[#0A2240] truncate">
+                        <span className="font-semibold text-sm text-[#0A2A5E] truncate">
                           {thread.creatorName}
                         </span>
                         {thread.unreadCount > 0 && (
-                          <span className="px-2 py-0.5 text-[11px] font-bold bg-[#15803D] text-white rounded-full">
+                          <span className="px-2 py-0.5 text-[11px] font-bold bg-[#27AE60] text-white rounded-full">
                             {thread.unreadCount}
                           </span>
                         )}
@@ -229,11 +229,11 @@ export function AdminTeamChatPanel({
             ) : (
               <>
                 <div className="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-[#0A2240] text-[#FDE68A] flex items-center justify-center">
+                  <div className="w-9 h-9 rounded-full bg-[#0A2A5E] text-[#FFD700] flex items-center justify-center">
                     <User className="w-4 h-4" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
-                    <p className="font-semibold text-sm text-[#0A2240] truncate">
+                    <p className="font-semibold text-sm text-[#0A2A5E] truncate">
                       {activeThread.creatorName}
                     </p>
                     <p className="text-xs text-slate-500 truncate">
@@ -253,13 +253,13 @@ export function AdminTeamChatPanel({
                         <div
                           className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${
                             isAdmin
-                              ? 'bg-[#0A2240] text-white rounded-br-sm'
+                              ? 'bg-[#0A2A5E] text-white rounded-br-sm'
                               : 'bg-white border border-slate-200 text-slate-800 rounded-bl-sm'
                           }`}
                         >
                           <p
                             className={`text-[11px] font-semibold mb-0.5 ${
-                              isAdmin ? 'text-[#FDE68A]' : 'text-[#15803D]'
+                              isAdmin ? 'text-[#FFD700]' : 'text-[#27AE60]'
                             }`}
                           >
                             {isAdmin ? 'GRSEI Team (You)' : msg.senderName}
@@ -291,12 +291,12 @@ export function AdminTeamChatPanel({
                     onChange={(e) => setReplyText(e.target.value)}
                     maxLength={1500}
                     placeholder={`Reply to ${activeThread.creatorName}...`}
-                    className="flex-1 px-4 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-[#0A2240] focus:outline-none"
+                    className="flex-1 px-4 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-[#0A2A5E] focus:outline-none"
                   />
                   <button
                     type="submit"
                     disabled={sending || !replyText.trim()}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-50 rounded-xl cursor-pointer"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#27AE60] hover:bg-[#219150] disabled:opacity-50 rounded-xl cursor-pointer"
                   >
                     <Send className="w-4 h-4" aria-hidden="true" />
                     <span>Reply</span>
@@ -316,7 +316,7 @@ export function AdminTeamChatPanel({
                 value={peerSearch}
                 onChange={(e) => setPeerSearch(e.target.value)}
                 placeholder="Search members or message keywords..."
-                className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#0A2240] focus:outline-none"
+                className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#0A2A5E] focus:outline-none"
               />
             </div>
             <button
@@ -353,12 +353,12 @@ export function AdminTeamChatPanel({
                         onClick={() => setSelectedPeerKey(t.threadKey)}
                         className={`w-full text-left p-4 transition-colors cursor-pointer ${
                           active
-                            ? 'bg-[#0A2240]/5 border-l-4 border-[#0A2240]'
+                            ? 'bg-[#0A2A5E]/5 border-l-4 border-[#0A2A5E]'
                             : 'hover:bg-slate-50'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-sm text-[#0A2240] truncate">
+                          <span className="font-semibold text-sm text-[#0A2A5E] truncate">
                             {t.userAName} ↔ {t.userBName}
                           </span>
                           {t.flaggedCount > 0 && (
@@ -388,7 +388,7 @@ export function AdminTeamChatPanel({
                 <>
                   <div className="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
                     <div>
-                      <p className="font-semibold text-sm text-[#0A2240]">
+                      <p className="font-semibold text-sm text-[#0A2A5E]">
                         {activePeerThread.userAName} ↔ {activePeerThread.userBName}
                       </p>
                       <p className="text-xs text-slate-500">
@@ -407,7 +407,7 @@ export function AdminTeamChatPanel({
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2 mb-1">
-                          <span className="text-xs font-semibold text-[#0A2240]">
+                          <span className="text-xs font-semibold text-[#0A2A5E]">
                             {m.senderName}{' '}
                             <span className="font-normal text-slate-400">
                               → {m.recipientName}

@@ -168,10 +168,10 @@ export function ContactPage() {
       />
 
       {/* Page Header */}
-      <section className="bg-[#0A2240] text-white py-16 sm:py-24 border-b border-white/10">
+      <section className="bg-gradient-to-br from-[#0A2A5E] to-[#1A4A8A] text-white py-16 sm:py-24 border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl space-y-4 grsei-reveal">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#F59E0B]">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#E67E22]">
               Get In Touch
             </p>
             <h1 className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight text-white">
@@ -191,13 +191,13 @@ export function ContactPage() {
             {/* Official Channels */}
             <div className="lg:col-span-5 space-y-6">
               <div className="bg-[#F8FAFC] border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
-                <h2 className="font-serif text-2xl font-semibold text-[#0A2240]">
+                <h2 className="font-serif text-2xl font-semibold text-[#0A2A5E]">
                   Official Channels
                 </h2>
 
                 <div className="space-y-5 text-sm">
                   <div className="flex items-start gap-3.5">
-                    <Mail className="w-5 h-5 text-[#D97706] mt-0.5 shrink-0" aria-hidden="true" />
+                    <Mail className="w-5 h-5 text-[#E67E22] mt-0.5 shrink-0" aria-hidden="true" />
                     <div className="space-y-1">
                       <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                         General Inquiries
@@ -205,7 +205,7 @@ export function ContactPage() {
                       <a
                         href={`mailto:${generalEmail}`}
                         onClick={() => trackEmailClick('/contact')}
-                        className="font-medium text-[#0A2240] hover:text-[#15803D] break-all"
+                        className="font-medium text-[#0A2A5E] hover:text-[#27AE60] break-all"
                       >
                         {generalEmail}
                       </a>
@@ -213,7 +213,7 @@ export function ContactPage() {
                   </div>
 
                   <div className="flex items-start gap-3.5">
-                    <Mail className="w-5 h-5 text-[#0A2240] mt-0.5 shrink-0" aria-hidden="true" />
+                    <Mail className="w-5 h-5 text-[#0A2A5E] mt-0.5 shrink-0" aria-hidden="true" />
                     <div className="space-y-1">
                       <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                         Information About GRSEI
@@ -221,7 +221,7 @@ export function ContactPage() {
                       <a
                         href={`mailto:${infoEmail}`}
                         onClick={() => trackEmailClick('/contact')}
-                        className="font-medium text-[#0A2240] hover:text-[#15803D] break-all"
+                        className="font-medium text-[#0A2A5E] hover:text-[#27AE60] break-all"
                       >
                         {infoEmail}
                       </a>
@@ -229,7 +229,7 @@ export function ContactPage() {
                   </div>
 
                   <div className="flex items-start gap-3.5">
-                    <Phone className="w-5 h-5 text-[#15803D] mt-0.5 shrink-0" aria-hidden="true" />
+                    <Phone className="w-5 h-5 text-[#27AE60] mt-0.5 shrink-0" aria-hidden="true" />
                     <div className="space-y-1">
                       <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                         WhatsApp
@@ -239,7 +239,7 @@ export function ContactPage() {
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={() => trackWhatsAppClick('/contact')}
-                        className="inline-flex items-center gap-1.5 font-medium text-[#0A2240] hover:text-[#15803D]"
+                        className="inline-flex items-center gap-1.5 font-medium text-[#0A2A5E] hover:text-[#27AE60]"
                       >
                         <span>{whatsappDisplay}</span>
                         <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
@@ -248,12 +248,12 @@ export function ContactPage() {
                   </div>
 
                   <div className="flex items-start gap-3.5">
-                    <MapPin className="w-5 h-5 text-[#D97706] mt-0.5 shrink-0" aria-hidden="true" />
+                    <MapPin className="w-5 h-5 text-[#E67E22] mt-0.5 shrink-0" aria-hidden="true" />
                     <div className="space-y-1">
                       <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                         Operating Base
                       </p>
-                      <p className="font-medium text-[#0A2240]">{location}</p>
+                      <p className="font-medium text-[#0A2A5E]">{location}</p>
                       <p className="text-xs text-slate-500">www.grseirefugeesports.org</p>
                     </div>
                   </div>
@@ -264,7 +264,7 @@ export function ContactPage() {
             {/* Validated Contact Form */}
             <div className="lg:col-span-7 bg-[#F8FAFC] border border-slate-200 rounded-2xl p-6 sm:p-10 space-y-6">
               <div className="space-y-2">
-                <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2240]">
+                <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2A5E]">
                   Send a Message
                 </h2>
                 <p className="text-sm text-slate-600">
@@ -274,13 +274,13 @@ export function ContactPage() {
 
               {submitted ? (
                 <div className="p-6 rounded-xl bg-emerald-50 border border-emerald-200 space-y-4">
-                  <div className="flex items-center gap-2 text-[#15803D] font-semibold">
+                  <div className="flex items-center gap-2 text-[#27AE60] font-semibold">
                     <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
                     <span>Message Sent Successfully</span>
                   </div>
                   <p className="text-sm text-slate-700 leading-relaxed">
                     Thank you for contacting GRSEI. Your message has been received at{' '}
-                    <strong className="text-[#0A2240]">{generalEmail}</strong>.
+                    <strong className="text-[#0A2A5E]">{generalEmail}</strong>.
                   </p>
                   <button
                     type="button"
@@ -288,7 +288,7 @@ export function ContactPage() {
                       setSubmitted(false);
                       setSubmissionResult(null);
                     }}
-                    className="text-sm font-semibold text-[#0A2240] underline"
+                    className="text-sm font-semibold text-[#0A2A5E] underline"
                   >
                     Send another message
                   </button>
@@ -316,7 +316,7 @@ export function ContactPage() {
                       {fallbackMailtoHref && (
                         <a
                           href={fallbackMailtoHref}
-                          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#0A2240] rounded-lg"
+                          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#0A2A5E] rounded-lg"
                         >
                           <Mail className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Send Message via Email App</span>
@@ -326,14 +326,14 @@ export function ContactPage() {
                   )}
 
                   <div className="space-y-1.5">
-                    <label htmlFor="contact-purpose" className="block text-sm font-medium text-[#0A2240]">
+                    <label htmlFor="contact-purpose" className="block text-sm font-medium text-[#0A2A5E]">
                       Inquiry Purpose *
                     </label>
                     <select
                       id="contact-purpose"
                       value={purpose}
                       onChange={(e) => setPurpose(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm bg-white text-[#0B1F3A] border border-slate-300 rounded-lg focus:border-[#0A2240]"
+                      className="w-full px-3.5 py-2.5 text-sm bg-white text-[#1A1A2E] border border-slate-300 rounded-lg focus:border-[#0A2A5E]"
                     >
                       {INQUIRY_PURPOSES.map((p) => (
                         <option key={p} value={p}>
@@ -345,7 +345,7 @@ export function ContactPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div className="space-y-1.5">
-                      <label htmlFor="contact-name" className="block text-sm font-medium text-[#0A2240]">
+                      <label htmlFor="contact-name" className="block text-sm font-medium text-[#0A2A5E]">
                         Your Name *
                       </label>
                       <input
@@ -355,12 +355,12 @@ export function ContactPage() {
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="Full name"
-                        className="w-full px-3.5 py-2.5 text-sm bg-white text-[#0B1F3A] placeholder:text-slate-400 border border-slate-300 rounded-lg focus:border-[#0A2240]"
+                        className="w-full px-3.5 py-2.5 text-sm bg-white text-[#1A1A2E] placeholder:text-slate-400 border border-slate-300 rounded-lg focus:border-[#0A2A5E]"
                       />
                     </div>
 
                     <div className="space-y-1.5">
-                      <label htmlFor="contact-email" className="block text-sm font-medium text-[#0A2240]">
+                      <label htmlFor="contact-email" className="block text-sm font-medium text-[#0A2A5E]">
                         Email Address *
                       </label>
                       <input
@@ -370,13 +370,13 @@ export function ContactPage() {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="you@example.com"
-                        className="w-full px-3.5 py-2.5 text-sm bg-white text-[#0B1F3A] placeholder:text-slate-400 border border-slate-300 rounded-lg focus:border-[#0A2240]"
+                        className="w-full px-3.5 py-2.5 text-sm bg-white text-[#1A1A2E] placeholder:text-slate-400 border border-slate-300 rounded-lg focus:border-[#0A2A5E]"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="contact-subject" className="block text-sm font-medium text-[#0A2240]">
+                    <label htmlFor="contact-subject" className="block text-sm font-medium text-[#0A2A5E]">
                       Subject *
                     </label>
                     <input
@@ -386,12 +386,12 @@ export function ContactPage() {
                       value={subject}
                       onChange={(e) => setSubject(e.target.value)}
                       placeholder="How can we assist you?"
-                      className="w-full px-3.5 py-2.5 text-sm bg-white text-[#0B1F3A] placeholder:text-slate-400 border border-slate-300 rounded-lg focus:border-[#0A2240]"
+                      className="w-full px-3.5 py-2.5 text-sm bg-white text-[#1A1A2E] placeholder:text-slate-400 border border-slate-300 rounded-lg focus:border-[#0A2A5E]"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="contact-message" className="block text-sm font-medium text-[#0A2240]">
+                    <label htmlFor="contact-message" className="block text-sm font-medium text-[#0A2A5E]">
                       Message *
                     </label>
                     <textarea
@@ -401,7 +401,7 @@ export function ContactPage() {
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
                       placeholder="Write your message here..."
-                      className="w-full px-3.5 py-2.5 text-sm bg-white text-[#0B1F3A] placeholder:text-slate-400 border border-slate-300 rounded-lg focus:border-[#0A2240]"
+                      className="w-full px-3.5 py-2.5 text-sm bg-white text-[#1A1A2E] placeholder:text-slate-400 border border-slate-300 rounded-lg focus:border-[#0A2A5E]"
                     />
                   </div>
 
@@ -409,7 +409,7 @@ export function ContactPage() {
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 rounded-lg transition-colors"
+                      className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-[#27AE60] hover:bg-[#219150] disabled:opacity-60 rounded-lg transition-colors"
                     >
                       {submitting ? (
                         <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -420,7 +420,7 @@ export function ContactPage() {
                     </button>
                     <p className="text-xs text-slate-500">
                       Protected under GRSEI{' '}
-                      <Link to="/privacy" className="text-[#0A2240] underline">
+                      <Link to="/privacy" className="text-[#0A2A5E] underline">
                         Privacy &amp; Safeguarding Policies
                       </Link>
                       .

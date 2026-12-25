@@ -44,7 +44,7 @@ export function MediaModal({ item, onClose }: MediaModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#06152B]/80 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#0A2A5E]/80 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="media-modal-title"
@@ -58,7 +58,7 @@ export function MediaModal({ item, onClose }: MediaModalProps) {
           <div className="min-w-0">
             <h2
               id="media-modal-title"
-              className="font-serif text-lg sm:text-xl font-semibold text-[#0A2240] truncate"
+              className="font-serif text-lg sm:text-xl font-semibold text-[#0A2A5E] truncate"
             >
               {item.title}
             </h2>
@@ -66,7 +66,7 @@ export function MediaModal({ item, onClose }: MediaModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center justify-center w-10 h-10 rounded-lg text-slate-600 hover:text-[#0A2240] hover:bg-slate-200/70 transition-colors shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center w-10 h-10 rounded-lg text-slate-600 hover:text-[#0A2A5E] hover:bg-slate-200/70 transition-colors shrink-0 cursor-pointer"
             aria-label="Close media viewer"
           >
             <X className="w-5 h-5" />
@@ -106,8 +106,8 @@ export function MediaModal({ item, onClose }: MediaModalProps) {
         <div className="p-6 bg-white space-y-3 overflow-y-auto">
           <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
             {item.category && (
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[#0A2240]">
-                <FolderOpen className="w-3.5 h-3.5 text-[#D97706]" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[#0A2A5E]">
+                <FolderOpen className="w-3.5 h-3.5 text-[#E67E22]" aria-hidden="true" />
                 {item.category}
               </span>
             )}
@@ -125,7 +125,7 @@ export function MediaModal({ item, onClose }: MediaModalProps) {
                   href={item.youtube_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[#15803D] hover:underline font-semibold"
+                  className="inline-flex items-center gap-1 text-[#27AE60] hover:underline font-semibold"
                 >
                   <span>Watch on YouTube</span>
                   <ExternalLink className="w-3 h-3" aria-hidden="true" />

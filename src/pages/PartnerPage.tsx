@@ -143,10 +143,10 @@ export function PartnerPage() {
       />
 
       {/* Page Header */}
-      <section className="bg-[#0A2240] text-white py-16 sm:py-24 border-b border-white/10">
+      <section className="bg-gradient-to-br from-[#0A2A5E] to-[#1A4A8A] text-white py-16 sm:py-24 border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl space-y-4 grsei-reveal">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#F59E0B]">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#E67E22]">
               Our Partners &amp; Supporters
             </p>
             <h1 className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight text-white">
@@ -163,10 +163,10 @@ export function PartnerPage() {
       <section className="py-16 sm:py-20 bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="max-w-2xl space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#15803D]">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#27AE60]">
               Collaboration Pathways
             </p>
-            <h2 className="font-serif text-3xl font-semibold text-[#0A2240]">
+            <h2 className="font-serif text-3xl font-semibold text-[#0A2A5E]">
               How Organizations Partner With Us
             </h2>
           </div>
@@ -177,8 +177,8 @@ export function PartnerPage() {
                 key={item.title}
                 className="bg-[#F8FAFC] border border-slate-200 rounded-xl p-6 space-y-3"
               >
-                <Handshake className="w-5 h-5 text-[#15803D]" aria-hidden="true" />
-                <h3 className="font-serif text-lg font-semibold text-[#0A2240]">
+                <Handshake className="w-5 h-5 text-[#27AE60]" aria-hidden="true" />
+                <h3 className="font-serif text-lg font-semibold text-[#0A2A5E]">
                   {item.title}
                 </h3>
                 <p className="text-sm text-slate-600 leading-relaxed">{item.description}</p>
@@ -189,19 +189,19 @@ export function PartnerPage() {
       </section>
 
       {/* Verified Partners & Institutional Clarity */}
-      <section className="py-16 sm:py-20 bg-[#FAF8F5] border-b border-slate-200">
+      <section className="py-16 sm:py-20 bg-[#F8FAFC] border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
             <div className="max-w-2xl space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#D97706]">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#E67E22]">
                 Transparency &amp; Attribution
               </p>
-              <h2 className="font-serif text-3xl font-semibold text-[#0A2240]">
+              <h2 className="font-serif text-3xl font-semibold text-[#0A2A5E]">
                 Recognized Channels &amp; Collaboration Context
               </h2>
             </div>
             <div className="flex items-start gap-2.5 max-w-md text-xs text-slate-600 bg-white border border-slate-200 rounded-lg p-3.5">
-              <ShieldCheck className="w-4 h-4 text-[#15803D] shrink-0 mt-0.5" aria-hidden="true" />
+              <ShieldCheck className="w-4 h-4 text-[#27AE60] shrink-0 mt-0.5" aria-hidden="true" />
               <span>
                 We strictly distinguish confirmed giving platforms, A.E.O.E.P’s distinct prior umbrella role, and active collaboration areas—never claiming false endorsements.
               </span>
@@ -214,10 +214,10 @@ export function PartnerPage() {
                 key={p.id}
                 className="bg-white border border-slate-200 rounded-xl p-6 space-y-3"
               >
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#15803D]">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#27AE60]">
                   {p.sector}
                 </p>
-                <h3 className="font-serif text-xl font-semibold text-[#0A2240]">{p.name}</h3>
+                <h3 className="font-serif text-xl font-semibold text-[#0A2A5E]">{p.name}</h3>
                 <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">
                   {p.relationshipNote}
                 </p>
@@ -232,10 +232,10 @@ export function PartnerPage() {
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="bg-[#F8FAFC] border border-slate-200 rounded-2xl p-6 sm:p-10 space-y-6">
             <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#15803D]">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#27AE60]">
                 Start a Conversation
               </p>
-              <h2 className="font-serif text-3xl font-semibold text-[#0A2240]">
+              <h2 className="font-serif text-3xl font-semibold text-[#0A2A5E]">
                 Partnership Inquiry Form
               </h2>
               <p className="text-sm text-slate-600">
@@ -245,7 +245,7 @@ export function PartnerPage() {
 
             {submitted ? (
               <div className="p-6 rounded-xl bg-emerald-50 border border-emerald-200 space-y-4">
-                <div className="flex items-center gap-2 text-[#15803D] font-semibold">
+                <div className="flex items-center gap-2 text-[#27AE60] font-semibold">
                   <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
                   <span>
                     {submissionResult?.emailDelivered
@@ -260,7 +260,7 @@ export function PartnerPage() {
                   {!submissionResult?.emailDelivered && submissionResult?.mailtoHref && (
                     <a
                       href={submissionResult.mailtoHref}
-                      className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#0A2240] hover:bg-[#12335D] rounded-lg transition-colors whitespace-nowrap"
+                      className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#0A2A5E] hover:bg-[#1A4A8A] rounded-lg transition-colors whitespace-nowrap"
                     >
                       <Mail className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Send Copy via Email App</span>
@@ -272,7 +272,7 @@ export function PartnerPage() {
                       setSubmitted(false);
                       setSubmissionResult(null);
                     }}
-                    className="text-sm font-semibold text-[#0A2240] underline"
+                    className="text-sm font-semibold text-[#0A2A5E] underline"
                   >
                     Submit another inquiry
                   </button>
@@ -301,7 +301,7 @@ export function PartnerPage() {
                     {fallbackMailtoHref && (
                       <a
                         href={fallbackMailtoHref}
-                        className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#0A2240] rounded-lg"
+                        className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#0A2A5E] rounded-lg"
                       >
                         <Mail className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Send Inquiry via Email App</span>
@@ -312,7 +312,7 @@ export function PartnerPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div className="space-y-1.5">
-                    <label htmlFor="partner-org" className="block text-sm font-medium text-[#0A2240]">
+                    <label htmlFor="partner-org" className="block text-sm font-medium text-[#0A2A5E]">
                       Organization / Group Name *
                     </label>
                     <input
@@ -322,19 +322,19 @@ export function PartnerPage() {
                       value={organization}
                       onChange={(e) => setOrganization(e.target.value)}
                       placeholder="e.g. Global Youth Sports Fund"
-                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-[#0B1F3A] placeholder:text-slate-400 focus:border-[#0A2240]"
+                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-[#1A1A2E] placeholder:text-slate-400 focus:border-[#0A2A5E]"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="partner-type" className="block text-sm font-medium text-[#0A2240]">
+                    <label htmlFor="partner-type" className="block text-sm font-medium text-[#0A2A5E]">
                       Organization Category *
                     </label>
                     <select
                       id="partner-type"
                       value={organizationType}
                       onChange={(e) => setOrganizationType(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-[#0B1F3A] focus:border-[#0A2240]"
+                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-[#1A1A2E] focus:border-[#0A2A5E]"
                     >
                       <option>International NGO</option>
                       <option>Foundation</option>
@@ -349,7 +349,7 @@ export function PartnerPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div className="space-y-1.5">
-                    <label htmlFor="partner-name" className="block text-sm font-medium text-[#0A2240]">
+                    <label htmlFor="partner-name" className="block text-sm font-medium text-[#0A2A5E]">
                       Contact Person *
                     </label>
                     <input
@@ -359,12 +359,12 @@ export function PartnerPage() {
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Full name"
-                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-[#0B1F3A] placeholder:text-slate-400 focus:border-[#0A2240]"
+                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-[#1A1A2E] placeholder:text-slate-400 focus:border-[#0A2A5E]"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="partner-email" className="block text-sm font-medium text-[#0A2240]">
+                    <label htmlFor="partner-email" className="block text-sm font-medium text-[#0A2A5E]">
                       Work or Contact Email *
                     </label>
                     <input
@@ -374,20 +374,20 @@ export function PartnerPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="name@organization.org"
-                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-[#0B1F3A] placeholder:text-slate-400 focus:border-[#0A2240]"
+                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-[#1A1A2E] placeholder:text-slate-400 focus:border-[#0A2A5E]"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="partner-scope" className="block text-sm font-medium text-[#0A2240]">
+                  <label htmlFor="partner-scope" className="block text-sm font-medium text-[#0A2A5E]">
                     Area of Collaboration
                   </label>
                   <select
                     id="partner-scope"
                     value={scope}
                     onChange={(e) => setScope(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-[#0B1F3A] focus:border-[#0A2240]"
+                    className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-[#1A1A2E] focus:border-[#0A2A5E]"
                   >
                     <option>Programme Co-Implementation</option>
                     <option>Grant &amp; Institutional Funding</option>
@@ -399,7 +399,7 @@ export function PartnerPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="partner-message" className="block text-sm font-medium text-[#0A2240]">
+                  <label htmlFor="partner-message" className="block text-sm font-medium text-[#0A2A5E]">
                     Partnership Proposal or Message *
                   </label>
                   <textarea
@@ -409,14 +409,14 @@ export function PartnerPage() {
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="Briefly describe your goals, timeline, and how we can collaborate..."
-                    className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-[#0B1F3A] placeholder:text-slate-400 focus:border-[#0A2240]"
+                    className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-[#1A1A2E] placeholder:text-slate-400 focus:border-[#0A2A5E]"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 rounded-lg transition-colors"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-[#27AE60] hover:bg-[#219150] disabled:opacity-60 rounded-lg transition-colors"
                 >
                   <Send className="w-4 h-4" aria-hidden="true" />
                   <span>{submitting ? 'Submitting Inquiry...' : 'Submit Partnership Inquiry'}</span>

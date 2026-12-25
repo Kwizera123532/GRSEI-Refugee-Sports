@@ -182,7 +182,7 @@ export function AdminSiteEditor({
             type="button"
             disabled={savingCms || Boolean(uploadingKey)}
             onClick={() => void onSave(cmsDraft)}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 rounded-lg whitespace-nowrap shrink-0"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#27AE60] hover:bg-[#219150] disabled:opacity-60 rounded-lg whitespace-nowrap shrink-0"
           >
             <Save className="w-4 h-4" aria-hidden="true" />
             <span>{savingCms ? 'Saving...' : 'Save All Website Changes'}</span>
@@ -206,7 +206,7 @@ export function AdminSiteEditor({
                 onClick={() => setSection(item.id as EditorSection)}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors ${
                   active
-                    ? 'bg-[#0072CE] text-white border-[#0072CE]'
+                    ? 'bg-[#1A4A8A] text-white border-[#1A4A8A]'
                     : 'bg-[#071122] text-slate-200 border-white/15 hover:border-sky-400/50 hover:text-white'
                 }`}
               >
@@ -254,7 +254,7 @@ export function AdminSiteEditor({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3">
-                  <label className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] rounded-lg cursor-pointer">
+                  <label className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-[#1A4A8A] hover:bg-[#005CA8] rounded-lg cursor-pointer">
                     <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>
                       {uploadingKey === 'hero-photo' ? 'Uploading Photo...' : 'Upload New Hero Photo'}
@@ -321,7 +321,7 @@ export function AdminSiteEditor({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3">
-                  <label className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] rounded-lg cursor-pointer">
+                  <label className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-[#1A4A8A] hover:bg-[#005CA8] rounded-lg cursor-pointer">
                     <Video className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>
                       {uploadingKey === 'hero-video' ? 'Uploading Video...' : 'Upload Hero Video (MP4)'}
@@ -466,7 +466,7 @@ export function AdminSiteEditor({
                     className="w-full px-3 py-2 text-sm bg-[#071122] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                   />
                   <div className="flex flex-wrap items-center gap-3 pt-1">
-                    <label className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] rounded-lg cursor-pointer">
+                    <label className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-[#1A4A8A] hover:bg-[#005CA8] rounded-lg cursor-pointer">
                       <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>
                         {uploadingKey === 'featured-video'
@@ -634,7 +634,7 @@ export function AdminSiteEditor({
               </div>
 
               <div className="p-4 border border-white/10 rounded-xl bg-[#071122] space-y-3">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#E67E22]">
                   Partners Section (Homepage)
                 </p>
                 <input
@@ -790,7 +790,7 @@ export function AdminSiteEditor({
               <button
                 type="submit"
                 disabled={savingCms}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#27AE60] hover:bg-[#219150] rounded-lg"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Add &amp; Save Programme</span>
@@ -837,7 +837,7 @@ export function AdminSiteEditor({
                         fallbackTitle={prog.title}
                       />
                     </div>
-                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] rounded-lg cursor-pointer">
+                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#1A4A8A] hover:bg-[#005CA8] rounded-lg cursor-pointer">
                       <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>
                         {uploadingKey === `prog-1-${prog.id}` ? 'Uploading...' : 'Upload / Change Photo'}
@@ -1118,7 +1118,7 @@ export function AdminSiteEditor({
                     fallbackTitle="About Story"
                   />
                 </div>
-                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] rounded-lg cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#1A4A8A] hover:bg-[#005CA8] rounded-lg cursor-pointer">
                   <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{uploadingKey === 'about-story' ? 'Uploading...' : 'Upload Story Photo'}</span>
                   <input
@@ -1149,7 +1149,7 @@ export function AdminSiteEditor({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="p-4 border border-white/10 rounded-xl bg-[#071122] space-y-2">
-                <p className="text-xs font-semibold text-[#F59E0B]">Mission Statement</p>
+                <p className="text-xs font-semibold text-[#E67E22]">Mission Statement</p>
                 <input
                   type="text"
                   value={about.missionTitle}
@@ -1186,7 +1186,7 @@ export function AdminSiteEditor({
                   Founder&apos;s Note &amp; Portrait Photo ({ORGANIZATION_INFO.founder})
                 </p>
                 <div className="flex items-center gap-3">
-                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] rounded-lg cursor-pointer">
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#1A4A8A] hover:bg-[#005CA8] rounded-lg cursor-pointer">
                     <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>
                       {uploadingKey === 'founder-photo'
@@ -1335,7 +1335,7 @@ export function AdminSiteEditor({
                         placeholder="Download PDF URL (optional)"
                         className="flex-1 px-3 py-2 text-xs bg-[#050B14] text-slate-100 placeholder:text-slate-400 border border-white/15 rounded-lg"
                       />
-                      <label className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] rounded-lg cursor-pointer shrink-0">
+                      <label className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-white bg-[#1A4A8A] hover:bg-[#005CA8] rounded-lg cursor-pointer shrink-0">
                         <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>{uploadingKey === `rep-${rep.id}` ? '...' : 'Upload PDF'}</span>
                         <input
@@ -1383,7 +1383,7 @@ export function AdminSiteEditor({
             <div className="space-y-2">
               <p className="text-sm font-semibold text-white">Official Website Logo</p>
               <div className="flex flex-wrap items-center gap-3">
-                <label className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] rounded-lg cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#1A4A8A] hover:bg-[#005CA8] rounded-lg cursor-pointer">
                   <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{uploadingKey === 'site-logo' ? 'Uploading...' : 'Upload New Logo'}</span>
                   <input
@@ -1510,7 +1510,7 @@ export function AdminSiteEditor({
           type="button"
           disabled={savingCms || Boolean(uploadingKey)}
           onClick={() => void onSave(cmsDraft)}
-          className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 rounded-lg shadow-lg shadow-[#15803D]/20"
+          className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-[#27AE60] hover:bg-[#219150] disabled:opacity-60 rounded-lg shadow-lg shadow-[#27AE60]/20"
         >
           <Save className="w-4 h-4" aria-hidden="true" />
           <span>{savingCms ? 'Saving Changes...' : 'Save All Website Changes'}</span>

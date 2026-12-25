@@ -47,7 +47,7 @@ function CreatorStoryCard({
       className="grsei-card-editorial rounded-2xl overflow-hidden flex flex-col"
     >
       {/* Creator Photograph / Clean Portrait Frame */}
-      <div className="relative aspect-[16/10] bg-gradient-to-br from-[#0A2240] via-[#12335D] to-[#06152B] border-b border-slate-200 overflow-hidden">
+      <div className="relative aspect-[16/10] bg-gradient-to-br from-[#0A2A5E] via-[#1A4A8A] to-[#0A2A5E] border-b border-slate-200 overflow-hidden">
         {creator.photoUrl ? (
           <ResilientImage
             src={creator.photoUrl}
@@ -57,13 +57,13 @@ function CreatorStoryCard({
           />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center space-y-3">
-            <div className="w-20 h-20 rounded-2xl bg-white/10 border border-[#F59E0B]/50 flex items-center justify-center shadow-sm">
-              <span className="font-serif text-2xl font-bold tracking-wider text-[#F59E0B]">
+            <div className="w-20 h-20 rounded-2xl bg-white/10 border border-[#E67E22]/50 flex items-center justify-center shadow-sm">
+              <span className="font-serif text-2xl font-bold tracking-wider text-[#E67E22]">
                 {initials}
               </span>
             </div>
             <p className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-200">
-              <Camera className="w-3.5 h-3.5 text-[#F59E0B]" aria-hidden="true" />
+              <Camera className="w-3.5 h-3.5 text-[#E67E22]" aria-hidden="true" />
               <span>GRSEI Creative Archive Story</span>
             </p>
           </div>
@@ -74,26 +74,26 @@ function CreatorStoryCard({
         <div className="space-y-5">
           {/* Unboxed Metadata Line */}
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-semibold uppercase tracking-wider">
-            <span className="text-[#D97706]">
+            <span className="text-[#E67E22]">
               {creator.isPioneer ? 'PIONEERING CREATOR' : 'FEATURED VOICE'}
             </span>
             <span className="text-slate-300" aria-hidden="true">
               ·
             </span>
-            <span className="text-[#0072CE]">{creator.storyLabel}</span>
+            <span className="text-[#1A4A8A]">{creator.storyLabel}</span>
             {creator.isPioneer && (
               <>
                 <span className="text-slate-300" aria-hidden="true">
                   ·
                 </span>
-                <span className="text-[#15803D]">CREATIVE STORY</span>
+                <span className="text-[#27AE60]">CREATIVE STORY</span>
               </>
             )}
           </div>
 
           <div className="space-y-1">
             <h3
-              className={`font-serif font-semibold text-[#0A2240] ${
+              className={`font-serif font-semibold text-[#0A2A5E] ${
                 prominent ? 'text-2xl sm:text-3xl' : 'text-xl sm:text-2xl'
               }`}
             >
@@ -104,11 +104,11 @@ function CreatorStoryCard({
 
           {/* Reported Milestone Figures */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <div className="p-4 rounded-xl bg-[#FAF8F5] border border-slate-200 space-y-1">
+            <div className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200 space-y-1">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 {creator.reportedMilestoneLabel}
               </p>
-              <p className="font-serif text-3xl sm:text-4xl font-bold text-[#D97706] tabular-nums">
+              <p className="font-serif text-3xl sm:text-4xl font-bold text-[#E67E22] tabular-nums">
                 {creator.reportedMilestoneValue}
               </p>
             </div>
@@ -118,7 +118,7 @@ function CreatorStoryCard({
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   {creator.secondaryMilestoneLabel || 'Reported Growth Context'}
                 </p>
-                <p className="font-serif text-xl sm:text-2xl font-semibold text-[#0A2240] tabular-nums">
+                <p className="font-serif text-xl sm:text-2xl font-semibold text-[#0A2A5E] tabular-nums">
                   {creator.secondaryMilestoneValue}
                 </p>
               </div>
@@ -127,8 +127,8 @@ function CreatorStoryCard({
 
           {creator.currentFollowersNote?.trim() && (
             <div className="px-4 py-2.5 rounded-lg bg-[#F8FAFC] border border-emerald-200 text-xs text-slate-700 flex items-center justify-between gap-3">
-              <span className="font-medium text-[#15803D]">Reported Audience Update:</span>
-              <span className="font-mono font-semibold text-[#0A2240] tabular-nums">
+              <span className="font-medium text-[#27AE60]">Reported Audience Update:</span>
+              <span className="font-mono font-semibold text-[#0A2A5E] tabular-nums">
                 {creator.currentFollowersNote}
               </span>
             </div>
@@ -147,7 +147,7 @@ function CreatorStoryCard({
                 {creator.highlights.map((highlight) => (
                   <li key={highlight} className="flex items-start gap-2.5">
                     <CheckCircle2
-                      className="w-4 h-4 text-[#15803D] mt-0.5 shrink-0"
+                      className="w-4 h-4 text-[#27AE60] mt-0.5 shrink-0"
                       aria-hidden="true"
                     />
                     <span>{highlight}</span>
@@ -168,7 +168,7 @@ function CreatorStoryCard({
                   href={link.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[#0072CE] hover:text-[#0A2240] font-semibold transition-colors"
+                  className="inline-flex items-center gap-1 text-[#1A4A8A] hover:text-[#0A2A5E] font-semibold transition-colors"
                 >
                   <span>{link.platform || 'Official Channel'}</span>
                   <ExternalLink className="w-3 h-3" aria-hidden="true" />
@@ -222,7 +222,7 @@ export function TalentUnboundHistory({
       id: 'content-creators',
       title: 'Youth Creative Storytelling',
       icon: Users,
-      accent: 'text-[#0072CE]',
+      accent: 'text-[#1A4A8A]',
       summary:
         'Mentoring young storytellers, comedians, visual artists, and athletes so community voices are heard with dignity.',
       ctaLabel: 'Explore Talent Development',
@@ -232,7 +232,7 @@ export function TalentUnboundHistory({
       id: 'talent-competitions',
       title: 'Community Talent Showcases',
       icon: Trophy,
-      accent: 'text-[#D97706]',
+      accent: 'text-[#E67E22]',
       summary:
         'Welcoming local stages where young people share dance, acoustic music, spoken word, and creative arts.',
       ctaLabel: 'Read Field Stories',
@@ -242,7 +242,7 @@ export function TalentUnboundHistory({
       id: 'talent-events',
       title: 'Cultural Gatherings',
       icon: Sparkles,
-      accent: 'text-[#15803D]',
+      accent: 'text-[#27AE60]',
       summary:
         'Quarterly cultural performances celebrating friendship and peaceful coexistence across refugee and host households.',
       ctaLabel: 'See Programme Impact',
@@ -252,7 +252,7 @@ export function TalentUnboundHistory({
       id: 'question-of-the-moments',
       title: 'Question of the Moments',
       icon: MessageCircleQuestion,
-      accent: 'text-[#0A2240]',
+      accent: 'text-[#0A2A5E]',
       summary:
         'Interactive youth circles blending football dialogue, teamwork values, confidence-building, and peer encouragement.',
       ctaLabel: 'Browse Media Gallery',
@@ -279,7 +279,7 @@ export function TalentUnboundHistory({
                 key={item.id}
                 type="button"
                 onClick={() => onScrollToSection(item.id)}
-                className="px-3.5 py-1.5 text-xs sm:text-sm font-medium text-[#0A2240] bg-[#F8FAFC] hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="px-3.5 py-1.5 text-xs sm:text-sm font-medium text-[#0A2A5E] bg-[#F8FAFC] hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {item.label}
               </button>
@@ -291,15 +291,15 @@ export function TalentUnboundHistory({
       {/* SECTION 1: PIONEERING CREATIVE STORIES */}
       <section
         id="content-creators"
-        className="scroll-mt-36 py-16 sm:py-24 bg-[#FAF8F5] border-b border-slate-200"
+        className="scroll-mt-36 py-16 sm:py-24 bg-[#F8FAFC] border-b border-slate-200"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
             <div className="lg:col-span-7 space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#D97706]">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#E67E22]">
                 Talent Development &amp; Creative Arts
               </p>
-              <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-[#0A2240]">
+              <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-[#0A2A5E]">
                 {config.journeyHeading}
               </h2>
               <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
@@ -308,11 +308,11 @@ export function TalentUnboundHistory({
             </div>
 
             <div className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-6 space-y-2 shadow-xs">
-              <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#0072CE]">
-                <Globe className="w-4 h-4 text-[#D97706]" aria-hidden="true" />
+              <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#1A4A8A]">
+                <Globe className="w-4 h-4 text-[#E67E22]" aria-hidden="true" />
                 <span>GRSEI Creative Theme</span>
               </p>
-              <p className="font-serif text-xl sm:text-2xl font-bold tracking-wide text-[#0A2240]">
+              <p className="font-serif text-xl sm:text-2xl font-bold tracking-wide text-[#0A2A5E]">
                 {config.slogan}
               </p>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
@@ -330,10 +330,10 @@ export function TalentUnboundHistory({
           {additionalCreators.length > 0 && (
             <div className="space-y-6 pt-6 border-t border-slate-200">
               <div className="space-y-1">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#15803D]">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#27AE60]">
                   Growing Youth Creative Community
                 </p>
-                <h3 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2240]">
+                <h3 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2A5E]">
                   More Featured Creative Voices
                 </h3>
               </div>
@@ -353,8 +353,8 @@ export function TalentUnboundHistory({
         className="scroll-mt-36 py-16 sm:py-24 bg-white border-b border-slate-200"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-          <div className="rounded-2xl bg-[#0A2240] text-white p-8 sm:p-10 lg:p-12 text-center space-y-4">
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#F59E0B]">
+          <div className="rounded-2xl bg-[#0A2A5E] text-white p-8 sm:p-10 lg:p-12 text-center space-y-4">
+            <p className="text-xs font-semibold uppercase tracking-widest text-[#E67E22]">
               Talent Development &amp; Creative Arts · GRSEI
             </p>
             <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white">
@@ -368,10 +368,10 @@ export function TalentUnboundHistory({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
             <div className="lg:col-span-7 space-y-6">
               <div className="space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0072CE]">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#1A4A8A]">
                   Programme Narrative
                 </p>
-                <h3 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2240]">
+                <h3 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2A5E]">
                   {config.aboutHeading}
                 </h3>
               </div>
@@ -382,7 +382,7 @@ export function TalentUnboundHistory({
                     key={index}
                     className={
                       index === 0
-                        ? 'first-letter:text-4xl first-letter:font-serif first-letter:font-bold first-letter:text-[#D97706] first-letter:float-left first-letter:mr-3 first-letter:leading-none'
+                        ? 'first-letter:text-4xl first-letter:font-serif first-letter:font-bold first-letter:text-[#E67E22] first-letter:float-left first-letter:mr-3 first-letter:leading-none'
                         : ''
                     }
                   >
@@ -392,10 +392,10 @@ export function TalentUnboundHistory({
               </div>
             </div>
 
-            <div className="lg:col-span-5 bg-[#FAF8F5] border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
+            <div className="lg:col-span-5 bg-[#F8FAFC] border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
               <div className="flex items-center gap-2.5 border-b border-slate-200 pb-4">
-                <Compass className="w-5 h-5 text-[#D97706]" aria-hidden="true" />
-                <h4 className="font-serif text-xl font-semibold text-[#0A2240]">
+                <Compass className="w-5 h-5 text-[#E67E22]" aria-hidden="true" />
+                <h4 className="font-serif text-xl font-semibold text-[#0A2A5E]">
                   Creative Programme Milestones
                 </h4>
               </div>
@@ -403,11 +403,11 @@ export function TalentUnboundHistory({
               <ol className="space-y-5">
                 {timelineSteps.map((item) => (
                   <li key={item.step} className="flex items-start gap-4">
-                    <span className="font-mono text-xs font-bold text-[#0A2240] bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 shrink-0 tabular-nums">
+                    <span className="font-mono text-xs font-bold text-[#0A2A5E] bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 shrink-0 tabular-nums">
                       {item.step}
                     </span>
                     <div className="space-y-1">
-                      <p className="font-serif text-base font-semibold text-[#0A2240]">
+                      <p className="font-serif text-base font-semibold text-[#0A2A5E]">
                         {item.title}
                       </p>
                       <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
@@ -419,7 +419,7 @@ export function TalentUnboundHistory({
               </ol>
 
               <div className="pt-4 border-t border-slate-200 text-xs text-slate-600 space-y-1">
-                <p className="font-semibold text-[#0A2240]">
+                <p className="font-semibold text-[#0A2A5E]">
                   Giharo Refugee Sports &amp; Entertainment Initiative (GRSEI)
                 </p>
                 <p>Giharo, Burundi · Building Opportunities Through Talent, Creativity, Sports &amp; Community.</p>
@@ -436,10 +436,10 @@ export function TalentUnboundHistory({
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="max-w-2xl space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#15803D]">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#27AE60]">
               Connected Programme Activities
             </p>
-            <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0A2240]">
+            <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0A2A5E]">
               How Creative Expression Connects With Community Life
             </h2>
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
@@ -458,10 +458,10 @@ export function TalentUnboundHistory({
                 >
                   <div className="space-y-3">
                     <div className="flex items-center gap-3">
-                      <span className="w-10 h-10 rounded-xl bg-[#FAF8F5] border border-slate-200 flex items-center justify-center shrink-0">
+                      <span className="w-10 h-10 rounded-xl bg-[#F8FAFC] border border-slate-200 flex items-center justify-center shrink-0">
                         <Icon className={`w-5 h-5 ${act.accent}`} aria-hidden="true" />
                       </span>
-                      <h3 className="font-serif text-xl sm:text-2xl font-semibold text-[#0A2240]">
+                      <h3 className="font-serif text-xl sm:text-2xl font-semibold text-[#0A2A5E]">
                         {act.title}
                       </h3>
                     </div>
@@ -473,7 +473,7 @@ export function TalentUnboundHistory({
                   <div className="pt-2">
                     <Link
                       to={act.to}
-                      className="inline-flex items-center gap-2 text-sm font-semibold text-[#0072CE] hover:text-[#0A2240] transition-colors"
+                      className="inline-flex items-center gap-2 text-sm font-semibold text-[#1A4A8A] hover:text-[#0A2A5E] transition-colors"
                     >
                       <span>{act.ctaLabel}</span>
                       <span aria-hidden="true">→</span>
@@ -486,9 +486,9 @@ export function TalentUnboundHistory({
 
           <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
-              <HeartHandshake className="w-5 h-5 text-[#15803D] mt-0.5 shrink-0" aria-hidden="true" />
+              <HeartHandshake className="w-5 h-5 text-[#27AE60] mt-0.5 shrink-0" aria-hidden="true" />
               <div className="space-y-1 text-xs sm:text-sm text-slate-600">
-                <p className="font-semibold text-[#0A2240]">
+                <p className="font-semibold text-[#0A2A5E]">
                   Sport, Confidence &amp; Positive Wellbeing Dialogue
                 </p>
                 <p>
@@ -496,7 +496,7 @@ export function TalentUnboundHistory({
                 </p>
               </div>
             </div>
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D97706] shrink-0">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#E67E22] shrink-0">
               <Award className="w-4 h-4" aria-hidden="true" />
               <span>TALENT HAS NO BORDERS.</span>
             </span>

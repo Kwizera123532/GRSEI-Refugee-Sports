@@ -167,7 +167,7 @@ export function PartnerLogoCarousel({
                 ? undefined
                 : `${partner.name} — ${partner.sector} (${statusLabel})`
             }
-            className="group block rounded-xl p-2 -m-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0072CE]"
+            className="group block rounded-xl p-2 -m-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1A4A8A]"
           >
             {cardBody}
           </a>
@@ -180,7 +180,7 @@ export function PartnerLogoCarousel({
                 ? undefined
                 : `${partner.name} — ${partner.sector} (${statusLabel}). View partnership details.`
             }
-            className="group block rounded-xl p-2 -m-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0072CE]"
+            className="group block rounded-xl p-2 -m-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1A4A8A]"
           >
             {cardBody}
           </Link>
@@ -198,7 +198,7 @@ export function PartnerLogoCarousel({
         {/* Editorial Header */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="max-w-2xl space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#E67E22]">
               {eyebrow || 'Collaboration & Alignment'}
             </p>
             <h2
@@ -235,7 +235,7 @@ export function PartnerLogoCarousel({
 
             <Link
               to="/partner"
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white border border-white/25 bg-white/5 hover:bg-[#0072CE] hover:border-[#0072CE] rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white border border-white/25 bg-white/5 hover:bg-[#1A4A8A] hover:border-[#1A4A8A] rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               <span>Submit Partnership Inquiry</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />

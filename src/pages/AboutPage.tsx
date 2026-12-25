@@ -45,10 +45,10 @@ export function AboutPage() {
       />
 
       {/* Page Header */}
-      <section className="bg-[#0A2240] text-white py-16 sm:py-24 border-b border-white/10">
+      <section className="bg-gradient-to-br from-[#0A2A5E] to-[#1A4A8A] text-white py-16 sm:py-24 border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl space-y-4 grsei-reveal">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#F59E0B]">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#E67E22]">
               {about?.headerEyebrow || 'About GRSEI'}
             </p>
             <h1 className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight text-white">
@@ -67,10 +67,10 @@ export function AboutPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             <div className="lg:col-span-6 space-y-5">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#15803D]">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#27AE60]">
                 {about?.storyEyebrow || 'Who We Are & Our Approach'}
               </p>
-              <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0A2240]">
+              <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0A2A5E]">
                 {about?.storyHeadline ||
                   'Creating Safe Pathways Where Youth and Communities Grow Together'}
               </h2>
@@ -112,10 +112,10 @@ export function AboutPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div className="bg-white border border-slate-200 rounded-xl p-8 space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#D97706]">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#E67E22]">
                 Our Mission
               </p>
-              <h2 className="font-serif text-2xl font-semibold text-[#0A2240]">
+              <h2 className="font-serif text-2xl font-semibold text-[#0A2A5E]">
                 {about?.missionTitle || 'Holistic Grassroots Empowerment'}
               </h2>
               <p className="text-slate-600 leading-relaxed">
@@ -124,10 +124,10 @@ export function AboutPage() {
             </div>
 
             <div className="bg-white border border-slate-200 rounded-xl p-8 space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#15803D]">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#27AE60]">
                 Our Vision
               </p>
-              <h2 className="font-serif text-2xl font-semibold text-[#0A2240]">
+              <h2 className="font-serif text-2xl font-semibold text-[#0A2A5E]">
                 {about?.visionTitle || 'Peaceful, Self-Reliant Communities'}
               </h2>
               <p className="text-slate-600 leading-relaxed">
@@ -139,10 +139,10 @@ export function AboutPage() {
 
           <div className="space-y-6">
             <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#15803D]">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#27AE60]">
                 What Guides Us
               </p>
-              <h2 className="font-serif text-3xl font-semibold text-[#0A2240]">
+              <h2 className="font-serif text-3xl font-semibold text-[#0A2A5E]">
                 Our Core Values
               </h2>
             </div>
@@ -153,10 +153,10 @@ export function AboutPage() {
                   key={value.title}
                   className="bg-white border border-slate-200 rounded-xl p-6 space-y-2.5"
                 >
-                  <p className="font-mono text-xs font-semibold text-[#D97706]">
+                  <p className="font-mono text-xs font-semibold text-[#E67E22]">
                     {String(idx + 1).padStart(2, '0')}
                   </p>
-                  <h3 className="font-serif text-lg font-semibold text-[#0A2240]">
+                  <h3 className="font-serif text-lg font-semibold text-[#0A2A5E]">
                     {value.title}
                   </h3>
                   <p className="text-sm text-slate-600 leading-relaxed">
@@ -185,10 +185,10 @@ export function AboutPage() {
                   />
                 </div>
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#D97706]">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#E67E22]">
                     Leadership &amp; Governance
                   </p>
-                  <h2 className="font-serif text-3xl font-semibold text-[#0A2240] mt-1">
+                  <h2 className="font-serif text-3xl font-semibold text-[#0A2A5E] mt-1">
                     {ORGANIZATION_INFO.founder}
                   </h2>
                   <p className="text-sm font-medium text-slate-500">
@@ -198,7 +198,7 @@ export function AboutPage() {
                 </div>
               </div>
 
-              <blockquote className="font-serif text-lg sm:text-xl italic text-[#0A2240] leading-relaxed border-y border-slate-200 py-5">
+              <blockquote className="font-serif text-lg sm:text-xl italic text-[#0A2A5E] leading-relaxed border-y border-slate-200 py-5">
                 {about?.founderQuote ||
                   '"Every child deserves a space to feel safe, seen, and encouraged. Whether on the football field, in a classroom, or sharing a cultural performance, GRSEI exists to turn hope into everyday opportunity for young people and families in Giharo."'}
               </blockquote>
@@ -207,9 +207,9 @@ export function AboutPage() {
                 <a
                   href={`mailto:${ORGANIZATION_INFO.infoEmail}`}
                   onClick={() => trackEmailClick('/about')}
-                  className="inline-flex items-center gap-2 font-medium text-[#0A2240] hover:text-[#15803D]"
+                  className="inline-flex items-center gap-2 font-medium text-[#0A2A5E] hover:text-[#27AE60]"
                 >
-                  <Mail className="w-4 h-4 text-[#D97706]" aria-hidden="true" />
+                  <Mail className="w-4 h-4 text-[#E67E22]" aria-hidden="true" />
                   <span>{ORGANIZATION_INFO.infoEmail}</span>
                 </a>
                 <a
@@ -217,9 +217,9 @@ export function AboutPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => trackWhatsAppClick('/about')}
-                  className="inline-flex items-center gap-2 font-medium text-[#0A2240] hover:text-[#15803D]"
+                  className="inline-flex items-center gap-2 font-medium text-[#0A2A5E] hover:text-[#27AE60]"
                 >
-                  <Phone className="w-4 h-4 text-[#15803D]" aria-hidden="true" />
+                  <Phone className="w-4 h-4 text-[#27AE60]" aria-hidden="true" />
                   <span>{site?.whatsappDisplay || ORGANIZATION_INFO.whatsappDisplay}</span>
                 </a>
               </div>
@@ -228,8 +228,8 @@ export function AboutPage() {
             {/* Community Commitment & Governance Note */}
             <div className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-8 space-y-5">
               <div className="flex items-center gap-2.5">
-                <ShieldCheck className="w-5 h-5 text-[#15803D]" aria-hidden="true" />
-                <h2 className="font-serif text-2xl font-semibold text-[#0A2240]">
+                <ShieldCheck className="w-5 h-5 text-[#27AE60]" aria-hidden="true" />
+                <h2 className="font-serif text-2xl font-semibold text-[#0A2A5E]">
                   Community Commitment
                 </h2>
               </div>
@@ -241,39 +241,39 @@ export function AboutPage() {
               <dl className="divide-y divide-slate-200 text-sm">
                 <div className="py-3 flex justify-between gap-4">
                   <dt className="text-slate-500">Organization</dt>
-                  <dd className="font-medium text-[#0A2240] text-right">
+                  <dd className="font-medium text-[#0A2A5E] text-right">
                     Giharo Refugee Sports &amp; Entertainment Initiative
                   </dd>
                 </div>
                 <div className="py-3 flex justify-between gap-4">
                   <dt className="text-slate-500">Operating Base</dt>
-                  <dd className="font-medium text-[#0A2240]">
+                  <dd className="font-medium text-[#0A2A5E]">
                     {site?.location || ORGANIZATION_INFO.location}
                   </dd>
                 </div>
                 <div className="py-3 flex justify-between gap-4">
                   <dt className="text-slate-500">General Inquiries</dt>
-                  <dd className="font-medium text-[#0A2240] break-all">
+                  <dd className="font-medium text-[#0A2A5E] break-all">
                     {site?.generalEmail || ORGANIZATION_INFO.generalEmail}
                   </dd>
                 </div>
                 <div className="py-3 flex justify-between gap-4">
                   <dt className="text-slate-500">Official Giving</dt>
-                  <dd className="font-medium text-[#15803D]">GlobalGiving Project #80457</dd>
+                  <dd className="font-medium text-[#27AE60]">GlobalGiving Project #80457</dd>
                 </div>
               </dl>
 
               <div className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200 space-y-2 text-xs text-slate-600 leading-relaxed">
-                <p className="font-semibold text-[#0A2240]">
+                <p className="font-semibold text-[#0A2A5E]">
                   Organizational Independence &amp; Partner Clarity
                 </p>
                 <p>
                   GRSEI operates as an independent community nonprofit initiative in Burundi.{' '}
-                  <strong className="text-[#0A2240]">A.E.O.E.P</strong> is a separate organization that previously served as an umbrella sponsor and hosts the GlobalGiving project page supporting our sports mission.
+                  <strong className="text-[#0A2A5E]">A.E.O.E.P</strong> is a separate organization that previously served as an umbrella sponsor and hosts the GlobalGiving project page supporting our sports mission.
                 </p>
                 <Link
                   to="/transparency"
-                  className="inline-flex items-center gap-1 font-semibold text-[#15803D] hover:underline pt-1"
+                  className="inline-flex items-center gap-1 font-semibold text-[#27AE60] hover:underline pt-1"
                 >
                   <span>Read Safeguarding &amp; Policies</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -283,9 +283,9 @@ export function AboutPage() {
           </div>
 
           {/* Closing Support Invitation */}
-          <div className="bg-[#0A2240] text-white rounded-2xl p-8 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="bg-[#0A2A5E] text-white rounded-2xl p-8 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-2 max-w-2xl">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#E67E22]">
                 Walk Beside Young People in Giharo
               </p>
               <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-white">
@@ -300,7 +300,7 @@ export function AboutPage() {
                 onClick={() =>
                   trackDonationCheckoutInitiated(cms.googleAds, { source: 'about_cta' })
                 }
-                className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-[#27AE60] hover:bg-[#219150] rounded-lg transition-colors"
               >
                 <HeartHandshake className="w-4 h-4 text-amber-200" aria-hidden="true" />
                 <span>Donate Now</span>

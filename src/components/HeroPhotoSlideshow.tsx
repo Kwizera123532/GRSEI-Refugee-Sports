@@ -390,7 +390,7 @@ export function HeroPhotoSlideshow() {
         type="button"
         onClick={goPrev}
         aria-label="Previous GRSEI activity photograph"
-        className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full flex items-center justify-center bg-[#040914]/65 hover:bg-[#0072CE] text-white border border-white/20 transition-all duration-200 opacity-80 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100"
+        className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full flex items-center justify-center bg-[#040914]/65 hover:bg-[#1A4A8A] text-white border border-white/20 transition-all duration-200 opacity-80 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100"
       >
         <ChevronLeft className="w-5 h-5" aria-hidden="true" />
       </button>
@@ -399,7 +399,7 @@ export function HeroPhotoSlideshow() {
         type="button"
         onClick={goNext}
         aria-label="Next GRSEI activity photograph"
-        className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full flex items-center justify-center bg-[#040914]/65 hover:bg-[#0072CE] text-white border border-white/20 transition-all duration-200 opacity-80 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100"
+        className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full flex items-center justify-center bg-[#040914]/65 hover:bg-[#1A4A8A] text-white border border-white/20 transition-all duration-200 opacity-80 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100"
       >
         <ChevronRight className="w-5 h-5" aria-hidden="true" />
       </button>
@@ -432,7 +432,7 @@ export function HeroPhotoSlideshow() {
         aria-hidden="true"
       >
         <div
-          className="h-full bg-[#F59E0B] transition-all duration-500 ease-out"
+          className="h-full bg-[#E67E22] transition-all duration-500 ease-out"
           style={{ width: `${progressPercent}%` }}
         />
       </div>

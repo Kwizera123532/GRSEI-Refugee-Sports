@@ -115,10 +115,10 @@ export function ImpactPage() {
       />
 
       {/* Page Header */}
-      <section className="bg-[#0A2240] text-white py-16 sm:py-24 border-b border-white/10">
+      <section className="bg-gradient-to-br from-[#0A2A5E] to-[#1A4A8A] text-white py-16 sm:py-24 border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl space-y-4 grsei-reveal">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#F59E0B]">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#E67E22]">
               Our Impact
             </p>
             <h1 className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight text-white">
@@ -140,13 +140,13 @@ export function ImpactPage() {
                 key={stat.id}
                 className="bg-[#F8FAFC] border border-slate-200 rounded-2xl p-8 space-y-3"
               >
-                <p className="text-xs font-semibold uppercase tracking-widest text-[#15803D]">
+                <p className="text-xs font-semibold uppercase tracking-widest text-[#27AE60]">
                   {stat.category}
                 </p>
-                <p className="font-serif text-5xl font-semibold text-[#0A2240] tabular-nums">
+                <p className="font-serif text-5xl font-semibold text-[#0A2A5E] tabular-nums">
                   {stat.value}
                 </p>
-                <h2 className="font-serif text-xl font-semibold text-[#0A2240]">
+                <h2 className="font-serif text-xl font-semibold text-[#0A2A5E]">
                   {stat.label}
                 </h2>
                 <p className="text-sm text-slate-600 leading-relaxed">
@@ -156,10 +156,10 @@ export function ImpactPage() {
             ))}
           </div>
 
-          <div className="p-5 rounded-xl bg-[#FAF8F5] border border-slate-200 flex items-start gap-3">
-            <ShieldCheck className="w-5 h-5 text-[#15803D] mt-0.5 shrink-0" aria-hidden="true" />
+          <div className="p-5 rounded-xl bg-[#F8FAFC] border border-slate-200 flex items-start gap-3">
+            <ShieldCheck className="w-5 h-5 text-[#27AE60] mt-0.5 shrink-0" aria-hidden="true" />
             <p className="text-sm text-slate-700 leading-relaxed">
-              <strong className="text-[#0A2240]">Honest Metric Distinction:</strong>{' '}
+              <strong className="text-[#0A2A5E]">Honest Metric Distinction:</strong>{' '}
               The <span className="font-semibold">150+</span> figure reflects children receiving consistent, direct support in ongoing programmes, <span className="font-semibold">350+</span> represents total children reached across GRSEI activities, and <span className="font-semibold">1,000+</span> reflects broader youth and child participation across three-month community event cycles. GRSEI does not invent projected financial percentages or artificial charts.
             </p>
           </div>
@@ -171,16 +171,16 @@ export function ImpactPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#D97706]">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#E67E22]">
                 Programme Evidence
               </p>
-              <h2 className="font-serif text-3xl font-semibold text-[#0A2240]">
+              <h2 className="font-serif text-3xl font-semibold text-[#0A2A5E]">
                 Activities &amp; Community Highlights
               </h2>
             </div>
             <Link
               to="/news"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0A2240] hover:text-[#15803D]"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0A2A5E] hover:text-[#27AE60]"
             >
               <span>Read All Stories</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -194,10 +194,10 @@ export function ImpactPage() {
                 className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between space-y-4"
               >
                 <div className="space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#15803D]">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#27AE60]">
                     {story.category} <span aria-hidden="true">·</span> {story.date}
                   </p>
-                  <h3 className="font-serif text-xl font-semibold text-[#0A2240] leading-snug">
+                  <h3 className="font-serif text-xl font-semibold text-[#0A2A5E] leading-snug">
                     {story.title}
                   </h3>
                   <p className="text-sm text-slate-600 leading-relaxed">
@@ -206,7 +206,7 @@ export function ImpactPage() {
                 </div>
                 <Link
                   to={`/news?post=${encodeURIComponent(story.id)}`}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0A2240] hover:text-[#15803D]"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0A2A5E] hover:text-[#27AE60]"
                 >
                   <span>Read Story</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -222,16 +222,16 @@ export function ImpactPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#15803D]">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#27AE60]">
                 Photographic Documentation
               </p>
-              <h2 className="font-serif text-3xl font-semibold text-[#0A2240]">
+              <h2 className="font-serif text-3xl font-semibold text-[#0A2A5E]">
                 On the Ground in Giharo
               </h2>
             </div>
             <Link
               to="/gallery"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0A2240] hover:text-[#15803D]"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0A2A5E] hover:text-[#27AE60]"
             >
               <span>Open Media Gallery</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -272,16 +272,16 @@ export function ImpactPage() {
                         />
                       )}
                       {(kind === 'youtube' || kind === 'video') && (
-                        <span className="absolute bottom-3 right-3 w-10 h-10 rounded-full bg-[#0A2240]/90 text-white flex items-center justify-center shadow">
+                        <span className="absolute bottom-3 right-3 w-10 h-10 rounded-full bg-[#0A2A5E]/90 text-white flex items-center justify-center shadow">
                           <Play className="w-4 h-4 ml-0.5" aria-hidden="true" />
                         </span>
                       )}
                     </div>
                     <div className="p-5 space-y-1">
-                      <p className="text-xs font-medium text-[#15803D]">
+                      <p className="text-xs font-medium text-[#27AE60]">
                         {item.category || 'Field Activity'}
                       </p>
-                      <h3 className="font-serif text-lg font-semibold text-[#0A2240] line-clamp-1">
+                      <h3 className="font-serif text-lg font-semibold text-[#0A2A5E] line-clamp-1">
                         {item.title}
                       </h3>
                     </div>
@@ -305,8 +305,8 @@ export function ImpactPage() {
                     />
                   </div>
                   <figcaption className="p-4 space-y-1">
-                    <p className="text-xs font-medium text-[#15803D]">{photo.category}</p>
-                    <p className="font-serif text-base font-semibold text-[#0A2240]">
+                    <p className="text-xs font-medium text-[#27AE60]">{photo.category}</p>
+                    <p className="font-serif text-base font-semibold text-[#0A2A5E]">
                       {photo.title}
                     </p>
                   </figcaption>
@@ -322,16 +322,16 @@ export function ImpactPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-6">
             <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#D97706]">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#E67E22]">
                 Donor Accountability
               </p>
-              <h2 className="font-serif text-3xl font-semibold text-[#0A2240]">
+              <h2 className="font-serif text-3xl font-semibold text-[#0A2A5E]">
                 Progress &amp; Annual Reporting
               </h2>
             </div>
             <Link
               to="/transparency"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0A2240] hover:text-[#15803D]"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0A2A5E] hover:text-[#27AE60]"
             >
               <span>Safeguarding &amp; Governance Policies</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -346,12 +346,12 @@ export function ImpactPage() {
               >
                 <div className="space-y-2.5">
                   <div className="flex items-center gap-2 text-xs text-slate-500">
-                    <FileText className="w-4 h-4 text-[#D97706]" aria-hidden="true" />
+                    <FileText className="w-4 h-4 text-[#E67E22]" aria-hidden="true" />
                     <span>{rep.period}</span>
                     <span aria-hidden="true">·</span>
                     <span>{rep.status}</span>
                   </div>
-                  <h3 className="font-serif text-xl font-semibold text-[#0A2240]">
+                  <h3 className="font-serif text-xl font-semibold text-[#0A2A5E]">
                     {rep.title}
                   </h3>
                   <p className="text-sm text-slate-600 leading-relaxed">{rep.summary}</p>
@@ -362,7 +362,7 @@ export function ImpactPage() {
                     <button
                       type="button"
                       onClick={handleDownloadBrief}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-[#0A2240] border border-slate-300 bg-white hover:border-[#0A2240] rounded-lg transition-colors"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-[#0A2A5E] border border-slate-300 bg-white hover:border-[#0A2A5E] rounded-lg transition-colors"
                     >
                       <Download className="w-4 h-4" aria-hidden="true" />
                       <span>Download Programme Summary</span>
@@ -370,7 +370,7 @@ export function ImpactPage() {
                   ) : (
                     <Link
                       to="/contact"
-                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#15803D] hover:underline"
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#27AE60] hover:underline"
                     >
                       <span>Request Partner Impact Brief</span>
                       <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -381,7 +381,7 @@ export function ImpactPage() {
             ))}
           </div>
 
-          <div className="bg-[#0A2240] text-white rounded-2xl p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div className="bg-[#0A2A5E] text-white rounded-2xl p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div className="space-y-1.5">
               <h2 className="font-serif text-2xl font-semibold text-white">
                 Help Sustain Direct Care &amp; Youth Activities
@@ -397,7 +397,7 @@ export function ImpactPage() {
               onClick={() =>
                 trackDonationCheckoutInitiated(cms.googleAds, { source: 'impact_bottom' })
               }
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-[#27AE60] hover:bg-[#219150] rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               <span>Donate Now</span>
               <ExternalLink className="w-4 h-4 text-amber-200" aria-hidden="true" />

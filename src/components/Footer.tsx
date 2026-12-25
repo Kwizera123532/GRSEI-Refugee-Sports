@@ -16,7 +16,6 @@ import {
   trackNewsletterSignup,
   trackWhatsAppClick,
 } from '../lib/googleAds';
-import { FestiveLights } from './FestiveLights';
 
 export function Footer() {
   const { cms } = useCms();
@@ -115,10 +114,8 @@ export function Footer() {
   };
 
   return (
-    <footer className="relative bg-[#041022] text-slate-200 border-t border-amber-200/20 overflow-hidden">
-      <FestiveLights variant="footer" className="pt-0.5" />
-      <div className="grsei-light-bokeh pointer-events-none absolute inset-0 opacity-40" aria-hidden="true" />
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-10 lg:pt-14">
+    <footer className="bg-[#0A2A5E] text-white/90 border-t-4 border-[#E67E22]">
+      <div className="max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-10 lg:pt-14">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-10">
           {/* Organization Identity */}
           <div className="lg:col-span-4 space-y-4">
@@ -131,55 +128,55 @@ export function Footer() {
                 />
               </span>
               <div>
-                <span className="block font-serif text-2xl font-bold text-white tracking-tight">
+                <span className="block font-serif text-2xl font-bold text-white tracking-wide">
                   GRSEI
                 </span>
-                <span className="block text-xs font-medium text-[#F59E0B]">
+                <span className="block text-xs font-medium italic text-[#FFD700]">
                   {ORGANIZATION_INFO.tagline}
                 </span>
               </div>
             </Link>
 
-            <p className="text-sm font-medium text-white">
+            <p className="text-sm font-semibold text-white">
               {ORGANIZATION_INFO.fullName}
             </p>
-            <p className="text-sm text-slate-300 leading-relaxed max-w-sm">
+            <p className="text-sm text-white/80 leading-relaxed max-w-sm">
               {cms.siteSettings?.footerMission || ORGANIZATION_INFO.mission}
             </p>
 
-            <div className="pt-2 flex flex-wrap items-center gap-4 text-xs font-medium text-slate-300">
+            <div className="pt-2 flex flex-wrap items-center gap-4 text-xs font-medium text-white/80">
               <a
                 href={ORGANIZATION_INFO.facebookUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-[#F59E0B] transition-colors"
+                className="hover:text-[#FFD700] transition-colors"
               >
                 Facebook
               </a>
-              <span className="text-slate-600" aria-hidden="true">·</span>
+              <span className="text-white/30" aria-hidden="true">·</span>
               <a
                 href={ORGANIZATION_INFO.instagramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-[#F59E0B] transition-colors"
+                className="hover:text-[#FFD700] transition-colors"
               >
                 Instagram
               </a>
-              <span className="text-slate-600" aria-hidden="true">·</span>
+              <span className="text-white/30" aria-hidden="true">·</span>
               <a
                 href={ORGANIZATION_INFO.linkedinUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-[#F59E0B] transition-colors"
+                className="hover:text-[#FFD700] transition-colors"
               >
                 LinkedIn
               </a>
-              <span className="text-slate-600" aria-hidden="true">·</span>
+              <span className="text-white/30" aria-hidden="true">·</span>
               <a
                 href={ORGANIZATION_INFO.officialYoutubeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-[#F59E0B] transition-colors"
+                className="hover:text-[#FFD700] transition-colors"
               >
                 YouTube
               </a>
@@ -188,24 +185,24 @@ export function Footer() {
 
           {/* Quick Links */}
           <div className="lg:col-span-2 space-y-3.5">
-            <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
+            <h3 className="font-sans text-xs font-bold uppercase tracking-wider text-[#FFD700]">
               Quick Links
             </h3>
             <ul className="space-y-2.5 text-sm">
-              <li><Link to="/" className="text-slate-300 hover:text-white transition-colors">Home</Link></li>
-              <li><Link to="/about" className="text-slate-300 hover:text-white transition-colors">About Us</Link></li>
-              <li><Link to="/our-work" className="text-slate-300 hover:text-white transition-colors">Our Work</Link></li>
-              <li><Link to="/impact" className="text-slate-300 hover:text-white transition-colors">Our Impact</Link></li>
-              <li><Link to="/talent-unbound" className="text-slate-300 hover:text-white transition-colors">Talent Unbound</Link></li>
-              <li><Link to="/news" className="text-slate-300 hover:text-white transition-colors">News &amp; Stories</Link></li>
-              <li><Link to="/partners" className="text-slate-300 hover:text-white transition-colors">Our Partners</Link></li>
-              <li><Link to="/contact" className="text-slate-300 hover:text-white transition-colors">Contact</Link></li>
+              <li><Link to="/" className="text-white/80 hover:text-white transition-colors">Home</Link></li>
+              <li><Link to="/about" className="text-white/80 hover:text-white transition-colors">About Us</Link></li>
+              <li><Link to="/our-work" className="text-white/80 hover:text-white transition-colors">Our Work</Link></li>
+              <li><Link to="/impact" className="text-white/80 hover:text-white transition-colors">Our Impact</Link></li>
+              <li><Link to="/talent-unbound" className="text-white/80 hover:text-white transition-colors">Talent Unbound</Link></li>
+              <li><Link to="/news" className="text-white/80 hover:text-white transition-colors">News &amp; Stories</Link></li>
+              <li><Link to="/partners" className="text-white/80 hover:text-white transition-colors">Our Partners</Link></li>
+              <li><Link to="/contact" className="text-white/80 hover:text-white transition-colors">Contact</Link></li>
             </ul>
           </div>
 
           {/* Our Programmes */}
           <div className="lg:col-span-3 space-y-3.5">
-            <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
+            <h3 className="font-sans text-xs font-bold uppercase tracking-wider text-[#FFD700]">
               Programs
             </h3>
             <ul className="space-y-2.5 text-sm">
@@ -213,7 +210,7 @@ export function Footer() {
                 <li key={prog.id}>
                   <Link
                     to={`/our-work#${prog.slug}`}
-                    className="text-slate-300 hover:text-white transition-colors"
+                    className="text-white/80 hover:text-white transition-colors"
                   >
                     {prog.title}
                   </Link>
@@ -224,31 +221,31 @@ export function Footer() {
 
           {/* Contact & Donate CTA */}
           <div className="lg:col-span-3 space-y-4">
-            <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
+            <h3 className="font-sans text-xs font-bold uppercase tracking-wider text-[#FFD700]">
               Contact &amp; Support
             </h3>
-            <ul className="space-y-3 text-sm text-slate-300">
+            <ul className="space-y-3 text-sm text-white/85">
               <li className="flex items-start gap-2.5">
-                <Mail className="w-4 h-4 text-[#F59E0B] mt-0.5 shrink-0" aria-hidden="true" />
+                <Mail className="w-4 h-4 text-[#FFD700] mt-0.5 shrink-0" aria-hidden="true" />
                 <div className="space-y-1">
                   <a
                     href={`mailto:${generalEmail}`}
                     onClick={() => trackEmailClick('/footer')}
-                    className="block hover:text-white transition-colors break-all"
+                    className="block text-[#FFD700] hover:underline break-all font-medium"
                   >
                     {generalEmail}
                   </a>
                   <a
                     href={`mailto:${infoEmail}`}
                     onClick={() => trackEmailClick('/footer')}
-                    className="block text-xs text-slate-300 hover:text-white transition-colors break-all"
+                    className="block text-xs text-white/80 hover:text-white transition-colors break-all"
                   >
                     {infoEmail}
                   </a>
                 </div>
               </li>
               <li className="flex items-center gap-2.5">
-                <Phone className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+                <Phone className="w-4 h-4 text-[#27AE60] shrink-0" aria-hidden="true" />
                 <a
                   href={whatsappUrl}
                   target="_blank"
@@ -260,7 +257,7 @@ export function Footer() {
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
-                <MapPin className="w-4 h-4 text-[#F59E0B] shrink-0" aria-hidden="true" />
+                <MapPin className="w-4 h-4 text-[#E67E22] shrink-0" aria-hidden="true" />
                 <span>{location}</span>
               </li>
             </ul>
@@ -273,20 +270,20 @@ export function Footer() {
                 onClick={() =>
                   trackDonationCheckoutInitiated(cms.googleAds, { source: 'footer_donate' })
                 }
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#27AE60] hover:bg-[#219150] rounded-lg transition-colors"
               >
                 <span>Donate Now</span>
-                <ExternalLink className="w-3.5 h-3.5 text-amber-200" aria-hidden="true" />
+                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
               </a>
             </div>
           </div>
         </div>
 
         {/* Newsletter Bar */}
-        <div className="mt-12 p-6 sm:p-8 rounded-2xl bg-[#0A2240] border border-white/12">
+        <div className="mt-12 p-6 sm:p-8 rounded-xl bg-[#1A4A8A]/45 border border-white/15">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             <div className="lg:col-span-5 space-y-1.5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#FFD700]">
                 Community Newsletter
               </p>
               <h3 className="font-serif text-xl sm:text-2xl font-semibold text-white">
@@ -307,7 +304,7 @@ export function Footer() {
                     <button
                       type="button"
                       onClick={() => setSubscribedMsg(null)}
-                      className="text-xs font-medium text-[#F59E0B] underline"
+                      className="text-xs font-medium text-[#E67E22] underline"
                     >
                       Subscribe another email
                     </button>
@@ -334,7 +331,7 @@ export function Footer() {
                       value={subName}
                       onChange={(e) => setSubName(e.target.value)}
                       placeholder="Your name (optional)"
-                      className="sm:col-span-4 px-3.5 py-2.5 text-sm bg-[#06152B] text-white placeholder:text-slate-400 rounded-lg border border-white/15 focus:border-[#F59E0B]"
+                      className="sm:col-span-4 px-3.5 py-2.5 text-sm bg-[#0A2A5E] text-white placeholder:text-slate-400 rounded-lg border border-white/15 focus:border-[#E67E22]"
                     />
                     <input
                       type="email"
@@ -343,12 +340,12 @@ export function Footer() {
                       value={subEmail}
                       onChange={(e) => setSubEmail(e.target.value)}
                       placeholder="Enter your email address *"
-                      className="sm:col-span-5 px-3.5 py-2.5 text-sm bg-[#06152B] text-white placeholder:text-slate-400 rounded-lg border border-white/15 focus:border-[#F59E0B]"
+                      className="sm:col-span-5 px-3.5 py-2.5 text-sm bg-[#0A2A5E] text-white placeholder:text-slate-400 rounded-lg border border-white/15 focus:border-[#E67E22]"
                     />
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="sm:col-span-3 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap"
+                      className="sm:col-span-3 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#27AE60] hover:bg-[#219150] disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap"
                     >
                       <Send className="w-4 h-4" aria-hidden="true" />
                       <span>{submitting ? 'Joining...' : 'Subscribe'}</span>
@@ -361,7 +358,7 @@ export function Footer() {
                       {subFallbackHref && (
                         <a
                           href={subFallbackHref}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#06152B] bg-[#F59E0B] hover:bg-[#D97706] rounded-lg transition-colors"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#0A2A5E] bg-[#E67E22] hover:bg-[#E67E22] rounded-lg transition-colors"
                         >
                           <Mail className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Complete Subscription via Email</span>

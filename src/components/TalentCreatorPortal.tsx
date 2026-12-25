@@ -666,7 +666,7 @@ export function TalentCreatorPortal({
 
   if (authLoading) {
     return (
-      <section id="creator-portal" className="py-12 bg-[#FAF8F5] border-b border-slate-200">
+      <section id="creator-portal" className="py-12 bg-[#F8FAFC] border-b border-slate-200">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-sm text-slate-600">
           Loading Talent Unbound portal...
         </div>
@@ -677,13 +677,13 @@ export function TalentCreatorPortal({
   return (
     <section
       id="creator-portal"
-      className="scroll-mt-24 py-14 sm:py-20 bg-[#FAF8F5] border-b border-slate-200"
+      className="scroll-mt-24 py-14 sm:py-20 bg-[#F8FAFC] border-b border-slate-200"
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {session && isRecoveryMode ? (
           <div className="max-w-md mx-auto bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm space-y-5">
             <div className="space-y-1">
-              <h2 className="font-serif text-2xl font-semibold text-[#0A2240]">
+              <h2 className="font-serif text-2xl font-semibold text-[#0A2A5E]">
                 Set New Password
               </h2>
               <p className="text-sm text-slate-600">
@@ -704,13 +704,13 @@ export function TalentCreatorPortal({
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="New password (min. 8 characters)"
-                  className="w-full px-3.5 py-2.5 pr-11 text-sm border border-slate-300 rounded-lg focus:border-[#0A2240] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 pr-11 text-sm border border-slate-300 rounded-lg focus:border-[#0A2A5E] focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-[#0A2240] cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-[#0A2A5E] cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -718,7 +718,7 @@ export function TalentCreatorPortal({
               <button
                 type="submit"
                 disabled={authSubmitting}
-                className="w-full py-2.5 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg cursor-pointer"
+                className="w-full py-2.5 text-sm font-semibold text-white bg-[#27AE60] hover:bg-[#219150] rounded-lg cursor-pointer"
               >
                 {authSubmitting ? 'Saving...' : 'Update Password'}
               </button>
@@ -728,10 +728,10 @@ export function TalentCreatorPortal({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Left Intro */}
             <div className="lg:col-span-5 space-y-5">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#15803D]">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#27AE60]">
                 Open Creator Portal
               </p>
-              <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0A2240] leading-tight">
+              <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0A2A5E] leading-tight">
                 Join Talent Unbound &amp; Share Your Voice.
               </h2>
               <p className="text-base text-slate-600 leading-relaxed">
@@ -739,21 +739,21 @@ export function TalentCreatorPortal({
               </p>
               <div className="space-y-3 pt-2 text-sm text-slate-700">
                 <div className="flex items-start gap-3">
-                  <Film className="w-5 h-5 text-[#D97706] shrink-0 mt-0.5" aria-hidden="true" />
+                  <Film className="w-5 h-5 text-[#E67E22] shrink-0 mt-0.5" aria-hidden="true" />
                   <span>
-                    <strong className="text-[#0A2240]">Shorts Videos (15s – 60s):</strong> Upload vertical or horizontal clips up to 1 minute directly from your phone.
+                    <strong className="text-[#0A2A5E]">Shorts Videos (15s – 60s):</strong> Upload vertical or horizontal clips up to 1 minute directly from your phone.
                   </span>
                 </div>
                 <div className="flex items-start gap-3">
-                  <MessageSquare className="w-5 h-5 text-[#15803D] shrink-0 mt-0.5" aria-hidden="true" />
+                  <MessageSquare className="w-5 h-5 text-[#27AE60] shrink-0 mt-0.5" aria-hidden="true" />
                   <span>
-                    <strong className="text-[#0A2240]">Live Team Chat:</strong> Reach the GRSEI team directly inside your dashboard whenever you need support.
+                    <strong className="text-[#0A2A5E]">Live Team Chat:</strong> Reach the GRSEI team directly inside your dashboard whenever you need support.
                   </span>
                 </div>
                 <div className="flex items-start gap-3">
-                  <Mail className="w-5 h-5 text-[#0072CE] shrink-0 mt-0.5" aria-hidden="true" />
+                  <Mail className="w-5 h-5 text-[#1A4A8A] shrink-0 mt-0.5" aria-hidden="true" />
                   <span>
-                    <strong className="text-[#0A2240]">Instant Welcome Email:</strong> You receive a confirmation message from <em>no-reply GRSEI</em> as soon as you join.
+                    <strong className="text-[#0A2A5E]">Instant Welcome Email:</strong> You receive a confirmation message from <em>no-reply GRSEI</em> as soon as you join.
                   </span>
                 </div>
               </div>
@@ -779,8 +779,8 @@ export function TalentCreatorPortal({
                     }}
                     className={`py-3.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
                       authMode === tab.id
-                        ? 'border-[#0A2240] text-[#0A2240] bg-white'
-                        : 'border-transparent text-slate-500 hover:text-[#0A2240]'
+                        ? 'border-[#0A2A5E] text-[#0A2A5E] bg-white'
+                        : 'border-transparent text-slate-500 hover:text-[#0A2A5E]'
                     }`}
                   >
                     {tab.label}
@@ -816,7 +816,7 @@ export function TalentCreatorPortal({
                           value={fullName}
                           onChange={(e) => setFullName(e.target.value)}
                           placeholder="Your full name"
-                          className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0A2240] focus:outline-none"
+                          className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0A2A5E] focus:outline-none"
                         />
                       </div>
                       <div className="space-y-1.5">
@@ -830,7 +830,7 @@ export function TalentCreatorPortal({
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           placeholder="+257 ..."
-                          className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0A2240] focus:outline-none"
+                          className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0A2A5E] focus:outline-none"
                         />
                       </div>
                     </div>
@@ -847,7 +847,7 @@ export function TalentCreatorPortal({
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="you@example.com"
-                          className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0A2240] focus:outline-none"
+                          className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0A2A5E] focus:outline-none"
                         />
                       </div>
                       <div className="space-y-1.5">
@@ -858,7 +858,7 @@ export function TalentCreatorPortal({
                           id="tu-category"
                           value={category}
                           onChange={(e) => setCategory(e.target.value)}
-                          className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:border-[#0A2240] focus:outline-none"
+                          className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:border-[#0A2A5E] focus:outline-none"
                         >
                           {CREATOR_CATEGORIES.map((cat) => (
                             <option key={cat} value={cat}>
@@ -883,13 +883,13 @@ export function TalentCreatorPortal({
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             placeholder="Minimum 8 characters"
-                            className="w-full px-3.5 py-2.5 pr-10 text-sm border border-slate-300 rounded-lg focus:border-[#0A2240] focus:outline-none"
+                            className="w-full px-3.5 py-2.5 pr-10 text-sm border border-slate-300 rounded-lg focus:border-[#0A2A5E] focus:outline-none"
                           />
                           <button
                             type="button"
                             onClick={() => setShowPassword((v) => !v)}
                             aria-label={showPassword ? 'Hide password' : 'Show password'}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-[#0A2240] cursor-pointer"
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-[#0A2A5E] cursor-pointer"
                           >
                             {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                           </button>
@@ -908,13 +908,13 @@ export function TalentCreatorPortal({
                             value={confirmPassword}
                             onChange={(e) => setConfirmPassword(e.target.value)}
                             placeholder="Repeat your password"
-                            className="w-full px-3.5 py-2.5 pr-10 text-sm border border-slate-300 rounded-lg focus:border-[#0A2240] focus:outline-none"
+                            className="w-full px-3.5 py-2.5 pr-10 text-sm border border-slate-300 rounded-lg focus:border-[#0A2A5E] focus:outline-none"
                           />
                           <button
                             type="button"
                             onClick={() => setShowConfirmPassword((v) => !v)}
                             aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-[#0A2240] cursor-pointer"
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-[#0A2A5E] cursor-pointer"
                           >
                             {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                           </button>
@@ -925,7 +925,7 @@ export function TalentCreatorPortal({
                     <button
                       type="submit"
                       disabled={authSubmitting}
-                      className="w-full py-3 px-5 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 rounded-xl transition-colors cursor-pointer"
+                      className="w-full py-3 px-5 text-sm font-semibold text-white bg-[#27AE60] hover:bg-[#219150] disabled:opacity-60 rounded-xl transition-colors cursor-pointer"
                     >
                       {authSubmitting ? 'Creating Account...' : 'Create Free Creator Account'}
                     </button>
@@ -945,7 +945,7 @@ export function TalentCreatorPortal({
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="you@example.com"
-                        className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0A2240] focus:outline-none"
+                        className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0A2A5E] focus:outline-none"
                       />
                     </div>
                     <div className="space-y-1.5">
@@ -959,7 +959,7 @@ export function TalentCreatorPortal({
                             setAuthMode('forgot');
                             setAuthError(null);
                           }}
-                          className="text-xs font-semibold text-[#0072CE] hover:underline cursor-pointer"
+                          className="text-xs font-semibold text-[#1A4A8A] hover:underline cursor-pointer"
                         >
                           Forgot Password?
                         </button>
@@ -972,13 +972,13 @@ export function TalentCreatorPortal({
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder="Enter your password"
-                          className="w-full px-3.5 py-2.5 pr-10 text-sm border border-slate-300 rounded-lg focus:border-[#0A2240] focus:outline-none"
+                          className="w-full px-3.5 py-2.5 pr-10 text-sm border border-slate-300 rounded-lg focus:border-[#0A2A5E] focus:outline-none"
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword((v) => !v)}
                           aria-label={showPassword ? 'Hide password' : 'Show password'}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-[#0A2240] cursor-pointer"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-[#0A2A5E] cursor-pointer"
                         >
                           {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                         </button>
@@ -987,7 +987,7 @@ export function TalentCreatorPortal({
                     <button
                       type="submit"
                       disabled={authSubmitting}
-                      className="w-full py-3 px-5 text-sm font-semibold text-white bg-[#0A2240] hover:bg-[#12335D] disabled:opacity-60 rounded-xl transition-colors cursor-pointer"
+                      className="w-full py-3 px-5 text-sm font-semibold text-white bg-[#0A2A5E] hover:bg-[#1A4A8A] disabled:opacity-60 rounded-xl transition-colors cursor-pointer"
                     >
                       {authSubmitting ? 'Signing In...' : 'Sign In to Dashboard'}
                     </button>
@@ -997,7 +997,7 @@ export function TalentCreatorPortal({
                 {authMode === 'forgot' && (
                   <form onSubmit={handleForgotPassword} className="space-y-4">
                     <p className="text-sm text-slate-600 flex items-start gap-2">
-                      <KeyRound className="w-4 h-4 text-[#0072CE] shrink-0 mt-0.5" aria-hidden="true" />
+                      <KeyRound className="w-4 h-4 text-[#1A4A8A] shrink-0 mt-0.5" aria-hidden="true" />
                       <span>
                         Enter the email you registered with. We&apos;ll send you a secure password reset link right away.
                       </span>
@@ -1013,13 +1013,13 @@ export function TalentCreatorPortal({
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="you@example.com"
-                        className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0A2240] focus:outline-none"
+                        className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0A2A5E] focus:outline-none"
                       />
                     </div>
                     <button
                       type="submit"
                       disabled={authSubmitting}
-                      className="w-full py-3 px-5 text-sm font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] disabled:opacity-60 rounded-xl transition-colors cursor-pointer"
+                      className="w-full py-3 px-5 text-sm font-semibold text-white bg-[#1A4A8A] hover:bg-[#005CA8] disabled:opacity-60 rounded-xl transition-colors cursor-pointer"
                     >
                       {authSubmitting ? 'Sending Reset Link...' : 'Send Password Reset Link'}
                     </button>
@@ -1032,13 +1032,13 @@ export function TalentCreatorPortal({
           /* Signed-in Creator Dashboard */
           <div className="space-y-6">
             {/* Profile Banner */}
-            <div className="bg-[#0A2240] text-white rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="bg-[#0A2A5E] text-white rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="flex items-start gap-4">
                 <div className="w-12 h-12 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
-                  <UserCircle2 className="w-7 h-7 text-[#FDE68A]" aria-hidden="true" />
+                  <UserCircle2 className="w-7 h-7 text-[#FFD700]" aria-hidden="true" />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#FDE68A]">
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#FFD700]">
                     Talent Unbound Creator Dashboard
                   </p>
                   <h2 className="font-serif text-2xl font-semibold text-white">
@@ -1116,8 +1116,8 @@ export function TalentCreatorPortal({
                       onClick={() => setDashTab(t.id)}
                       className={`inline-flex items-center gap-2 px-5 py-3.5 text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
                         dashTab === t.id
-                          ? 'border-[#15803D] text-[#0A2240] bg-white'
-                          : 'border-transparent text-slate-600 hover:text-[#0A2240]'
+                          ? 'border-[#27AE60] text-[#0A2A5E] bg-white'
+                          : 'border-transparent text-slate-600 hover:text-[#0A2A5E]'
                       }`}
                     >
                       <Icon className="w-4 h-4" aria-hidden="true" />
@@ -1152,8 +1152,8 @@ export function TalentCreatorPortal({
                             }}
                             className={`flex items-center justify-center gap-1.5 py-2.5 px-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                               mediaType === m.id
-                                ? 'bg-[#0A2240] text-white shadow-sm'
-                                : 'text-slate-600 hover:text-[#0A2240]'
+                                ? 'bg-[#0A2A5E] text-white shadow-sm'
+                                : 'text-slate-600 hover:text-[#0A2A5E]'
                             }`}
                           >
                             <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -1179,7 +1179,7 @@ export function TalentCreatorPortal({
                             ? 'e.g. Giharo Youth Freestyle Football'
                             : 'Give your post a clear title'
                         }
-                        className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0A2240] focus:outline-none"
+                        className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0A2A5E] focus:outline-none"
                       />
                     </div>
 
@@ -1195,7 +1195,7 @@ export function TalentCreatorPortal({
                           value={youtubeUrl}
                           onChange={(e) => setYoutubeUrl(e.target.value)}
                           placeholder="https://youtube.com/watch?v=..."
-                          className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0A2240] focus:outline-none"
+                          className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0A2A5E] focus:outline-none"
                         />
                       </div>
                     ) : (
@@ -1211,7 +1211,7 @@ export function TalentCreatorPortal({
                           type="file"
                           accept={mediaType === 'video' ? 'video/mp4,video/webm,video/quicktime,video/*' : 'image/*'}
                           onChange={(e) => void handleSelectPostFile(e)}
-                          className="w-full text-sm text-slate-700 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#0A2240] file:text-white hover:file:bg-[#12335D] cursor-pointer"
+                          className="w-full text-sm text-slate-700 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#0A2A5E] file:text-white hover:file:bg-[#1A4A8A] cursor-pointer"
                         />
                         {mediaType === 'video' && (
                           <div className="text-xs space-y-1">
@@ -1220,7 +1220,7 @@ export function TalentCreatorPortal({
                               <span>Only videos between 15 seconds and 1 minute (60s) are accepted.</span>
                             </p>
                             {checkingDuration && (
-                              <p className="text-[#0072CE] font-medium">Checking video duration...</p>
+                              <p className="text-[#1A4A8A] font-medium">Checking video duration...</p>
                             )}
                             {videoDuration !== null && !videoDurationError && (
                               <p className="text-emerald-700 font-semibold flex items-center gap-1.5">
@@ -1252,7 +1252,7 @@ export function TalentCreatorPortal({
                         value={postCaption}
                         onChange={(e) => setPostCaption(e.target.value)}
                         placeholder="Share the story behind your video or photo..."
-                        className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0A2240] focus:outline-none"
+                        className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0A2A5E] focus:outline-none"
                       />
                     </div>
 
@@ -1263,7 +1263,7 @@ export function TalentCreatorPortal({
                         checkingDuration ||
                         (mediaType === 'video' && Boolean(videoDurationError))
                       }
-                      className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-50 rounded-xl transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-[#27AE60] hover:bg-[#219150] disabled:opacity-50 rounded-xl transition-colors cursor-pointer"
                     >
                       <Upload className="w-4 h-4" aria-hidden="true" />
                       <span>{publishing ? 'Publishing...' : 'Publish to Talent Unbound'}</span>
@@ -1279,7 +1279,7 @@ export function TalentCreatorPortal({
                         <button
                           type="button"
                           onClick={() => setDashTab('upload')}
-                          className="px-4 py-2 text-xs font-semibold text-white bg-[#0A2240] rounded-lg cursor-pointer"
+                          className="px-4 py-2 text-xs font-semibold text-white bg-[#0A2A5E] rounded-lg cursor-pointer"
                         >
                           Upload Your First Short (15–60s)
                         </button>
@@ -1314,12 +1314,12 @@ export function TalentCreatorPortal({
                             </div>
                             <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                               <div>
-                                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#0072CE]">
+                                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#1A4A8A]">
                                   {post.mediaType === 'video'
                                     ? `Short Video${post.durationSeconds ? ` · ${post.durationSeconds}s` : ''}`
                                     : post.mediaType}
                                 </p>
-                                <h3 className="font-serif text-base font-semibold text-[#0A2240] mt-0.5 line-clamp-2">
+                                <h3 className="font-serif text-base font-semibold text-[#0A2A5E] mt-0.5 line-clamp-2">
                                   {post.title}
                                 </h3>
                               </div>
@@ -1343,7 +1343,7 @@ export function TalentCreatorPortal({
                   <div className="space-y-4">
                     <div className="flex items-center justify-between border-b border-slate-200 pb-3">
                       <div>
-                        <h3 className="font-serif text-lg font-semibold text-[#0A2240]">
+                        <h3 className="font-serif text-lg font-semibold text-[#0A2A5E]">
                           Live Chat With the GRSEI Team
                         </h3>
                         <p className="text-xs text-slate-500">
@@ -1381,13 +1381,13 @@ export function TalentCreatorPortal({
                               <div
                                 className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm shadow-xs ${
                                   isMine
-                                    ? 'bg-[#0A2240] text-white rounded-br-sm'
+                                    ? 'bg-[#0A2A5E] text-white rounded-br-sm'
                                     : 'bg-white border border-slate-200 text-slate-800 rounded-bl-sm'
                                 }`}
                               >
                                 <p
                                   className={`text-[11px] font-semibold mb-0.5 ${
-                                    isMine ? 'text-[#FDE68A]' : 'text-[#15803D]'
+                                    isMine ? 'text-[#FFD700]' : 'text-[#27AE60]'
                                   }`}
                                 >
                                   {isMine ? 'You' : 'GRSEI Team'}
@@ -1417,12 +1417,12 @@ export function TalentCreatorPortal({
                         onChange={(e) => setChatDraft(e.target.value)}
                         maxLength={1500}
                         placeholder="Write a message to the GRSEI team..."
-                        className="flex-1 px-4 py-3 text-sm border border-slate-300 rounded-xl focus:border-[#0A2240] focus:outline-none"
+                        className="flex-1 px-4 py-3 text-sm border border-slate-300 rounded-xl focus:border-[#0A2A5E] focus:outline-none"
                       />
                       <button
                         type="submit"
                         disabled={sendingChat || !chatDraft.trim()}
-                        className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-50 rounded-xl cursor-pointer"
+                        className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-[#27AE60] hover:bg-[#219150] disabled:opacity-50 rounded-xl cursor-pointer"
                       >
                         <Send className="w-4 h-4" aria-hidden="true" />
                         <span>Send</span>

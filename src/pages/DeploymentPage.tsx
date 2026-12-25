@@ -14,7 +14,7 @@ export function DeploymentPage() {
       <section className="relative overflow-hidden bg-gradient-to-br from-[#040914] via-[#07152B] to-[#0B2245] text-white py-16 sm:py-20 border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl space-y-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#E67E22]">
               Technical Documentation
             </p>
             <h1 className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight text-white">
@@ -26,14 +26,14 @@ export function DeploymentPage() {
             <div className="pt-2 flex flex-wrap gap-3">
               <a
                 href="/api/export-static-zip"
-                className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] rounded-lg transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-[#1A4A8A] hover:bg-[#005CA8] rounded-lg transition-colors"
               >
                 <Download className="w-4 h-4" aria-hidden="true" />
                 <span>Download Cloudflare Static ZIP (dist)</span>
               </a>
               <a
                 href="/api/export-zip"
-                className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-[#27AE60] hover:bg-[#219150] rounded-lg transition-colors"
               >
                 <Download className="w-4 h-4" aria-hidden="true" />
                 <span>Download Full Source ZIP</span>
@@ -54,7 +54,7 @@ export function DeploymentPage() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="grsei-card-3d rounded-2xl p-6 sm:p-8 space-y-4">
             <div className="flex items-center gap-2.5">
-              <Server className="w-5 h-5 text-[#F59E0B]" aria-hidden="true" />
+              <Server className="w-5 h-5 text-[#E67E22]" aria-hidden="true" />
               <h2 className="font-serif text-2xl font-semibold text-white">
                 1. Local Setup &amp; Environment Variables
               </h2>

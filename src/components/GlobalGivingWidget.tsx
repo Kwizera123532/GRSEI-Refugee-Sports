@@ -113,11 +113,11 @@ export function GlobalGivingWidget() {
       {widgetStatus === 'blocked' && (
         <div className="p-5 rounded-xl border border-slate-200 bg-[#F8FAFC] space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-sans text-sm font-semibold text-[#0A2240] flex items-center gap-2">
-              <Globe className="w-4 h-4 text-[#15803D]" aria-hidden="true" />
+            <span className="font-sans text-sm font-semibold text-[#0A2A5E] flex items-center gap-2">
+              <Globe className="w-4 h-4 text-[#27AE60]" aria-hidden="true" />
               <span>GlobalGiving Project #{ORGANIZATION_INFO.globalGivingProjectId}</span>
             </span>
-            <span className="text-xs font-mono font-medium text-[#D97706]">
+            <span className="text-xs font-mono font-medium text-[#E67E22]">
               Direct Link Active
             </span>
           </div>
@@ -131,7 +131,7 @@ export function GlobalGivingWidget() {
             onClick={() =>
               trackDonationCheckoutInitiated(cms.googleAds, { source: 'globalgiving_widget_fallback' })
             }
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#27AE60] hover:bg-[#219150] rounded-lg transition-colors"
           >
             <HeartHandshake className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Open {ORGANIZATION_INFO.globalGivingProjectName}</span>

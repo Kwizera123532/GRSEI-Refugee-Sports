@@ -456,7 +456,7 @@ export const DEFAULT_CMS_STATE: CmsState = {
       relationshipStatus: 'confirmed',
       website: 'https://www.unhcr.org/',
       relationshipNote:
-        'UNHCR has granted GRSEI a non-exclusive, revocable licence to use the UNHCR name and emblem solely to promote the Global Compact on Refugees, the Global Refugee Forum, and affiliated initiatives, subject to the licence terms and UNHCR's prior written approval of each Licensed Media sample. UNHCR's authorization does not constitute endorsement of GRSEI's other activities, products, services, or public statements.',
+        "UNHCR has granted GRSEI a non-exclusive, revocable licence to use the UNHCR name and emblem solely to promote the Global Compact on Refugees, the Global Refugee Forum, and affiliated initiatives, subject to the licence terms and UNHCR's prior written approval of each Licensed Media sample. UNHCR's authorization does not constitute endorsement of GRSEI's other activities, products, services, or public statements.",
     },
     {
       id: 'ref-sscn',

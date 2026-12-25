@@ -104,10 +104,10 @@ export function NewsPage() {
       />
 
       {/* Page Header */}
-      <section className="bg-[#0A2240] text-white py-16 sm:py-24 border-b border-white/10">
+      <section className="bg-gradient-to-br from-[#0A2A5E] to-[#1A4A8A] text-white py-16 sm:py-24 border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl space-y-4 grsei-reveal">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#F59E0B]">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#E67E22]">
               News &amp; Stories
             </p>
             <h1 className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight text-white">
@@ -131,8 +131,8 @@ export function NewsPage() {
                 onClick={() => setSelectedCategory(cat)}
                 className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                   selectedCategory === cat
-                    ? 'bg-[#0A2240] text-white'
-                    : 'bg-white text-slate-700 border border-slate-300 hover:border-[#0A2240]'
+                    ? 'bg-[#0A2A5E] text-white'
+                    : 'bg-white text-slate-700 border border-slate-300 hover:border-[#0A2A5E]'
                 }`}
               >
                 {cat === 'All' ? 'All Stories' : cat}
@@ -151,7 +151,7 @@ export function NewsPage() {
               onChange={(e) => setGlobalSearchQuery(e.target.value)}
               placeholder="Search news & stories..."
               aria-label="Search news and stories"
-              className="w-full pl-10 pr-4 py-2 text-sm bg-white border border-slate-300 rounded-lg text-[#0B1F3A] placeholder:text-slate-400 focus:border-[#0A2240]"
+              className="w-full pl-10 pr-4 py-2 text-sm bg-white border border-slate-300 rounded-lg text-[#1A1A2E] placeholder:text-slate-400 focus:border-[#0A2A5E]"
             />
           </div>
         </div>
@@ -162,8 +162,8 @@ export function NewsPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
           {filteredPosts.length === 0 ? (
             <div className="py-16 text-center border border-slate-200 rounded-2xl bg-[#F8FAFC] space-y-3">
-              <Newspaper className="w-8 h-8 text-[#0A2240] mx-auto" aria-hidden="true" />
-              <p className="font-serif text-xl font-semibold text-[#0A2240]">
+              <Newspaper className="w-8 h-8 text-[#0A2A5E] mx-auto" aria-hidden="true" />
+              <p className="font-serif text-xl font-semibold text-[#0A2A5E]">
                 No stories matched your filter
               </p>
               <button
@@ -172,7 +172,7 @@ export function NewsPage() {
                   setSelectedCategory('All');
                   setGlobalSearchQuery('');
                 }}
-                className="px-4 py-2 text-sm font-semibold text-white bg-[#0A2240] hover:bg-[#12335D] rounded-lg"
+                className="px-4 py-2 text-sm font-semibold text-white bg-[#0A2A5E] hover:bg-[#1A4A8A] rounded-lg"
               >
                 Show All Stories
               </button>
@@ -180,7 +180,7 @@ export function NewsPage() {
           ) : (
             <>
               {featuredPost && (
-                <article className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center bg-[#FAF8F5] border border-slate-200 rounded-2xl overflow-hidden">
+                <article className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center bg-[#F8FAFC] border border-slate-200 rounded-2xl overflow-hidden">
                   <div className="lg:col-span-6 aspect-[16/10] lg:aspect-auto lg:h-full min-h-[260px] bg-slate-100 overflow-hidden">
                     <img
                       src={resolveSafeImage(featuredPost.image) || GENERATED_IMAGES.heroPitchUnity}
@@ -191,26 +191,26 @@ export function NewsPage() {
 
                   <div className="lg:col-span-6 p-6 sm:p-10 space-y-4">
                     <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
-                      <span className="font-semibold text-[#15803D] uppercase tracking-wider">
+                      <span className="font-semibold text-[#27AE60] uppercase tracking-wider">
                         {featuredPost.category}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span className="inline-flex items-center gap-1">
-                        <Calendar className="w-3.5 h-3.5 text-[#D97706]" aria-hidden="true" />
+                        <Calendar className="w-3.5 h-3.5 text-[#E67E22]" aria-hidden="true" />
                         {featuredPost.date}
                       </span>
                       {featuredPost.author && (
                         <>
                           <span aria-hidden="true">·</span>
                           <span className="inline-flex items-center gap-1">
-                            <User className="w-3.5 h-3.5 text-[#0A2240]" aria-hidden="true" />
+                            <User className="w-3.5 h-3.5 text-[#0A2A5E]" aria-hidden="true" />
                             {featuredPost.author}
                           </span>
                         </>
                       )}
                     </div>
 
-                    <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2240] leading-snug">
+                    <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2A5E] leading-snug">
                       {featuredPost.title}
                     </h2>
 
@@ -222,7 +222,7 @@ export function NewsPage() {
                       <button
                         type="button"
                         onClick={() => openArticle(featuredPost)}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#0A2240] hover:bg-[#12335D] rounded-lg transition-colors"
+                        className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#0A2A5E] hover:bg-[#1A4A8A] rounded-lg transition-colors"
                       >
                         <span>Read Story</span>
                         <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -252,12 +252,12 @@ export function NewsPage() {
                           </div>
                           <div className="p-6 space-y-3">
                             <p className="text-xs text-slate-500">
-                              <span className="font-semibold uppercase tracking-wider text-[#15803D]">
+                              <span className="font-semibold uppercase tracking-wider text-[#27AE60]">
                                 {post.category}
                               </span>{' '}
                               <span aria-hidden="true">·</span> {post.date}
                             </p>
-                            <h3 className="font-serif text-xl font-semibold text-[#0A2240] leading-snug">
+                            <h3 className="font-serif text-xl font-semibold text-[#0A2A5E] leading-snug">
                               {post.title}
                             </h3>
                             <p className="text-sm text-slate-600 leading-relaxed line-clamp-3">
@@ -270,7 +270,7 @@ export function NewsPage() {
                           <button
                             type="button"
                             onClick={() => openArticle(post)}
-                            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0A2240] hover:text-[#15803D]"
+                            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0A2A5E] hover:text-[#27AE60]"
                           >
                             <span>Read Story</span>
                             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -289,7 +289,7 @@ export function NewsPage() {
       {/* Editorial Reader Modal */}
       {activePost && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#06152B]/75 backdrop-blur-sm overflow-y-auto"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A2A5E]/75 backdrop-blur-sm overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-labelledby="news-modal-title"
@@ -312,13 +312,13 @@ export function NewsPage() {
             <div className="p-6 sm:p-10 space-y-5 max-h-[75vh] overflow-y-auto">
               <div className="flex items-start justify-between gap-4">
                 <div className="space-y-1.5">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#15803D]">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#27AE60]">
                     {activePost.category} · {activePost.date}
                     {activePost.author ? ` · By ${activePost.author}` : ''}
                   </p>
                   <h2
                     id="news-modal-title"
-                    className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2240]"
+                    className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2A5E]"
                   >
                     {activePost.title}
                   </h2>
@@ -327,7 +327,7 @@ export function NewsPage() {
                   type="button"
                   onClick={closeArticle}
                   aria-label="Close article"
-                  className="p-2 text-slate-500 hover:text-[#0A2240] rounded-lg hover:bg-slate-100 shrink-0"
+                  className="p-2 text-slate-500 hover:text-[#0A2A5E] rounded-lg hover:bg-slate-100 shrink-0"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -349,7 +349,7 @@ export function NewsPage() {
                   onClick={() =>
                     trackDonationCheckoutInitiated(cms.googleAds, { source: 'news_modal' })
                   }
-                  className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#27AE60] hover:bg-[#219150] rounded-lg transition-colors"
                 >
                   <span>Support These Youth Programmes</span>
                   <ExternalLink className="w-4 h-4 text-amber-200" aria-hidden="true" />

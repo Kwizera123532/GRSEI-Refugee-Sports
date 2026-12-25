@@ -39,10 +39,10 @@ export function TransparencyPage() {
       />
 
       {/* Page Header */}
-      <section className="bg-[#0A2240] text-white py-16 sm:py-24">
+      <section className="bg-gradient-to-br from-[#0A2A5E] to-[#1A4A8A] text-white py-16 sm:py-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl space-y-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#F59E0B]">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#E67E22]">
               Accountability &amp; Humanitarian Standards
             </p>
             <h1 className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight text-white leading-[1.08]">
@@ -63,7 +63,7 @@ export function TransparencyPage() {
               <a
                 key={sec.id}
                 href={`#${sec.id}`}
-                className="px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg bg-[#F8FAFC] text-[#0A2240] border border-slate-200 hover:border-[#0072CE] hover:text-[#0072CE] transition-colors whitespace-nowrap shrink-0"
+                className="px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg bg-[#F8FAFC] text-[#0A2A5E] border border-slate-200 hover:border-[#1A4A8A] hover:text-[#1A4A8A] transition-colors whitespace-nowrap shrink-0"
               >
                 {sec.label}
               </a>
@@ -73,14 +73,14 @@ export function TransparencyPage() {
       </section>
 
       {/* Main Content */}
-      <section className="py-16 sm:py-20 bg-[#FAF8F5]">
+      <section className="py-16 sm:py-20 bg-[#F8FAFC]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           {/* Honesty / Publication Status Banner */}
           <div className="p-6 sm:p-8 rounded-2xl bg-white border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-5 shadow-xs">
             <div className="flex items-start gap-3">
-              <FileCheck2 className="w-5 h-5 text-[#15803D] mt-0.5 shrink-0" aria-hidden="true" />
+              <FileCheck2 className="w-5 h-5 text-[#27AE60] mt-0.5 shrink-0" aria-hidden="true" />
               <div className="space-y-1 text-sm text-slate-600">
-                <p className="font-semibold text-[#0A2240]">
+                <p className="font-semibold text-[#0A2A5E]">
                   Transparent Standards Without Inflated Claims
                 </p>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
@@ -90,7 +90,7 @@ export function TransparencyPage() {
             </div>
             <Link
               to="/contact"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-white bg-[#0A2240] hover:bg-[#12335D] rounded-lg whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-white bg-[#0A2A5E] hover:bg-[#1A4A8A] rounded-lg whitespace-nowrap shrink-0"
             >
               <span>Contact Leadership</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -104,12 +104,12 @@ export function TransparencyPage() {
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
               <div className="flex items-center gap-3">
-                <ShieldCheck className="w-6 h-6 text-[#15803D] shrink-0" aria-hidden="true" />
-                <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2240]">
+                <ShieldCheck className="w-6 h-6 text-[#27AE60] shrink-0" aria-hidden="true" />
+                <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2A5E]">
                   01. Child Protection &amp; Safeguarding Policy
                 </h2>
               </div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-[#15803D]">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#27AE60]">
                 Core Mandate
               </span>
             </div>
@@ -120,7 +120,7 @@ export function TransparencyPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm text-slate-700">
               <div className="p-5 rounded-xl bg-[#F8FAFC] border border-slate-200 space-y-2.5">
-                <h3 className="font-semibold text-[#0A2240]">Zero-Tolerance Commitments</h3>
+                <h3 className="font-semibold text-[#0A2A5E]">Zero-Tolerance Commitments</h3>
                 <ul className="list-disc list-inside space-y-1.5 leading-relaxed">
                   <li>Zero tolerance for physical, emotional, or sexual abuse, neglect, or exploitation of any child or young person.</li>
                   <li>Two-adult visibility norms during youth sports coaching, workshops, and community gatherings.</li>
@@ -128,18 +128,18 @@ export function TransparencyPage() {
                 </ul>
               </div>
               <div className="p-5 rounded-xl bg-[#F8FAFC] border border-slate-200 space-y-2.5">
-                <h3 className="font-semibold text-[#0A2240]">Reporting Concerns Confidentially</h3>
+                <h3 className="font-semibold text-[#0A2A5E]">Reporting Concerns Confidentially</h3>
                 <p className="leading-relaxed">
                   Any participant, parent, volunteer, partner, or donor may report a safeguarding concern directly to GRSEI leadership for immediate review:
                 </p>
                 <div className="pt-1 space-y-1 text-xs">
                   <p>
                     Email:{' '}
-                    <a href={`mailto:${generalEmail}`} className="font-semibold text-[#0072CE] hover:underline">
+                    <a href={`mailto:${generalEmail}`} className="font-semibold text-[#1A4A8A] hover:underline">
                       {generalEmail}
                     </a>{' '}
                     /{' '}
-                    <a href={`mailto:${ORGANIZATION_INFO.infoEmail}`} className="font-semibold text-[#0072CE] hover:underline">
+                    <a href={`mailto:${ORGANIZATION_INFO.infoEmail}`} className="font-semibold text-[#1A4A8A] hover:underline">
                       {ORGANIZATION_INFO.infoEmail}
                     </a>
                   </p>
@@ -149,7 +149,7 @@ export function TransparencyPage() {
                       href={site?.whatsappUrl || ORGANIZATION_INFO.whatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-semibold text-[#15803D] hover:underline"
+                      className="font-semibold text-[#27AE60] hover:underline"
                     >
                       {site?.whatsappDisplay || ORGANIZATION_INFO.whatsappDisplay}
                     </a>
@@ -165,8 +165,8 @@ export function TransparencyPage() {
             className="scroll-mt-36 bg-white border border-slate-200 rounded-2xl p-6 sm:p-10 space-y-4"
           >
             <div className="flex items-center gap-3 border-b border-slate-200 pb-4">
-              <Users className="w-6 h-6 text-[#0072CE] shrink-0" aria-hidden="true" />
-              <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2240]">
+              <Users className="w-6 h-6 text-[#1A4A8A] shrink-0" aria-hidden="true" />
+              <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2A5E]">
                 02. Code of Conduct &amp; Ethical Standards
               </h2>
             </div>
@@ -175,19 +175,19 @@ export function TransparencyPage() {
             </p>
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm text-slate-700">
               <li className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200">
-                <strong className="text-[#0A2240] block mb-1">Equality &amp; Non-Discrimination</strong>
+                <strong className="text-[#0A2A5E] block mb-1">Equality &amp; Non-Discrimination</strong>
                 Equal access regardless of nationality, ethnicity, gender, age, disability, or displacement status.
               </li>
               <li className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200">
-                <strong className="text-[#0A2240] block mb-1">Zero Harassment or Corruption</strong>
+                <strong className="text-[#0A2A5E] block mb-1">Zero Harassment or Corruption</strong>
                 Strict prohibition against bribery, favoritism, misuse of donated equipment, or abuse of authority.
               </li>
               <li className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200">
-                <strong className="text-[#0A2240] block mb-1">Dignified Storytelling</strong>
+                <strong className="text-[#0A2A5E] block mb-1">Dignified Storytelling</strong>
                 Communications celebrate community strength, agency, and aspiration rather than pity-driven imagery.
               </li>
               <li className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200">
-                <strong className="text-[#0A2240] block mb-1">Accountable Stewardship</strong>
+                <strong className="text-[#0A2A5E] block mb-1">Accountable Stewardship</strong>
                 Sports gear, notebooks, and workshop tools are tracked and used strictly for community benefit.
               </li>
             </ul>
@@ -200,8 +200,8 @@ export function TransparencyPage() {
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
               <div className="flex items-center gap-3">
-                <Scale className="w-6 h-6 text-[#D97706] shrink-0" aria-hidden="true" />
-                <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2240]">
+                <Scale className="w-6 h-6 text-[#E67E22] shrink-0" aria-hidden="true" />
+                <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2A5E]">
                   03. Financial Transparency &amp; Donation Channels
                 </h2>
               </div>
@@ -212,33 +212,33 @@ export function TransparencyPage() {
 
             <div className="space-y-4 text-sm sm:text-base text-slate-700 leading-relaxed">
               <p>
-                <strong className="text-[#0A2240]">Official Donation Platform (GlobalGiving):</strong> GRSEI&apos;s official online giving platform is{' '}
+                <strong className="text-[#0A2A5E]">Official Donation Platform (GlobalGiving):</strong> GRSEI&apos;s official online giving platform is{' '}
                 <a
                   href={ORGANIZATION_INFO.globalGivingUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[#0072CE] font-semibold hover:underline"
+                  className="text-[#1A4A8A] font-semibold hover:underline"
                 >
                   {ORGANIZATION_INFO.globalGivingProjectName} (Project ID: {ORGANIZATION_INFO.globalGivingProjectId})
                 </a>{' '}
                 on GlobalGiving. All online contributions are processed directly on GlobalGiving&apos;s encrypted donation platform; GRSEI never collects or stores payment card data on this website.
               </p>
 
-              <div className="p-5 rounded-xl bg-[#FAF8F5] border border-amber-200 flex items-start gap-3">
-                <AlertTriangle className="w-5 h-5 text-[#D97706] mt-0.5 shrink-0" aria-hidden="true" />
+              <div className="p-5 rounded-xl bg-[#F8FAFC] border border-amber-200 flex items-start gap-3">
+                <AlertTriangle className="w-5 h-5 text-[#E67E22] mt-0.5 shrink-0" aria-hidden="true" />
                 <div className="space-y-1.5 text-sm">
-                  <p className="font-semibold text-[#0A2240]">
+                  <p className="font-semibold text-[#0A2A5E]">
                     Transparent Attribution: GlobalGiving &amp; A.E.O.E.P
                   </p>
                   <p className="text-slate-700 leading-relaxed">
-                    The GlobalGiving project <em>&ldquo;{ORGANIZATION_INFO.globalGivingProjectName}&rdquo;</em> (Project ID: {ORGANIZATION_INFO.globalGivingProjectId}) was initially set up under <strong className="text-[#0A2240]">A.E.O.E.P</strong>, a separate organization that previously served as an umbrella organization. GRSEI operates as an independent organization in Burundi and uses this GlobalGiving page as its verified online fundraising destination.
+                    The GlobalGiving project <em>&ldquo;{ORGANIZATION_INFO.globalGivingProjectName}&rdquo;</em> (Project ID: {ORGANIZATION_INFO.globalGivingProjectId}) was initially set up under <strong className="text-[#0A2A5E]">A.E.O.E.P</strong>, a separate organization that previously served as an umbrella organization. GRSEI operates as an independent organization in Burundi and uses this GlobalGiving page as its verified online fundraising destination.
                   </p>
                 </div>
               </div>
 
               <p className="text-sm text-slate-600">
                 Programme reach and community updates are published openly on our{' '}
-                <Link to="/impact" className="text-[#15803D] font-semibold hover:underline">
+                <Link to="/impact" className="text-[#27AE60] font-semibold hover:underline">
                   Our Impact page
                 </Link>
                 .
@@ -252,8 +252,8 @@ export function TransparencyPage() {
             className="scroll-mt-36 bg-white border border-slate-200 rounded-2xl p-6 sm:p-10 space-y-5"
           >
             <div className="flex items-center gap-3 border-b border-slate-200 pb-4">
-              <FileCheck2 className="w-6 h-6 text-[#0072CE] shrink-0" aria-hidden="true" />
-              <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2240]">
+              <FileCheck2 className="w-6 h-6 text-[#1A4A8A] shrink-0" aria-hidden="true" />
+              <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2A5E]">
                 04. Governance &amp; Organizational Leadership
               </h2>
             </div>
@@ -263,7 +263,7 @@ export function TransparencyPage() {
                 <dt className="text-xs uppercase tracking-wider text-slate-500 font-semibold">
                   Organization Name
                 </dt>
-                <dd className="mt-1 font-medium text-[#0A2240]">
+                <dd className="mt-1 font-medium text-[#0A2A5E]">
                   {ORGANIZATION_INFO.fullName}
                 </dd>
               </div>
@@ -271,7 +271,7 @@ export function TransparencyPage() {
                 <dt className="text-xs uppercase tracking-wider text-slate-500 font-semibold">
                   Founder &amp; Executive Leadership
                 </dt>
-                <dd className="mt-1 font-medium text-[#0A2240]">
+                <dd className="mt-1 font-medium text-[#0A2A5E]">
                   {ORGANIZATION_INFO.founder} · Founder &amp; Executive Director
                 </dd>
               </div>
@@ -279,13 +279,13 @@ export function TransparencyPage() {
                 <dt className="text-xs uppercase tracking-wider text-slate-500 font-semibold">
                   Operating Base
                 </dt>
-                <dd className="mt-1 font-medium text-[#0A2240]">{location}</dd>
+                <dd className="mt-1 font-medium text-[#0A2A5E]">{location}</dd>
               </div>
               <div className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200">
                 <dt className="text-xs uppercase tracking-wider text-slate-500 font-semibold">
                   Official Website &amp; Inquiries
                 </dt>
-                <dd className="mt-1 font-medium text-[#0A2240]">
+                <dd className="mt-1 font-medium text-[#0A2A5E]">
                   www.grseirefugeesports.org · {generalEmail}
                 </dd>
               </div>
@@ -298,25 +298,25 @@ export function TransparencyPage() {
             className="scroll-mt-36 bg-white border border-slate-200 rounded-2xl p-6 sm:p-10 space-y-4"
           >
             <div className="flex items-center gap-3 border-b border-slate-200 pb-4">
-              <Lock className="w-6 h-6 text-[#15803D] shrink-0" aria-hidden="true" />
-              <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2240]">
+              <Lock className="w-6 h-6 text-[#27AE60] shrink-0" aria-hidden="true" />
+              <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2A5E]">
                 05. Privacy Policy
               </h2>
             </div>
 
             <div className="space-y-3 text-sm sm:text-base text-slate-700 leading-relaxed">
               <p>
-                <strong className="text-[#0A2240]">Information We Collect:</strong> When you submit our Contact Form, Partnership Inquiry Form, or Newsletter Subscription, GRSEI collects only the details you voluntarily provide (such as your name, email address, organization name, and message).
+                <strong className="text-[#0A2A5E]">Information We Collect:</strong> When you submit our Contact Form, Partnership Inquiry Form, or Newsletter Subscription, GRSEI collects only the details you voluntarily provide (such as your name, email address, organization name, and message).
               </p>
               <p>
-                <strong className="text-[#0A2240]">How We Use Your Data:</strong> Information is used solely to respond to your inquiry, coordinate community programmes or partnerships, and deliver requested newsletter updates. We never sell or rent supporter or participant contact lists.
+                <strong className="text-[#0A2A5E]">How We Use Your Data:</strong> Information is used solely to respond to your inquiry, coordinate community programmes or partnerships, and deliver requested newsletter updates. We never sell or rent supporter or participant contact lists.
               </p>
               <p>
-                <strong className="text-[#0A2240]">Donations &amp; Analytics:</strong> Online donations are processed directly on GlobalGiving under GlobalGiving&apos;s privacy and PCI security controls. Aggregate website measurements respect browser consent settings.
+                <strong className="text-[#0A2A5E]">Donations &amp; Analytics:</strong> Online donations are processed directly on GlobalGiving under GlobalGiving&apos;s privacy and PCI security controls. Aggregate website measurements respect browser consent settings.
               </p>
               <p>
-                <strong className="text-[#0A2240]">Your Rights &amp; Data Deletion:</strong> You may request access, correction, or deletion of your inquiry or newsletter subscription at any time by writing to{' '}
-                <a href={`mailto:${generalEmail}`} className="text-[#0072CE] font-medium hover:underline">
+                <strong className="text-[#0A2A5E]">Your Rights &amp; Data Deletion:</strong> You may request access, correction, or deletion of your inquiry or newsletter subscription at any time by writing to{' '}
+                <a href={`mailto:${generalEmail}`} className="text-[#1A4A8A] font-medium hover:underline">
                   {generalEmail}
                 </a>
                 .
@@ -330,27 +330,27 @@ export function TransparencyPage() {
             className="scroll-mt-36 bg-white border border-slate-200 rounded-2xl p-6 sm:p-10 space-y-4"
           >
             <div className="flex items-center gap-3 border-b border-slate-200 pb-4">
-              <ScrollText className="w-6 h-6 text-[#D97706] shrink-0" aria-hidden="true" />
-              <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2240]">
+              <ScrollText className="w-6 h-6 text-[#E67E22] shrink-0" aria-hidden="true" />
+              <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0A2A5E]">
                 06. Terms of Use
               </h2>
             </div>
 
             <div className="space-y-3 text-sm sm:text-base text-slate-700 leading-relaxed">
               <p>
-                <strong className="text-[#0A2240]">Mission-Aligned Use:</strong> This website (<span className="font-mono text-sm text-[#0072CE]">www.grseirefugeesports.org</span>) is published by {ORGANIZATION_INFO.fullName}. All public articles, programme descriptions, and photographs are shared to inform supporters, partners, and communities.
+                <strong className="text-[#0A2A5E]">Mission-Aligned Use:</strong> This website (<span className="font-mono text-sm text-[#1A4A8A]">www.grseirefugeesports.org</span>) is published by {ORGANIZATION_INFO.fullName}. All public articles, programme descriptions, and photographs are shared to inform supporters, partners, and communities.
               </p>
               <p>
-                <strong className="text-[#0A2240]">Respectful Conduct:</strong> Inquiries, volunteer applications, and partnership proposals submitted through this website must be truthful and aligned with humanitarian and safeguarding norms.
+                <strong className="text-[#0A2A5E]">Respectful Conduct:</strong> Inquiries, volunteer applications, and partnership proposals submitted through this website must be truthful and aligned with humanitarian and safeguarding norms.
               </p>
               <p>
-                <strong className="text-[#0A2240]">External Links:</strong> Links to GlobalGiving, YouTube, WhatsApp, or partner websites lead to third-party platforms governed by their own terms and privacy policies.
+                <strong className="text-[#0A2A5E]">External Links:</strong> Links to GlobalGiving, YouTube, WhatsApp, or partner websites lead to third-party platforms governed by their own terms and privacy policies.
               </p>
             </div>
           </article>
 
           {/* Direct Contact Callout */}
-          <div className="p-6 sm:p-8 rounded-2xl bg-[#0A2240] text-white flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="p-6 sm:p-8 rounded-2xl bg-[#0A2A5E] text-white flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-1.5">
               <h2 className="font-serif text-2xl font-semibold">
                 Questions About Governance, Safeguarding, or Partnerships?
@@ -362,7 +362,7 @@ export function TransparencyPage() {
             <div className="flex flex-wrap gap-3 shrink-0">
               <a
                 href={`mailto:${generalEmail}`}
-                className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#0072CE] hover:bg-[#005CA8] rounded-lg transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#1A4A8A] hover:bg-[#005CA8] rounded-lg transition-colors"
               >
                 <Mail className="w-4 h-4" aria-hidden="true" />
                 <span>Email GRSEI</span>
@@ -371,7 +371,7 @@ export function TransparencyPage() {
                 href={site?.whatsappUrl || ORGANIZATION_INFO.whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#27AE60] hover:bg-[#219150] rounded-lg transition-colors"
               >
                 <Phone className="w-4 h-4" aria-hidden="true" />
                 <span>WhatsApp</span>

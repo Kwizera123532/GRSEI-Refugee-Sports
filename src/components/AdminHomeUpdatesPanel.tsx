@@ -183,10 +183,10 @@ export function AdminHomeUpdatesPanel({
       {/* Header Banner */}
       <div className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#15803D]">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#27AE60]">
             Live Home Control
           </p>
-          <h2 className="font-serif text-2xl font-semibold text-[#0A2240]">
+          <h2 className="font-serif text-2xl font-semibold text-[#0A2A5E]">
             Home Updates &amp; Spotlight Posts ({updates.length})
           </h2>
           <p className="text-sm text-slate-600 mt-0.5">
@@ -195,7 +195,7 @@ export function AdminHomeUpdatesPanel({
         </div>
         <Link
           to="/"
-          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-[#0A2240] bg-slate-100 hover:bg-slate-200 rounded-lg self-start sm:self-auto"
+          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-[#0A2A5E] bg-slate-100 hover:bg-slate-200 rounded-lg self-start sm:self-auto"
         >
           <span>View Live Home Page</span>
           <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
@@ -208,14 +208,14 @@ export function AdminHomeUpdatesPanel({
         className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-5 shadow-xs"
       >
         <div className="flex items-center justify-between">
-          <h3 className="font-serif text-xl font-semibold text-[#0A2240]">
+          <h3 className="font-serif text-xl font-semibold text-[#0A2A5E]">
             {editingId ? 'Edit Home Post' : 'Publish a New Update to Home'}
           </h3>
           {editingId && (
             <button
               type="button"
               onClick={resetForm}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-[#0A2240] cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-[#0A2A5E] cursor-pointer"
             >
               <X className="w-4 h-4" /> Cancel Edit
             </button>
@@ -234,7 +234,7 @@ export function AdminHomeUpdatesPanel({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Thank You for Supporting 150+ Holiday Meals!"
-              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0A2240] focus:outline-none"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0A2A5E] focus:outline-none"
             />
           </div>
           <div className="space-y-1.5">
@@ -245,7 +245,7 @@ export function AdminHomeUpdatesPanel({
               id="hu-category"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:border-[#0A2240] focus:outline-none"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:border-[#0A2A5E] focus:outline-none"
             >
               {UPDATE_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -267,7 +267,7 @@ export function AdminHomeUpdatesPanel({
               value={personOrTag}
               onChange={(e) => setPersonOrTag(e.target.value)}
               placeholder="e.g. Community Partner, Jean Paul, GlobalGiving..."
-              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0A2240] focus:outline-none"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0A2A5E] focus:outline-none"
             />
           </div>
           <div className="space-y-1.5">
@@ -280,7 +280,7 @@ export function AdminHomeUpdatesPanel({
               type="file"
               accept="image/*"
               onChange={(e) => setImageFile(e.target.files?.[0] || null)}
-              className="w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#0A2240] file:text-white cursor-pointer"
+              className="w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#0A2A5E] file:text-white cursor-pointer"
             />
           </div>
         </div>
@@ -296,7 +296,7 @@ export function AdminHomeUpdatesPanel({
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder="Write what happened, who you are celebrating, or what support GRSEI received..."
-            className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0A2240] focus:outline-none"
+            className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0A2A5E] focus:outline-none"
           />
         </div>
 
@@ -311,7 +311,7 @@ export function AdminHomeUpdatesPanel({
               value={linkUrl}
               onChange={(e) => setLinkUrl(e.target.value)}
               placeholder="/donate or https://..."
-              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0A2240] focus:outline-none"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0A2A5E] focus:outline-none"
             />
           </div>
           <div className="space-y-1.5">
@@ -324,7 +324,7 @@ export function AdminHomeUpdatesPanel({
               value={linkLabel}
               onChange={(e) => setLinkLabel(e.target.value)}
               placeholder="e.g. Support This Campaign"
-              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0A2240] focus:outline-none"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:border-[#0A2A5E] focus:outline-none"
             />
           </div>
         </div>
@@ -337,14 +337,14 @@ export function AdminHomeUpdatesPanel({
               onChange={(e) => setPinned(e.target.checked)}
               className="rounded border-slate-300"
             />
-            <Pin className="w-4 h-4 text-[#D97706]" aria-hidden="true" />
+            <Pin className="w-4 h-4 text-[#E67E22]" aria-hidden="true" />
             <span>Pin to the front of Home updates</span>
           </label>
 
           <button
             type="submit"
             disabled={publishing || savingCms}
-            className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 rounded-xl cursor-pointer"
+            className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-semibold text-white bg-[#27AE60] hover:bg-[#219150] disabled:opacity-60 rounded-xl cursor-pointer"
           >
             {editingId ? <Save className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
             <span>
@@ -360,7 +360,7 @@ export function AdminHomeUpdatesPanel({
 
       {/* Existing Posts List */}
       <div className="space-y-3">
-        <h3 className="font-serif text-lg font-semibold text-[#0A2240]">
+        <h3 className="font-serif text-lg font-semibold text-[#0A2A5E]">
           Your Published &amp; Draft Home Posts
         </h3>
         {updates.length === 0 ? (
@@ -387,11 +387,11 @@ export function AdminHomeUpdatesPanel({
                 <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-                      <span className="text-[#15803D]">{item.category}</span>
-                      {item.pinned && <span className="text-[#D97706]">· Pinned</span>}
+                      <span className="text-[#27AE60]">{item.category}</span>
+                      {item.pinned && <span className="text-[#E67E22]">· Pinned</span>}
                       {!item.published && <span className="text-slate-400">· Hidden Draft</span>}
                     </div>
-                    <h4 className="font-serif text-lg font-semibold text-[#0A2240]">
+                    <h4 className="font-serif text-lg font-semibold text-[#0A2A5E]">
                       {item.title}
                     </h4>
                     <p className="text-sm text-slate-600 line-clamp-3">{item.message}</p>
