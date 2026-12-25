@@ -392,53 +392,37 @@ export function HomePage() {
       {/* 4. High-Quality 3D Right-to-Left Menu Slider */}
       <DiscoverMenuSlider />
 
-      {/* 4b. Premium Collaboration & Trust — partner content remains admin-managed */}
+      {/* 4b. Refined partner showcase — content remains admin-managed */}
       {homePartners.length > 0 && (
         <section
-          className="relative isolate overflow-hidden border-y border-violet-300/15 bg-[#070611] py-20 sm:py-28 text-white"
+          className="relative isolate overflow-hidden border-y border-slate-200 bg-[#f7f8f5] py-16 text-[#10243b] sm:py-24"
           aria-label="Partners and Collaborating Organizations"
         >
           <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-            <div className="absolute -left-36 top-0 h-96 w-96 rounded-full bg-fuchsia-600/20 blur-[110px]" />
-            <div className="absolute -right-32 top-20 h-96 w-96 rounded-full bg-blue-600/20 blur-[120px]" />
-            <div className="absolute bottom-0 left-1/3 h-72 w-96 rounded-full bg-violet-600/10 blur-[100px]" />
-            <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.10)_0.7px,transparent_0.7px)] [background-size:22px_22px] opacity-[0.12]" />
+            <div className="absolute -left-40 top-0 h-96 w-96 rounded-full bg-emerald-200/35 blur-[100px]" />
+            <div className="absolute -right-32 bottom-0 h-96 w-96 rounded-full bg-amber-100/70 blur-[110px]" />
+            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-700/20 to-transparent" />
           </div>
 
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mb-12 flex flex-col gap-7 lg:mb-14 lg:flex-row lg:items-end lg:justify-between">
-              <div className="max-w-3xl space-y-5">
-                <div className="inline-flex items-center gap-2 rounded-full border border-fuchsia-300/25 bg-white/[0.06] px-4 py-2 shadow-[0_0_30px_rgba(217,70,239,0.10)] backdrop-blur-xl">
-                  <span className="h-2 w-2 rounded-full bg-fuchsia-400 shadow-[0_0_12px_rgba(232,121,249,0.9)]" />
-                  <span className="text-[11px] font-bold uppercase tracking-[0.24em] text-fuchsia-200">
-                    Collaboration &amp; Trust
-                  </span>
-                </div>
-                <h2 className="max-w-3xl text-3xl font-semibold leading-[1.12] tracking-tight text-white sm:text-4xl lg:text-5xl">
-                  Stronger Together.{" "}
-                  <span className="bg-gradient-to-r from-fuchsia-300 via-violet-300 to-cyan-300 bg-clip-text text-transparent">
-                    Creating Lasting Impact.
-                  </span>
-                </h2>
-                <p className="max-w-2xl text-base leading-7 text-slate-300 sm:text-lg sm:leading-8">
-                  Partners &amp; Collaborating Organizations
-                  <span className="mt-2 block text-sm leading-6 text-slate-400 sm:text-base">
-                    Organizations and networks standing alongside GRSEI to uplift refugee and vulnerable children, youth, and families in Giharo.
-                  </span>
-                </p>
+            <div className="mx-auto mb-11 max-w-3xl text-center sm:mb-14">
+              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-800/15 bg-white/80 px-4 py-2 shadow-sm">
+                <Handshake className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-800 sm:text-xs">
+                  Collaboration &amp; Trust
+                </span>
               </div>
-
-              <Link
-                to="/partners"
-                className="group inline-flex min-h-12 shrink-0 items-center justify-center gap-3 self-start rounded-xl border border-fuchsia-300/30 bg-gradient-to-r from-fuchsia-600 via-violet-600 to-blue-600 px-6 py-3 text-sm font-bold text-white shadow-[0_12px_35px_-12px_rgba(192,38,211,0.75)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_42px_-10px_rgba(59,130,246,0.55)] focus:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#070611]"
-              >
-                <Handshake className="h-4 w-4" aria-hidden="true" />
-                <span>Explore Our Partners</span>
-                <ExternalLink className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
-              </Link>
+              <h2 className="font-serif text-3xl font-semibold leading-tight tracking-tight text-[#10243b] sm:text-4xl lg:text-5xl">
+                Stronger Together.
+                <span className="mt-1 block text-emerald-800">Creating Lasting Impact.</span>
+              </h2>
+              <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base sm:leading-8">
+                We value the organizations and networks working alongside GRSEI to expand opportunity, dignity, and hope for refugee and vulnerable children, young people, and families in Giharo.
+              </p>
+              <div className="mx-auto mt-7 h-1 w-16 rounded-full bg-gradient-to-r from-emerald-700 to-amber-500" />
             </div>
 
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
               {homePartners.map((partner) => {
                 const safeLogo =
                   partner.logoUrl &&
@@ -453,71 +437,79 @@ export function HomePage() {
                 return (
                   <article
                     key={partner.id}
-                    className="group relative flex min-h-[260px] flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.10] via-[#17102b]/90 to-[#0b1025]/95 p-6 shadow-[0_18px_55px_-28px_rgba(0,0,0,0.9)] backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:border-fuchsia-300/40 hover:shadow-[0_24px_65px_-28px_rgba(168,85,247,0.45)] sm:p-7"
+                    className="group relative flex min-h-[230px] flex-col rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_8px_28px_-20px_rgba(15,35,55,.35)] transition duration-300 hover:-translate-y-1 hover:border-emerald-700/30 hover:shadow-[0_18px_42px_-22px_rgba(15,75,55,.28)] sm:p-6"
                   >
-                    <div className="pointer-events-none absolute -right-16 -top-20 h-44 w-44 rounded-full bg-violet-500/10 blur-3xl transition duration-500 group-hover:bg-fuchsia-500/20" aria-hidden="true" />
-                    <div className="relative space-y-5">
-                      <div className="flex items-center gap-4">
-                        <div className="flex h-[68px] w-[68px] shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-white/[0.08] p-3 shadow-inner shadow-white/5">
-                          {safeLogo ? (
-                            <img
-                              src={safeLogo}
-                              alt={`${partner.name} logo`}
-                              className="h-full w-full object-contain"
-                              loading="lazy"
-                            />
-                          ) : (
-                            <Handshake className="h-7 w-7 text-violet-200" aria-hidden="true" />
-                          )}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-300/90">
-                            GRSEI Partner
-                          </p>
-                          <h3 className="break-words text-lg font-semibold leading-snug text-white sm:text-xl">
-                            {partner.name}
-                          </h3>
-                          <p className="mt-1 truncate text-xs font-medium text-fuchsia-200">
+                    <div className="flex items-start gap-4">
+                      <div className="flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-xl border border-slate-100 bg-[#f8faf8] p-3">
+                        {safeLogo ? (
+                          <img
+                            src={safeLogo}
+                            alt={`${partner.name} logo`}
+                            className="h-full w-full object-contain"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <Handshake className="h-8 w-8 text-emerald-700" aria-hidden="true" />
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1 pt-1">
+                        <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-700">
+                          GRSEI Collaborator
+                        </p>
+                        <h3 className="break-words text-lg font-semibold leading-snug text-[#10243b] sm:text-xl">
+                          {partner.name}
+                        </h3>
+                        {partner.sector && (
+                          <p className="mt-1.5 text-xs font-medium text-slate-500">
                             {partner.sector}
                           </p>
-                        </div>
+                        )}
                       </div>
-                      <p className="text-sm leading-7 text-slate-300">
-                        {partner.relationshipNote}
-                      </p>
                     </div>
 
-                    {safeSite ? (
-                      <a
-                        href={safeSite}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="relative mt-6 inline-flex items-center justify-between gap-3 border-t border-white/10 pt-4 text-sm font-semibold text-cyan-200 transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-300"
-                      >
-                        <span>Visit organization website</span>
-                        <span className="flex h-8 w-8 items-center justify-center rounded-full border border-cyan-200/20 bg-cyan-300/10 transition duration-300 group-hover:translate-x-1 group-hover:bg-fuchsia-400/20">
-                          <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                        </span>
-                      </a>
-                    ) : (
-                      <div className="mt-6 border-t border-white/10 pt-4 text-xs font-medium uppercase tracking-[0.14em] text-slate-500">
-                        Building opportunities together
-                      </div>
+                    {partner.relationshipNote && (
+                      <p className="mt-5 flex-1 text-sm leading-7 text-slate-600">
+                        {partner.relationshipNote}
+                      </p>
                     )}
+
+                    <div className="mt-5 border-t border-slate-100 pt-4">
+                      {safeSite ? (
+                        <a
+                          href={safeSite}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-800 transition-colors hover:text-emerald-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                        >
+                          Visit organization website
+                          <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                        </a>
+                      ) : (
+                        <span className="text-xs font-medium text-slate-400">
+                          Working together for lasting impact
+                        </span>
+                      )}
+                    </div>
                   </article>
                 );
               })}
             </div>
 
-            <div className="mt-10 flex flex-col items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.04] px-6 py-5 text-center backdrop-blur-lg sm:flex-row sm:text-left">
-              <p className="text-sm leading-6 text-slate-300">
-                Interested in standing with young people and families in Giharo?
-              </p>
+            <div className="mt-9 flex flex-col items-center justify-between gap-4 rounded-2xl border border-emerald-900/10 bg-white/80 px-5 py-5 shadow-sm sm:flex-row sm:px-7">
+              <div className="text-center sm:text-left">
+                <p className="text-sm font-semibold text-[#10243b]">
+                  Interested in partnering with GRSEI?
+                </p>
+                <p className="mt-1 text-xs leading-5 text-slate-500 sm:text-sm">
+                  Let’s work together to create meaningful opportunities for young people and families.
+                </p>
+              </div>
               <Link
                 to="/contact"
-                className="inline-flex items-center gap-2 text-sm font-bold text-fuchsia-200 transition-colors hover:text-white"
+                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#12633f] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#0d5032] focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2"
               >
-                Start a conversation <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                Discuss a Partnership
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
           </div>
