@@ -29,6 +29,7 @@ export function TalentUnboundPage() {
         description="Discover GRSEI's creative youth showcase within our Talent Development & Creative Arts pillar, featuring Milcash, Black Comedy, and community dance and art in Giharo, Burundi."
       />
 
+      <div className="talent-unbound-theme">
       {/* Editorial Hero with Subtle Festive Lights */}
       <section className="relative overflow-hidden grsei-wash-seasonal text-white">
         <div
@@ -96,6 +97,7 @@ export function TalentUnboundPage() {
         config={talentConfig}
         onScrollToSection={scrollToSection}
       />
+      </div>
     </>
   );
 }
