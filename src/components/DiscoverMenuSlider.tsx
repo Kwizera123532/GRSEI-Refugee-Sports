@@ -94,9 +94,9 @@ export function DiscoverMenuSlider() {
   return (
     <section
       className="relative py-16 sm:py-24 bg-gradient-to-b from-white via-[#FAF8F5] to-white overflow-hidden border-b border-slate-200/80"
-      aria-label="Discover More Menu Slider"
+      aria-label="Discover More sections"
     >
-      {/* Ambient soft warm lighting behind the 3D stage */}
+      {/* Soft ambient lighting behind the Discover More cards */}
       <div
         className="pointer-events-none absolute -top-24 left-1/4 w-96 h-96 rounded-full bg-amber-300/12 blur-3xl"
         aria-hidden="true"
@@ -120,7 +120,7 @@ export function DiscoverMenuSlider() {
         </div>
       </div>
 
-      {/* Stable responsive card grid — no automatic horizontal movement */}
+      {/* Stable responsive card grid — cards stay in place */}
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {SLIDE_ITEMS.map((item) => {
@@ -132,7 +132,7 @@ export function DiscoverMenuSlider() {
                 className="grsei-slider-3d-card group min-w-0 rounded-2xl overflow-hidden flex flex-col justify-between"
               >
                 <div>
-                  {/* High-Resolution 3D Media Header */}
+                  {/* Card image */}
                   <div className="relative h-44 sm:h-48 overflow-hidden bg-[#06152B]">
                     <ResilientImage
                       src={item.image}
@@ -154,7 +154,7 @@ export function DiscoverMenuSlider() {
                     </div>
                   </div>
 
-                  {/* Crisp Card Copy */}
+                  {/* Section description */}
                   <div className="p-6 space-y-2.5">
                     <h3 className="font-serif text-xl sm:text-[1.35rem] font-semibold text-[#0A2240] group-hover:text-[#15803D] transition-colors">
                       {item.title}
