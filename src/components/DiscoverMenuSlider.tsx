@@ -93,18 +93,21 @@ export function DiscoverMenuSlider() {
 
   return (
     <section
-      className="relative py-16 sm:py-24 bg-gradient-to-b from-white via-[#FAF8F5] to-white overflow-hidden border-b border-slate-200/80"
+      className="relative isolate py-16 sm:py-24 overflow-hidden border-y border-white/15 bg-[#123b28]"
       aria-label="Discover More sections"
     >
-      {/* Soft ambient lighting behind the Discover More cards */}
-      <div
-        className="pointer-events-none absolute -top-24 left-1/4 w-96 h-96 rounded-full bg-amber-300/12 blur-3xl"
-        aria-hidden="true"
-      />
-      <div
-        className="pointer-events-none absolute -bottom-24 right-1/4 w-96 h-96 rounded-full bg-emerald-400/10 blur-3xl"
-        aria-hidden="true"
-      />
+      {/* Subtle football-pitch turf backdrop, limited to this section only */}
+      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
+        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(8,38,25,0.82),rgba(17,82,48,0.72),rgba(8,38,25,0.84))]" />
+        <div className="absolute inset-0 opacity-35 bg-[repeating-linear-gradient(90deg,rgba(120,190,115,0.16)_0px,rgba(120,190,115,0.16)_90px,rgba(3,42,25,0.12)_90px,rgba(3,42,25,0.12)_180px)]" />
+        <div className="absolute inset-5 sm:inset-8 rounded-[28px] border border-white/20" />
+        <div className="absolute left-1/2 top-1/2 h-48 w-48 sm:h-64 sm:w-64 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/20" />
+        <div className="absolute left-1/2 top-0 bottom-0 w-px -translate-x-1/2 bg-white/15" />
+        <div className="absolute left-5 right-5 sm:left-8 sm:right-8 top-1/2 h-px bg-white/10" />
+        <div className="absolute -left-24 top-1/2 h-64 w-64 -translate-y-1/2 rounded-full bg-emerald-300/10 blur-3xl" />
+        <div className="absolute -right-24 bottom-0 h-72 w-72 rounded-full bg-lime-300/10 blur-3xl" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#061b12]/25 via-transparent to-[#061b12]/40" />
+      </div>
 
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
         <div className="max-w-2xl space-y-2.5">
