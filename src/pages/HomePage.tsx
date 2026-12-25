@@ -1,20 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight,
-  ExternalLink,
-  HeartHandshake,
-  UtensilsCrossed,
-  Handshake,
-  Users,
-  Trophy,
-  TrendingUp,
-  Dribbble,
-  Palette,
-  Laptop,
-  GraduationCap,
-  Heart,
-  Pin,
+  ArrowRight, ExternalLink, HeartHandshake, Users, Trophy, TrendingUp,
+  Dribbble, Palette, Laptop, GraduationCap, Heart, Handshake, ShieldCheck,
+  BookOpen, Globe2, MapPin, Mail,
 } from 'lucide-react';
 import { useCms } from '../context/CmsContext';
 import { GENERATED_IMAGES, ORGANIZATION_INFO, VERIFIED_IMPACT_STATS } from '../data/defaults';
@@ -22,600 +11,197 @@ import { isSafeHttpUrl } from '../lib/supabase';
 import { trackDonationCheckoutInitiated } from '../lib/googleAds';
 import { ResilientImage } from '../components/ResilientImage';
 import { SeoHead } from '../components/SeoHead';
-import { FestiveLights } from '../components/FestiveLights';
-import { DiscoverMenuSlider } from '../components/DiscoverMenuSlider';
 
 export function HomePage() {
   const { cms } = useCms();
   const hp = cms.homepage;
-
-  const heroImg =
-    hp.heroImageUrl && (isSafeHttpUrl(hp.heroImageUrl) || hp.heroImageUrl.startsWith('/'))
-      ? hp.heroImageUrl
-      : GENERATED_IMAGES.heroPitchUnity;
-
-  const primaryDonateUrl = ORGANIZATION_INFO.globalGivingUrl;
-  const publishedUpdates = (cms.homeUpdates || [])
+  const heroImg = hp.heroImageUrl && (isSafeHttpUrl(hp.heroImageUrl) || hp.heroImageUrl.startsWith('/'))
+    ? hp.heroImageUrl : GENERATED_IMAGES.heroPitchUnity;
+  const donateUrl = ORGANIZATION_INFO.globalGivingUrl;
+  const updates = (cms.homeUpdates || [])
     .filter((item) => item.published)
     .sort((a, b) => {
       if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
       return (b.createdAt || '').localeCompare(a.createdAt || '');
-    })
-    .slice(0, 6);
-  const homePartners = cms.partners || [];
-  const featuredFrameworkPartners = homePartners.filter((partner) =>
-    ['ref-unhcr', 'ref-global-compact-on-refugees'].includes(partner.id)
-  );
-  const otherHomePartners = homePartners.filter(
-    (partner) => !['ref-unhcr', 'ref-global-compact-on-refugees'].includes(partner.id)
-  );
+    }).slice(0, 3);
+  const partners = cms.partners || [];
+  const featuredPartners = partners.filter((p) => ['ref-unhcr', 'ref-global-compact-on-refugees'].includes(p.id));
+  const otherPartners = partners.filter((p) => !['ref-unhcr', 'ref-global-compact-on-refugees'].includes(p.id));
+  const pillars = [
+    { title: 'Sport for Development', text: 'Using football and sport to build confidence, teamwork and inclusion.', icon: Dribbble },
+    { title: 'Talent Development & Creative Arts', text: 'Creating space for music, dance, performance and young creative voices.', icon: Palette },
+    { title: 'Digital Skills & Technology', text: 'Building practical digital literacy and safer access to technology.', icon: Laptop },
+    { title: 'Education & Leadership', text: 'Encouraging learning, mentorship and responsible youth leadership.', icon: GraduationCap },
+    { title: 'Women’s Skills & Livelihoods', text: 'Supporting practical skills, livelihoods and stronger family resilience.', icon: Heart },
+    { title: 'Peacebuilding & Community Action', text: 'Bringing refugee and host communities together through dialogue and action.', icon: Handshake },
+  ];
 
   return (
-    <>
-      <SeoHead
-        title="GRSEI – Empowering Young Lives. Building Peace."
-        description="Support refugee and vulnerable children in Giharo, Burundi with a Christmas & New Year meal and year-round opportunity through sports, education, creative arts, and peacebuilding."
-      />
+    <main className="grsei-institutional-home">
+      <style>{`
+        .grsei-institutional-home{--gr-navy:#09264a;--gr-deep:#061b36;--gr-green:#167443;--gr-gold:#e5ad28;--gr-ink:#172b42;--gr-muted:#5c6b7b;--gr-line:#dce5eb;background:#fff;color:var(--gr-ink);font-family:Arial,Helvetica,sans-serif}
+        .grsei-institutional-home *{box-sizing:border-box}
+        .grsei-institutional-home h1,.grsei-institutional-home h2,.grsei-institutional-home h3{font-family:Georgia,'Times New Roman',serif;letter-spacing:-.02em}
+        .grsei-institutional-home p{line-height:1.75}
+        .grsei-institutional-home .gr-wrap{width:min(1180px,calc(100% - 40px));margin-inline:auto}
+        .grsei-institutional-home .gr-kicker{font-size:.76rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--gr-green)}
+        .grsei-institutional-home .gr-section{padding:76px 0}
+        .grsei-institutional-home .gr-section-title{font-size:clamp(2rem,4vw,3rem);line-height:1.12;color:var(--gr-navy);margin:10px 0 14px}
+        .grsei-institutional-home .gr-lead{font-size:1.05rem;color:var(--gr-muted);max-width:760px;margin-inline:auto}
+        .grsei-institutional-home .gr-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:12px 21px;border-radius:5px;font-weight:750;font-size:.94rem;text-decoration:none;transition:background .18s ease,transform .18s ease}
+        .grsei-institutional-home .gr-btn:hover{transform:translateY(-2px)}
+        .grsei-institutional-home .gr-btn-primary{background:var(--gr-gold);color:#14243a;border:1px solid #d59a13}
+        .grsei-institutional-home .gr-btn-outline{border:1px solid rgba(255,255,255,.72);color:#fff;background:rgba(4,22,44,.25)}
+        .grsei-institutional-home .gr-hero{position:relative;min-height:560px;display:flex;align-items:center;overflow:hidden;background:var(--gr-deep);color:#fff}
+        .grsei-institutional-home .gr-hero-photo{position:absolute;inset:0}
+        .grsei-institutional-home .gr-hero-photo img{width:100%;height:100%;object-fit:cover;object-position:center}
+        .grsei-institutional-home .gr-hero-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(4,22,44,.94) 0%,rgba(4,22,44,.83) 43%,rgba(4,22,44,.18) 100%),linear-gradient(0deg,rgba(4,22,44,.35),transparent 50%)}
+        .grsei-institutional-home .gr-hero-inner{position:relative;z-index:1;padding:90px 0 100px}
+        .grsei-institutional-home .gr-hero-copy{max-width:650px}
+        .grsei-institutional-home .gr-hero h1{font-size:clamp(2.7rem,6.2vw,5.15rem);line-height:1.02;color:#fff;margin:18px 0 22px;font-weight:700}
+        .grsei-institutional-home .gr-hero h1 span{color:#f3c64d}
+        .grsei-institutional-home .gr-hero p{font-size:clamp(1rem,1.5vw,1.2rem);max-width:610px;color:#f1f5f8;margin:0 0 28px}
+        .grsei-institutional-home .gr-eyebrow{display:inline-flex;align-items:center;gap:9px;color:#f6d46f;font-size:.78rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+        .grsei-institutional-home .gr-hero-actions{display:flex;flex-wrap:wrap;gap:12px}
+        .grsei-institutional-home .gr-stats{position:relative;z-index:2;margin-top:-42px}
+        .grsei-institutional-home .gr-stat-panel{display:grid;grid-template-columns:repeat(3,1fr);background:var(--gr-navy);color:#fff;border-bottom:5px solid var(--gr-green);box-shadow:0 14px 35px rgba(8,31,56,.15)}
+        .grsei-institutional-home .gr-stat{padding:26px 28px;display:flex;align-items:center;justify-content:center;gap:16px;border-right:1px solid rgba(255,255,255,.25)}
+        .grsei-institutional-home .gr-stat:last-child{border:0}
+        .grsei-institutional-home .gr-stat svg{width:32px;height:32px;color:#f3c64d;flex:none}
+        .grsei-institutional-home .gr-stat strong{display:block;color:#f3c64d;font-size:2rem;line-height:1.1}
+        .grsei-institutional-home .gr-stat span{display:block;margin-top:5px;font-size:.9rem;color:#f5f7fa}
+        .grsei-institutional-home .gr-pillar-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:38px}
+        .grsei-institutional-home .gr-pillar{padding:27px 25px;border:1px solid var(--gr-line);border-top:4px solid var(--gr-green);background:#fff;box-shadow:0 8px 24px rgba(16,44,68,.055);min-height:210px}
+        .grsei-institutional-home .gr-pillar svg{width:31px;height:31px;color:var(--gr-green);margin-bottom:18px}
+        .grsei-institutional-home .gr-pillar h3{font-size:1.25rem;line-height:1.25;color:var(--gr-navy);margin:0 0 10px}
+        .grsei-institutional-home .gr-pillar p{font-size:.94rem;color:var(--gr-muted);margin:0}
+        .grsei-institutional-home .gr-story{display:grid;grid-template-columns:1fr 1fr;gap:55px;align-items:center}
+        .grsei-institutional-home .gr-story-image{height:390px;overflow:hidden;background:#e8eef1}
+        .grsei-institutional-home .gr-story-image img{width:100%;height:100%;object-fit:cover}
+        .grsei-institutional-home .gr-story-copy h2{font-size:clamp(2rem,4vw,3rem);line-height:1.13;color:var(--gr-navy);margin:12px 0 18px}
+        .grsei-institutional-home .gr-story-copy p{color:var(--gr-muted);font-size:1rem}
+        .grsei-institutional-home .gr-partners{background:#f4f7f6;border-block:1px solid var(--gr-line)}
+        .grsei-institutional-home .gr-featured-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;max-width:980px;margin:38px auto 0}
+        .grsei-institutional-home .gr-featured{background:#fff;border:1px solid #d7e1e4;padding:30px 32px;min-height:330px;display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:center;box-shadow:0 8px 24px rgba(16,44,68,.05)}
+        .grsei-institutional-home .gr-featured-logo{height:130px;width:100%;display:flex;align-items:center;justify-content:center}
+        .grsei-institutional-home .gr-featured-logo img{max-width:100%;max-height:100%;object-fit:contain}
+        .grsei-institutional-home .gr-logo-pending{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#f7f9fa;border:1px dashed #c5d0d5;color:#6b7c88;font-size:.82rem;font-weight:800;letter-spacing:.1em}
+        .grsei-institutional-home .gr-featured h3{font-size:1.45rem;color:var(--gr-navy);margin:18px 0 8px}
+        .grsei-institutional-home .gr-featured p{font-size:.91rem;color:var(--gr-muted);max-width:600px;margin:0}
+        .grsei-institutional-home .gr-featured a,.grsei-institutional-home .gr-partner-link{margin-top:16px;color:var(--gr-green);font-weight:750;font-size:.9rem;text-decoration:underline;text-underline-offset:3px}
+        .grsei-institutional-home .gr-other-partners{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:24px}
+        .grsei-institutional-home .gr-other-partner{padding:20px;background:#fff;border:1px solid var(--gr-line);display:flex;gap:15px;align-items:flex-start}
+        .grsei-institutional-home .gr-other-logo{width:64px;height:64px;flex:none;display:grid;place-items:center;background:#f4f7f6;color:var(--gr-green)}
+        .grsei-institutional-home .gr-other-logo img{max-width:100%;max-height:100%;object-fit:contain}
+        .grsei-institutional-home .gr-other-partner h3{font-family:Arial,sans-serif;font-size:1rem;font-weight:750;color:var(--gr-navy);margin:0 0 6px}
+        .grsei-institutional-home .gr-other-partner p{font-size:.83rem;color:var(--gr-muted);line-height:1.6;margin:0}
+        .grsei-institutional-home .gr-updates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:34px}
+        .grsei-institutional-home .gr-update{border:1px solid var(--gr-line);background:#fff;overflow:hidden}
+        .grsei-institutional-home .gr-update-image{height:190px;background:#e8eef1}
+        .grsei-institutional-home .gr-update-image img{width:100%;height:100%;object-fit:cover}
+        .grsei-institutional-home .gr-update-body{padding:22px}
+        .grsei-institutional-home .gr-update h3{font-size:1.22rem;line-height:1.3;color:var(--gr-navy);margin:8px 0}
+        .grsei-institutional-home .gr-update p{font-size:.9rem;color:var(--gr-muted);margin:0}
+        .grsei-institutional-home .gr-cta-band{background:var(--gr-green);color:#fff;padding:44px 0}
+        .grsei-institutional-home .gr-cta-inner{display:flex;align-items:center;justify-content:space-between;gap:24px}
+        .grsei-institutional-home .gr-cta-band h2{font-size:clamp(1.7rem,3vw,2.4rem);line-height:1.2;color:#fff;margin:0}
+        .grsei-institutional-home .gr-contact-strip{background:#f4f7f6;padding:28px 0;color:var(--gr-ink)}
+        .grsei-institutional-home .gr-contact-items{display:flex;flex-wrap:wrap;gap:24px 40px;align-items:center}
+        .grsei-institutional-home .gr-contact-items a{color:var(--gr-navy);font-weight:650;text-decoration:none}
+        .grsei-institutional-home .gr-contact-items svg{display:inline-block;width:17px;height:17px;color:var(--gr-green);vertical-align:middle;margin-right:8px}
+        body:has(.grsei-institutional-home){background:#fff!important;color:var(--gr-ink)!important;background-image:none!important}
+        body:has(.grsei-institutional-home) .grsei-site-header{width:100%;max-width:none;border:0;border-radius:0;background:#fff!important;color:var(--gr-navy)!important;box-shadow:0 2px 12px rgba(8,31,56,.09);backdrop-filter:none}
+        body:has(.grsei-institutional-home) .grsei-site-header .text-white{color:var(--gr-navy)!important}
+        body:has(.grsei-institutional-home) .grsei-site-header nav a{color:var(--gr-navy)!important}
+        body:has(.grsei-institutional-home) .grsei-site-header nav a:hover{background:#edf4ef}
+        body:has(.grsei-institutional-home) .grsei-site-header .grsei-neon-cta{background:var(--gr-gold)!important;color:#14243a!important;box-shadow:none;border:1px solid #d59a13}
+        body:has(.grsei-institutional-home) footer{background:var(--gr-deep)!important;color:#edf2f6!important}
+        @media(max-width:800px){.grsei-institutional-home .gr-hero{min-height:500px}.grsei-institutional-home .gr-hero-inner{padding:75px 0 85px}.grsei-institutional-home .gr-stat{padding:20px 12px;gap:10px}.grsei-institutional-home .gr-stat strong{font-size:1.6rem}.grsei-institutional-home .gr-pillar-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grsei-institutional-home .gr-story{gap:30px}.grsei-institutional-home .gr-other-partners{grid-template-columns:repeat(2,minmax(0,1fr))}}
+        @media(max-width:600px){.grsei-institutional-home .gr-wrap{width:min(100% - 28px,1180px)}.grsei-institutional-home .gr-section{padding:54px 0}.grsei-institutional-home .gr-hero{min-height:540px}.grsei-institutional-home .gr-hero-shade{background:linear-gradient(90deg,rgba(4,22,44,.94),rgba(4,22,44,.68)),linear-gradient(0deg,rgba(4,22,44,.45),transparent)}.grsei-institutional-home .gr-hero-inner{padding:70px 0 82px}.grsei-institutional-home .gr-stats{margin-top:-28px}.grsei-institutional-home .gr-stat-panel{grid-template-columns:1fr}.grsei-institutional-home .gr-stat{justify-content:flex-start;padding:15px 22px;border-right:0;border-bottom:1px solid rgba(255,255,255,.2)}.grsei-institutional-home .gr-stat:last-child{border-bottom:0}.grsei-institutional-home .gr-stat svg{width:27px;height:27px}.grsei-institutional-home .gr-stat strong{font-size:1.55rem}.grsei-institutional-home .gr-pillar-grid,.grsei-institutional-home .gr-featured-grid,.grsei-institutional-home .gr-updates,.grsei-institutional-home .gr-other-partners{grid-template-columns:1fr}.grsei-institutional-home .gr-pillar{min-height:0}.grsei-institutional-home .gr-story{grid-template-columns:1fr;gap:26px}.grsei-institutional-home .gr-story-image{height:270px;order:0}.grsei-institutional-home .gr-featured{min-height:280px;padding:24px}.grsei-institutional-home .gr-featured-logo{height:110px}.grsei-institutional-home .gr-cta-inner{align-items:flex-start;flex-direction:column}.grsei-institutional-home .gr-contact-items{align-items:flex-start;flex-direction:column;gap:14px}}
+      `}</style>
 
-      {/* Premium GRSEI Aurora Glass Hero */}
-      <section className="grsei-home-hero relative isolate overflow-hidden text-white">
-        <div className="absolute inset-0">
-          <ResilientImage
-            src={heroImg}
-            alt="GRSEI children and young people taking part in sports and community activities in Giharo, Burundi"
-            className="h-full w-full object-cover object-center"
-            fallbackTitle="GRSEI Youth Sports and Community"
-          />
-          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(5,7,28,.96)_0%,rgba(7,9,38,.78)_42%,rgba(7,9,38,.28)_100%)]" aria-hidden="true" />
-          <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(5,7,28,.82)_0%,transparent_38%,rgba(5,7,28,.18)_100%)]" aria-hidden="true" />
-          <div className="grsei-aurora-orb grsei-aurora-orb-pink" aria-hidden="true" />
-          <div className="grsei-aurora-orb grsei-aurora-orb-blue" aria-hidden="true" />
-          <div className="grsei-aurora-grid" aria-hidden="true" />
-        </div>
+      <SeoHead title="GRSEI | Empowering Young Lives. Building Peace." description="GRSEI is a community-led initiative in Giharo, Burundi, supporting refugee and host-community children, youth and families through sport, education, creative arts, digital skills and peacebuilding." />
 
-        <div className="relative z-10 mx-auto max-w-[1440px] px-5 pb-8 pt-10 sm:px-8 sm:pt-14 lg:px-12 lg:pt-16">
-          <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(330px,.85fr)] lg:gap-10">
-            <div className="max-w-3xl space-y-5 sm:space-y-6">
-              <div className="grsei-hero-eyebrow inline-flex items-center gap-2 rounded-full px-4 py-2 text-[10px] font-bold uppercase tracking-[.13em] sm:text-xs">
-                <span className="h-2 w-2 rounded-full bg-cyan-300 shadow-[0_0_12px_#22d3ee]" />
-                Empowering Youth Through Sport, Education and Peace
-              </div>
-
-              <h1 className="max-w-3xl text-[2.55rem] font-extrabold leading-[1.03] tracking-[-.045em] text-white drop-shadow-[0_5px_28px_rgba(0,0,0,.45)] sm:text-6xl lg:text-[4.25rem]">
-                Hope, Dignity &amp; <span className="grsei-neon-word">Peace</span> for Every Child.
-              </h1>
-
-              <p className="max-w-2xl text-sm leading-relaxed text-blue-50/95 sm:text-base lg:text-lg">
-                Community-led in Burundi — turning displacement into lasting opportunity through youth sports, education, creative talent, and compassionate care.
-              </p>
-
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <a
-                  href={primaryDonateUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => trackDonationCheckoutInitiated(cms.googleAds, { source: 'home_hero_christmas' })}
-                  className="grsei-neon-cta inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-bold text-white sm:px-6 sm:text-base"
-                >
-                  <HeartHandshake className="h-4 w-4" aria-hidden="true" />
-                  <span>Donate for Christmas &amp; New Year</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </a>
-                <Link
-                  to="/about"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-cyan-100/35 bg-slate-950/35 px-5 py-3.5 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,.16)] backdrop-blur-xl transition hover:border-cyan-200/70 hover:bg-blue-950/65 sm:text-base"
-                >
-                  <span className="grid h-5 w-5 place-items-center rounded-full border border-white/80"><ArrowRight className="h-3 w-3" /></span>
-                  Our Story
-                </Link>
-              </div>
-            </div>
-
-            <div className="relative mx-auto w-full max-w-[560px] lg:min-h-[420px]">
-              <div className="grsei-hero-photo-frame relative mx-auto h-[280px] w-[82%] overflow-hidden rounded-[2rem] sm:h-[390px] lg:h-[450px] lg:w-[88%]">
-                <ResilientImage
-                  src={GENERATED_IMAGES.sportAction}
-                  alt="Young GRSEI participant taking part in a football activity"
-                  className="h-full w-full object-cover object-center"
-                  fallbackTitle="GRSEI Young Athlete"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#080a2b]/65 via-transparent to-transparent" />
-                <div className="absolute bottom-4 left-4 rounded-full border border-white/25 bg-[#11164c]/65 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-xl">
-                  GRSEI · Giharo, Burundi
-                </div>
-              </div>
-
-              <div className="pointer-events-none absolute -left-1 top-8 h-24 w-24 rounded-full bg-fuchsia-500/30 blur-3xl sm:h-36 sm:w-36" />
-              <div className="pointer-events-none absolute -right-2 bottom-12 h-28 w-28 rounded-full bg-cyan-400/30 blur-3xl sm:h-40 sm:w-40" />
-
-              <div className="grsei-impact-stack absolute -right-1 top-1/2 z-10 w-[48%] -translate-y-1/2 space-y-3 sm:-right-2 sm:w-[46%] lg:-right-5">
-                {VERIFIED_IMPACT_STATS.map((stat, idx) => {
-                  const StatIcon = idx === 0 ? Users : idx === 1 ? Trophy : TrendingUp;
-                  return (
-                    <div key={stat.id} className="grsei-impact-mini flex items-center gap-3 rounded-2xl p-3 sm:gap-4 sm:p-4">
-                      <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl sm:h-11 sm:w-11 ${idx === 1 ? 'bg-fuchsia-500/20 text-fuchsia-200' : idx === 2 ? 'bg-cyan-400/20 text-cyan-200' : 'bg-violet-500/25 text-violet-100'}`}>
-                        <StatIcon className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-xl font-extrabold leading-none tracking-tight text-white sm:text-2xl">{stat.value}</div>
-                        <div className="mt-1 text-[9px] font-semibold leading-tight text-blue-50 sm:text-[11px]">{stat.label}</div>
-                        <div className="mt-1 hidden text-[9px] leading-tight text-blue-100/75 sm:block">{stat.subtitle}</div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:grid-cols-3 lg:grid-cols-6">
-            {[
-              { title: 'Sport for Development', icon: Dribbble, to: '/our-work', tone: 'pink' },
-              { title: 'Talent Development & Creative Arts', icon: Palette, to: '/our-work', tone: 'violet' },
-              { title: 'Digital Skills & Technology', icon: Laptop, to: '/our-work', tone: 'blue' },
-              { title: 'Education & Leadership', icon: GraduationCap, to: '/our-work', tone: 'pink' },
-              { title: "Women’s Skills & Livelihoods", icon: Heart, to: '/our-work', tone: 'violet' },
-              { title: 'Peacebuilding & Community Action', icon: Handshake, to: '/our-work', tone: 'blue' },
-            ].map((item) => {
-              const PillarIcon = item.icon;
-              return (
-                <Link key={item.title} to={item.to} className={`grsei-pillar-card grsei-pillar-${item.tone} group flex min-h-[94px] flex-col items-center justify-center gap-2 rounded-2xl px-3 py-4 text-center transition duration-300 hover:-translate-y-1 sm:min-h-[108px]`}>
-                  <PillarIcon className="h-6 w-6 text-fuchsia-300 drop-shadow-[0_0_12px_rgba(217,70,239,.75)] transition group-hover:scale-110 sm:h-7 sm:w-7" aria-hidden="true" />
-                  <span className="text-[11px] font-bold leading-snug text-white sm:text-xs">{item.title}</span>
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* 2. Christmas & New Year Food & Hope Appeal (Noël & Bonne Année) */}
-      <section
-        className="grsei-wash-seasonal text-white py-16 sm:py-24 overflow-hidden border-b border-amber-200/20"
-        aria-label="Christmas and New Year Meal Appeal"
-      >
-        <div className="grsei-light-bokeh pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grsei-3d-stage">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-            <div className="lg:col-span-6">
-              <div className="grsei-3d-media rounded-2xl overflow-hidden bg-[#06152B] aspect-[16/11]">
-                <ResilientImage
-                  src={GENERATED_IMAGES.academyCare}
-                  alt="Youth sharing a nourishing community meal together at the GRSEI Academy dining hall in Giharo"
-                  className="w-full h-full object-cover"
-                  fallbackTitle="GRSEI Academy Community Meal"
-                />
-              </div>
-            </div>
-
-            <div className="lg:col-span-6 space-y-5">
-              <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#FDE68A]">
-                <UtensilsCrossed className="w-4 h-4 text-[#F59E0B]" aria-hidden="true" />
-                <span>Seasonal Appeal · Noël &amp; Bonne Année</span>
-              </p>
-
-              <h2 className="font-serif text-3xl sm:text-4xl lg:text-[2.7rem] font-semibold text-white leading-[1.12]">
-                Help Share a Warm Meal This Christmas &amp; New Year.
-              </h2>
-
-              <p className="text-base sm:text-lg text-slate-200 leading-relaxed max-w-xl">
-                This holiday season, many refugee and vulnerable children in Giharo deserve the joy of a nourishing plate and a welcoming table. Your gift helps provide festive meals for Christmas and the New Year—bringing warmth, dignity, and hope into the year ahead.
-              </p>
-
-              <div className="pt-2 flex flex-wrap items-center gap-4">
-                <a
-                  href={primaryDonateUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() =>
-                    trackDonationCheckoutInitiated(cms.googleAds, { source: 'home_christmas_meal_appeal' })
-                  }
-                  className="inline-flex items-center justify-center gap-2 px-6 py-4 text-sm sm:text-base font-semibold text-white bg-gradient-to-r from-[#15803D] to-[#0E6A31] hover:from-[#166534] hover:to-[#0A5325] border border-[#FDE68A]/50 rounded-xl shadow-[0_14px_32px_-8px_rgba(21,128,61,0.65)] transition-all whitespace-nowrap"
-                >
-                  <HeartHandshake className="w-4 h-4 text-amber-200" aria-hidden="true" />
-                  <span>Give a Holiday Meal Now</span>
-                  <ExternalLink className="w-4 h-4 text-amber-200" aria-hidden="true" />
-                </a>
-
-                <Link
-                  to="/donate"
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#FDE68A] hover:text-white underline underline-offset-4 transition-colors"
-                >
-                  <span>See Donation Options (#80457)</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </Link>
-              </div>
+      <section className="gr-hero">
+        <div className="gr-hero-photo"><ResilientImage src={heroImg} alt="Children and young people taking part in community football activities in Giharo, Burundi" className="h-full w-full object-cover" fallbackTitle="GRSEI Community Sports in Giharo" /></div>
+        <div className="gr-hero-shade" />
+        <div className="gr-wrap gr-hero-inner">
+          <div className="gr-hero-copy">
+            <div className="gr-eyebrow"><span aria-hidden="true">●</span> Giharo, Burundi · Community-led initiative</div>
+            <h1>Empowering Young Lives.<br /><span>Building Peace.</span></h1>
+            <p>Through sport, education, creative arts and digital skills, GRSEI supports refugee and host-community children, young people and families to build opportunity, dignity and lasting peace.</p>
+            <div className="gr-hero-actions">
+              <a href={donateUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackDonationCheckoutInitiated(cms.googleAds, { source: 'home_hero' })} className="gr-btn gr-btn-primary"><HeartHandshake size={18} /> Support Our Mission <ExternalLink size={15} /></a>
+              <Link to="/about" className="gr-btn gr-btn-outline">Discover GRSEI <ArrowRight size={17} /></Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 3. Concise Donor-Inspiring Story Snapshot */}
-      <section className="grsei-wash-warm py-16 sm:py-24 border-b border-slate-200/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grsei-3d-stage">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            <div className="lg:col-span-6 space-y-5 order-2 lg:order-1">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#D97706]">
-                Why Donors Stand With GRSEI
-              </p>
-              <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0A2240] leading-tight">
-                Born From Community. Built for Lasting Peace.
-              </h2>
-              <p className="text-base sm:text-lg text-slate-700 leading-relaxed max-w-prose">
-                In Giharo, Burundi, refugee and host-community children never lacked brilliance or courage—only safe spaces and steady support. Founded by Kwizera Sebastien, GRSEI brings youth together through football, learning, creative arts, and family resilience with clear safeguarding and direct community trust.
-              </p>
-              <div className="pt-2 flex flex-wrap items-center gap-5">
-                <Link
-                  to="/about"
-                  className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-[#0A2240] hover:bg-[#12335D] rounded-xl shadow-[0_10px_24px_-10px_rgba(10,34,64,0.45)] transition-colors whitespace-nowrap"
-                >
-                  <span>Read Our Full Story</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </Link>
-                <Link
-                  to="/transparency"
-                  className="text-sm font-semibold text-[#15803D] hover:text-[#0A2240] transition-colors"
-                >
-                  Safeguarding &amp; Transparency →
-                </Link>
-              </div>
-            </div>
+      <div className="gr-wrap gr-stats" aria-label="GRSEI impact at a glance">
+        <div className="gr-stat-panel">
+          {VERIFIED_IMPACT_STATS.map((stat, index) => {
+            const Icon = index === 0 ? Users : index === 1 ? Heart : TrendingUp;
+            return <div className="gr-stat" key={stat.id}><Icon aria-hidden="true" /><div><strong>{stat.value}</strong><span>{stat.label}</span></div></div>;
+          })}
+        </div>
+      </div>
 
-            <div className="lg:col-span-6 order-1 lg:order-2">
-              <div className="grsei-3d-media aspect-[16/11] rounded-2xl overflow-hidden bg-white">
-                <ResilientImage
-                  src={GENERATED_IMAGES.educationLeadership}
-                  alt="Founder Kwizera Sebastien mentoring young people inside the GRSEI Academy learning circle in Giharo"
-                  className="w-full h-full object-cover"
-                  fallbackTitle="GRSEI Youth Mentorship"
-                />
-              </div>
+      <section className="gr-section">
+        <div className="gr-wrap">
+          <div className="text-center">
+            <div className="gr-kicker">What We Do</div>
+            <h2 className="gr-section-title">Six Programmes. One Shared Future.</h2>
+            <p className="gr-lead">Our work connects sport, learning, creativity, livelihoods and peacebuilding to help communities thrive together.</p>
+          </div>
+          <div className="gr-pillar-grid">
+            {pillars.map(({title,text,icon:Icon}) => <article className="gr-pillar" key={title}><Icon aria-hidden="true" /><h3>{title}</h3><p>{text}</p></article>)}
+          </div>
+        </div>
+      </section>
+
+      <section className="gr-section" style={{background:'#f7f9fa'}}>
+        <div className="gr-wrap gr-story">
+          <div className="gr-story-image"><ResilientImage src={GENERATED_IMAGES.educationLeadership} alt="Young people taking part in a GRSEI learning and mentorship activity" className="h-full w-full object-cover" fallbackTitle="GRSEI Youth Learning and Mentorship" /></div>
+          <div className="gr-story-copy">
+            <div className="gr-kicker">Rooted in Giharo · Committed to Every Young Person</div>
+            <h2>Opportunity grows when communities stand together.</h2>
+            <p>GRSEI works alongside refugee and host-community families in Giharo, Burundi. We create welcoming spaces where children and young people can play, learn, express their talents and build positive relationships.</p>
+            <p>Our approach is community-centred: practical activities, local participation and a commitment to dignity, inclusion and peace.</p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link to="/about" className="gr-btn gr-btn-primary">Read Our Story <ArrowRight size={17}/></Link>
+              <Link to="/impact" className="gr-btn" style={{border:'1px solid #b9c9d0',color:'#09264a'}}>Explore Our Impact</Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 3b. Admin-Controlled Home Updates & Spotlight (aid received, featured people, announcements) */}
-      {publishedUpdates.length > 0 && (
-        <section
-          className="py-16 sm:py-22 bg-white border-b border-slate-200/80"
-          aria-label="Latest Updates and Spotlight"
-        >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div className="space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#15803D]">
-                  Latest From Giharo · Updates &amp; Spotlight
-                </p>
-                <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0A2240]">
-                  Recent Support, Stories &amp; Milestones
-                </h2>
-              </div>
-              <Link
-                to="/news"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0072CE] hover:text-[#0A2240] transition-colors whitespace-nowrap"
-              >
-                <span>See All News</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </Link>
-            </div>
+      {updates.length > 0 && <section className="gr-section"><div className="gr-wrap">
+        <div className="flex flex-wrap items-end justify-between gap-4"><div><div className="gr-kicker">From the Community</div><h2 className="gr-section-title">Latest News &amp; Updates</h2></div><Link to="/news" className="font-bold" style={{color:'#167443'}}>All news <ArrowRight className="inline" size={16}/></Link></div>
+        <div className="gr-updates">{updates.map((item) => {
+          const image = item.imageUrl && (isSafeHttpUrl(item.imageUrl) || item.imageUrl.startsWith('/')) ? item.imageUrl : null;
+          const link = item.linkUrl && (isSafeHttpUrl(item.linkUrl) || item.linkUrl.startsWith('/')) ? item.linkUrl : null;
+          return <article className="gr-update" key={item.id}>{image && <div className="gr-update-image"><ResilientImage src={image} alt={item.title} className="h-full w-full object-cover" fallbackTitle={item.title}/></div>}<div className="gr-update-body"><div className="gr-kicker">{item.category || 'GRSEI Update'}</div><h3>{item.title}</h3><p>{item.message}</p>{link && (link.startsWith('/') ? <Link to={link} className="gr-partner-link">{item.linkLabel || 'Read more'} <ArrowRight className="inline" size={14}/></Link> : <a href={link} target="_blank" rel="noopener noreferrer" className="gr-partner-link">{item.linkLabel || 'Read more'} <ExternalLink className="inline" size={14}/></a>)}</div></article>;
+        })}</div>
+      </div></section>}
 
-            <div
-              className={`grid grid-cols-1 gap-6 ${
-                publishedUpdates.length === 1
-                  ? 'max-w-3xl'
-                  : publishedUpdates.length === 2
-                  ? 'md:grid-cols-2'
-                  : 'md:grid-cols-2 lg:grid-cols-3'
-              }`}
-            >
-              {publishedUpdates.map((item) => {
-                const safeImg =
-                  item.imageUrl &&
-                  (isSafeHttpUrl(item.imageUrl) || item.imageUrl.startsWith('/'))
-                    ? item.imageUrl
-                    : null;
-                const safeLink =
-                  item.linkUrl &&
-                  (isSafeHttpUrl(item.linkUrl) || item.linkUrl.startsWith('/'))
-                    ? item.linkUrl
-                    : null;
+      {partners.length > 0 && <section className="gr-section gr-partners"><div className="gr-wrap">
+        <div className="text-center"><div className="gr-kicker">Collaboration &amp; Shared Commitments</div><h2 className="gr-section-title">Working Together for Refugee Inclusion</h2><p className="gr-lead">GRSEI values constructive cooperation and shared efforts that strengthen dignity, opportunity and protection for refugees and host communities.</p></div>
+        {featuredPartners.length > 0 && <div className="gr-featured-grid">{featuredPartners.map((partner) => {
+          const logo = partner.logoUrl && (isSafeHttpUrl(partner.logoUrl) || partner.logoUrl.startsWith('/')) ? partner.logoUrl : null;
+          const site = partner.website && isSafeHttpUrl(partner.website) ? partner.website : null;
+          return <article className="gr-featured" key={partner.id}><div className="gr-featured-logo">{logo ? <img src={logo} alt={partner.name + ' logo'} loading="lazy"/> : <div className="gr-logo-pending">{partner.id === 'ref-unhcr' ? 'UNHCR MARK · UPLOAD IN ADMIN' : 'GCR MARK · UPLOAD IN ADMIN'}</div>}</div><div className="gr-kicker">{partner.id === 'ref-unhcr' ? 'UNHCR · Authorized initiative use' : 'Global Compact on Refugees'}</div><h3>{partner.name}</h3><p>{partner.relationshipNote}</p>{site && <a href={site} target="_blank" rel="noopener noreferrer">Official website <ExternalLink className="inline" size={14}/></a>}</article>;
+        })}</div>}
+        {otherPartners.length > 0 && <div className="gr-other-partners">{otherPartners.map((partner) => {
+          const logo = partner.logoUrl && (isSafeHttpUrl(partner.logoUrl) || partner.logoUrl.startsWith('/')) ? partner.logoUrl : null;
+          return <article className="gr-other-partner" key={partner.id}><div className="gr-other-logo">{logo ? <img src={logo} alt={partner.name + ' logo'} loading="lazy"/> : <Handshake size={25}/>}</div><div><h3>{partner.name}</h3>{partner.sector && <p>{partner.sector}</p>}{partner.relationshipNote && <p className="mt-2">{partner.relationshipNote}</p>}</div></article>;
+        })}</div>}
+        <div className="mt-8 text-center"><Link to="/partners" className="gr-btn" style={{border:'1px solid #b9c9d0',color:'#09264a'}}>View Partnership Information <ArrowRight size={16}/></Link></div>
+      </div></section>}
 
-                return (
-                  <article
-                    key={item.id}
-                    className="grsei-card-editorial rounded-2xl overflow-hidden flex flex-col bg-white border border-slate-200"
-                  >
-                    {safeImg && (
-                      <div className="aspect-[16/10] w-full bg-slate-100 overflow-hidden">
-                        <ResilientImage
-                          src={safeImg}
-                          alt={item.title}
-                          className="w-full h-full object-cover"
-                          fallbackTitle={item.title}
-                        />
-                      </div>
-                    )}
-                    <div className="p-6 flex-1 flex flex-col justify-between gap-4">
-                      <div className="space-y-2.5">
-                        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider">
-                          <span className="text-[#15803D]">{item.category || 'Update'}</span>
-                          {item.pinned && (
-                            <span className="inline-flex items-center gap-1 text-[#D97706]">
-                              <Pin className="w-3 h-3" aria-hidden="true" />
-                              Pinned
-                            </span>
-                          )}
-                          {item.personOrTag && (
-                            <span className="text-slate-500 normal-case tracking-normal font-medium">
-                              · {item.personOrTag}
-                            </span>
-                          )}
-                        </div>
-                        <h3 className="font-serif text-xl font-semibold text-[#0A2240] leading-snug">
-                          {item.title}
-                        </h3>
-                        <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-wrap">
-                          {item.message}
-                        </p>
-                      </div>
+      <section className="gr-cta-band"><div className="gr-wrap gr-cta-inner"><div><div className="gr-eyebrow">Be part of lasting change</div><h2 className="mt-2">Help create a brighter, more peaceful future.</h2><p className="mt-2 max-w-2xl text-white/90">Your support helps young people access sport, learning, creative opportunities and community support.</p></div><a href={donateUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackDonationCheckoutInitiated(cms.googleAds, { source: 'home_closing_cta' })} className="gr-btn gr-btn-primary shrink-0"><HeartHandshake size={18}/> Donate to GRSEI <ExternalLink size={15}/></a></div></section>
 
-                      <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
-                        <span className="text-slate-400">
-                          {item.createdAt ? new Date(item.createdAt).toLocaleDateString() : ''}
-                        </span>
-                        {safeLink && (
-                          safeLink.startsWith('/') ? (
-                            <Link
-                              to={safeLink}
-                              className="inline-flex items-center gap-1 font-semibold text-[#0072CE] hover:text-[#0A2240]"
-                            >
-                              <span>{item.linkLabel || 'Read More'}</span>
-                              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                            </Link>
-                          ) : (
-                            <a
-                              href={safeLink}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 font-semibold text-[#0072CE] hover:text-[#0A2240]"
-                            >
-                              <span>{item.linkLabel || 'Open Link'}</span>
-                              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                            </a>
-                          )
-                        )}
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* 4. High-Quality 3D Right-to-Left Menu Slider */}
-      <DiscoverMenuSlider />
-
-      {/* 4b. Refined partner showcase — content remains admin-managed */}
-      {homePartners.length > 0 && (
-        <section
-          className="relative isolate overflow-hidden border-y border-slate-200 bg-[#f7f8f5] py-16 text-[#10243b] sm:py-24"
-          aria-label="Partners and Collaborating Organizations"
-        >
-          <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-            <div className="absolute -left-40 top-0 h-96 w-96 rounded-full bg-emerald-200/35 blur-[100px]" />
-            <div className="absolute -right-32 bottom-0 h-96 w-96 rounded-full bg-amber-100/70 blur-[110px]" />
-            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-700/20 to-transparent" />
-          </div>
-
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mx-auto mb-11 max-w-3xl text-center sm:mb-14">
-              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-800/15 bg-white/80 px-4 py-2 shadow-sm">
-                <Handshake className="h-4 w-4 text-emerald-700" aria-hidden="true" />
-                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-800 sm:text-xs">
-                  Collaboration &amp; Trust
-                </span>
-              </div>
-              <h2 className="font-serif text-3xl font-semibold leading-tight tracking-tight text-[#10243b] sm:text-4xl lg:text-5xl">
-                Stronger Together.
-                <span className="mt-1 block text-emerald-800">Creating Lasting Impact.</span>
-              </h2>
-              <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base sm:leading-8">
-                We value the organizations and networks working alongside GRSEI to expand opportunity, dignity, and hope for refugee and vulnerable children, young people, and families in Giharo.
-              </p>
-              <div className="mx-auto mt-7 h-1 w-16 rounded-full bg-gradient-to-r from-emerald-700 to-amber-500" />
-            </div>
-
-            {/* UNHCR and GCR are the lead framework marks and appear first, prominently. */}
-            {featuredFrameworkPartners.length > 0 && (
-              <div className="mx-auto mb-10 grid w-full max-w-5xl grid-cols-1 gap-6 md:grid-cols-2">
-                {featuredFrameworkPartners.map((partner) => {
-                  const safeLogo =
-                    partner.logoUrl &&
-                    (isSafeHttpUrl(partner.logoUrl) || partner.logoUrl.startsWith('/'))
-                      ? partner.logoUrl
-                      : null;
-                  const safeSite =
-                    partner.website && isSafeHttpUrl(partner.website)
-                      ? partner.website
-                      : null;
-                  return (
-                    <article
-                      key={partner.id}
-                      className="flex min-h-[300px] flex-col items-center justify-center rounded-3xl border border-emerald-900/15 bg-white px-7 py-8 text-center shadow-[0_18px_48px_-28px_rgba(15,75,55,.35)] sm:min-h-[350px] sm:px-10"
-                    >
-                      <div className="flex h-40 w-full items-center justify-center sm:h-48">
-                        {safeLogo ? (
-                          <img
-                            src={safeLogo}
-                            alt={`${partner.name} official logo`}
-                            className="h-full max-w-full object-contain"
-                            loading="lazy"
-                          />
-                        ) : (
-                          <div className="flex h-32 w-full items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50 text-sm font-bold tracking-widest text-slate-500">
-                            {partner.id === 'ref-unhcr' ? 'UNHCR LOGO' : 'GCR LOGO'}
-                          </div>
-                        )}
-                      </div>
-                      <p className="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-emerald-800">
-                        {partner.id === 'ref-unhcr' ? 'UNHCR · Authorized Initiative Use' : 'Global Compact on Refugees'}
-                      </p>
-                      <h3 className="mt-2 text-xl font-semibold text-[#10243b] sm:text-2xl">
-                        {partner.name}
-                      </h3>
-                      <p className="mt-3 max-w-md text-sm leading-6 text-slate-600">
-                        {partner.relationshipNote}
-                      </p>
-                      {safeSite && (
-                        <a
-                          href={safeSite}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="mt-5 text-sm font-semibold text-emerald-800 underline-offset-4 hover:underline"
-                        >
-                          Official website <ExternalLink className="ml-1 inline h-4 w-4" aria-hidden="true" />
-                        </a>
-                      )}
-                    </article>
-                  );
-                })}
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
-              {otherHomePartners.map((partner) => {
-                const safeLogo =
-                  partner.logoUrl &&
-                  (isSafeHttpUrl(partner.logoUrl) || partner.logoUrl.startsWith('/'))
-                    ? partner.logoUrl
-                    : null;
-                const safeSite =
-                  partner.website && isSafeHttpUrl(partner.website)
-                    ? partner.website
-                    : null;
-
-                return (
-                  <article
-                    key={partner.id}
-                    className="group relative flex min-h-[230px] flex-col rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_8px_28px_-20px_rgba(15,35,55,.35)] transition duration-300 hover:-translate-y-1 hover:border-emerald-700/30 hover:shadow-[0_18px_42px_-22px_rgba(15,75,55,.28)] sm:p-6"
-                  >
-                    <div className="flex items-start gap-4">
-                      <div className="flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-xl border border-slate-100 bg-[#f8faf8] p-3">
-                        {safeLogo ? (
-                          <img
-                            src={safeLogo}
-                            alt={`${partner.name} logo`}
-                            className="h-full w-full object-contain"
-                            loading="lazy"
-                          />
-                        ) : (
-                          <Handshake className="h-8 w-8 text-emerald-700" aria-hidden="true" />
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1 pt-1">
-                        <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-700">
-                          {partner.id === 'ref-unhcr' ? 'Authorized Initiative Use' : partner.id === 'ref-global-compact-on-refugees' ? 'GCR Framework Alignment' : 'GRSEI Collaborator'}
-                        </p>
-                        <h3 className="break-words text-lg font-semibold leading-snug text-[#10243b] sm:text-xl">
-                          {partner.name}
-                        </h3>
-                        {partner.sector && (
-                          <p className="mt-1.5 text-xs font-medium text-slate-500">
-                            {partner.sector}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    {partner.relationshipNote && (
-                      <p className="mt-5 flex-1 text-sm leading-7 text-slate-600">
-                        {partner.relationshipNote}
-                      </p>
-                    )}
-
-                    <div className="mt-5 border-t border-slate-100 pt-4">
-                      {safeSite ? (
-                        <a
-                          href={safeSite}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-800 transition-colors hover:text-emerald-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
-                        >
-                          Visit organization website
-                          <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                        </a>
-                      ) : (
-                        <span className="text-xs font-medium text-slate-400">
-                          Working together for lasting impact
-                        </span>
-                      )}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-
-            <div className="mt-9 flex flex-col items-center justify-between gap-4 rounded-2xl border border-emerald-900/10 bg-white/80 px-5 py-5 shadow-sm sm:flex-row sm:px-7">
-              <div className="text-center sm:text-left">
-                <p className="text-sm font-semibold text-[#10243b]">
-                  Interested in partnering with GRSEI?
-                </p>
-                <p className="mt-1 text-xs leading-5 text-slate-500 sm:text-sm">
-                  Let’s work together to create meaningful opportunities for young people and families.
-                </p>
-              </div>
-              <Link
-                to="/contact"
-                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#12633f] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#0d5032] focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2"
-              >
-                Discuss a Partnership
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* 5. Quiet, Prestigious Closing Invitation for Donors & Grantmakers */}
-      <section className="relative grsei-wash-seasonal text-white overflow-hidden">
-        <FestiveLights variant="section" className="pt-1" />
-        <div className="grsei-light-bokeh pointer-events-none absolute inset-0 opacity-50" aria-hidden="true" />
-        <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-22 text-center space-y-6">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#FDE68A]">
-            Joyeux Noël &amp; Bonne Année · Partner With Hope
-          </p>
-          <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-white leading-tight">
-            One Generous Act Lights Up an Entire Year.
-          </h2>
-          <p className="text-base sm:text-lg text-slate-200 leading-relaxed max-w-2xl mx-auto">
-            Whether funding a festive meal, equipping youth athletes, or exploring an institutional grant partnership, your trust strengthens families in Giharo.
-          </p>
-          <div className="pt-2 flex flex-wrap items-center justify-center gap-4">
-            <a
-              href={primaryDonateUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() =>
-                trackDonationCheckoutInitiated(cms.googleAds, { source: 'home_final_cta' })
-              }
-              className="inline-flex items-center justify-center gap-2 px-7 py-4 text-sm sm:text-base font-semibold text-[#041022] bg-gradient-to-r from-[#FDE68A] via-[#F59E0B] to-[#D97706] hover:brightness-105 rounded-xl shadow-[0_14px_32px_-8px_rgba(245,158,11,0.6)] transition-all whitespace-nowrap"
-            >
-              <span>Support GRSEI on GlobalGiving</span>
-              <ExternalLink className="w-4 h-4" aria-hidden="true" />
-            </a>
-            <Link
-              to="/contact"
-              className="inline-flex items-center justify-center gap-2 px-6 py-4 text-sm sm:text-base font-semibold text-white border border-white/30 hover:bg-white/10 rounded-xl transition-colors whitespace-nowrap"
-            >
-              <span>Discuss a Grant or Partnership</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-      </section>
-    </>
+      <section className="gr-contact-strip"><div className="gr-wrap gr-contact-items"><span><MapPin/> Giharo, Rutana, Burundi</span><a href="mailto:contact@grseirefugeesports.org"><Mail/> contact@grseirefugeesports.org</a><Link to="/contact" className="font-bold" style={{color:'#167443'}}>Contact our team <ArrowRight className="inline" size={15}/></Link><span className="inline-flex items-center gap-2"><ShieldCheck size={17}/> Dignity · Inclusion · Peace</span></div></section>
+    </main>
   );
 }
