@@ -155,3 +155,31 @@ footer { background:#080b25 !important;color:#e6eaff !important;border-color:rgb
 [class~="text-[#0072CE]"] { color:#66dfff !important; }
 [class~="bg-[#FAF8F5]"],[class~="bg-[#F8FAFC]"],[class~="bg-[#FFFFFF]"],[class~="bg-white"] { background-color:#101638 !important; }
 [class~="border-slate-200/80"],[class~="border-slate-200/90"] { border-color:rgba(137,160,255,.25) !important; }
+
+/* GRSEI ADMIN ONLY — premium aurora glass dashboard. Public pages are not targeted. */
+.grsei-admin-theme {
+ color:#f7f8ff;
+ background:radial-gradient(ellipse at 8% 8%,rgba(218,32,220,.28),transparent 30rem),radial-gradient(ellipse at 92% 18%,rgba(0,170,255,.28),transparent 34rem),radial-gradient(ellipse at 52% 100%,rgba(91,44,255,.24),transparent 38rem),#07091c;
+ position:relative; isolation:isolate;
+}
+.grsei-admin-topbar {background:rgba(7,9,28,.78);border-color:rgba(139,150,255,.24)!important;backdrop-filter:blur(24px);box-shadow:0 12px 40px rgba(0,0,0,.24);}
+.grsei-admin-workspace {background:radial-gradient(ellipse at 18% 0%,rgba(190,38,235,.10),transparent 28rem),radial-gradient(ellipse at 85% 20%,rgba(0,190,255,.10),transparent 32rem),#080b20;}
+.grsei-admin-sidebar,.grsei-admin-panel,.grsei-admin-stat-card,.grsei-admin-theme .grsei-card-3d {background:linear-gradient(145deg,rgba(35,34,91,.76),rgba(12,17,48,.84))!important;border:1px solid rgba(139,150,255,.28)!important;box-shadow:0 18px 48px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.09),0 0 28px rgba(119,73,255,.10);backdrop-filter:blur(22px);}
+.grsei-admin-sidebar {border-radius:1.35rem!important;}
+.grsei-admin-nav-active {background:linear-gradient(100deg,#e72fc1,#9b38ff 55%,#3b70ff)!important;box-shadow:0 0 24px rgba(221,45,223,.35)!important;}
+.grsei-admin-overview-hero {background:linear-gradient(115deg,rgba(27,25,78,.92),rgba(12,26,70,.80))!important;border:1px solid rgba(105,158,255,.36);box-shadow:0 20px 55px rgba(0,0,0,.24),0 0 38px rgba(70,80,255,.13);}
+.grsei-admin-stat-card {min-height:145px;color:#f8f8ff!important;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;}
+.grsei-admin-stat-card:hover {transform:translateY(-3px);border-color:rgba(231,66,235,.72)!important;box-shadow:0 18px 46px rgba(0,0,0,.32),0 0 30px rgba(198,46,242,.22);}
+.grsei-admin-stat-card p {color:#f8f8ff!important;}
+.grsei-admin-stat-card p:last-child {color:#c8d2f7!important;}
+.grsei-admin-action {color:#f5f4ff!important;background:linear-gradient(110deg,rgba(99,67,210,.22),rgba(0,168,255,.12))!important;border:1px solid rgba(129,150,255,.28)!important;}
+.grsei-admin-action:hover {background:linear-gradient(100deg,#df2bc2,#873dff 58%,#286bff)!important;box-shadow:0 0 22px rgba(191,55,241,.3);}
+.grsei-admin-theme input,.grsei-admin-theme textarea,.grsei-admin-theme select {color:#f7f8ff!important;background:rgba(8,13,39,.82)!important;border-color:rgba(139,150,255,.30)!important;}
+.grsei-admin-theme input::placeholder,.grsei-admin-theme textarea::placeholder {color:#9ca9d0!important;}
+.grsei-admin-theme label,.grsei-admin-theme h1,.grsei-admin-theme h2,.grsei-admin-theme h3 {color:#f7f8ff;}
+.grsei-admin-theme .text-slate-600,.grsei-admin-theme .text-slate-700,.grsei-admin-theme .text-\[\#0A2240\] {color:#cbd5f5!important;}
+.grsei-admin-theme .bg-white,.grsei-admin-theme .bg-slate-50,.grsei-admin-theme .bg-slate-100 {background:rgba(23,28,69,.82)!important;}
+.grsei-admin-theme .border-slate-200,.grsei-admin-theme .border-slate-300 {border-color:rgba(139,150,255,.24)!important;}
+.grsei-admin-theme .text-emerald-700,.grsei-admin-theme .text-emerald-800 {color:#69f1d8!important;}
+.grsei-admin-theme button:focus-visible,.grsei-admin-theme a:focus-visible {outline:2px solid #42d9ff;outline-offset:3px;}
+@media(max-width:640px){.grsei-admin-theme .grsei-admin-stat-card{min-height:125px;padding:1rem;}}
