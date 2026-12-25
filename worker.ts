@@ -5513,25 +5513,58 @@ export default {
           return jsonResponse({ error: 'Invalid JSON.' }, 400);
         }
         const id = typeof body.id === 'string' ? body.id.trim() : '';
-        const decision = body.decision === 'approved' ? 'approved' : 'rejected';
-        const getRes = await supabaseSubmissionsRequest(env, `?id=eq.${encodeURIComponent(id)}`);
-        const rows = getRes.ok ? ((await getRes.json()) as WorkerSocialRow[]) : [];
-        if (!rows[0]) return jsonResponse({ error: 'Request not found.' }, 404);
+        const kind = body.kind;
+        const decision = body.decision;
+        const expectedType =
+          kind === 'verification'
+            ? 'tu_eco_ver'
+            : kind === 'monetization'
+              ? 'tu_eco_mon'
+              : kind === 'coins'
+                ? 'tu_eco_coins'
+                : '';
+        if (!id || !expectedType || (decision !== 'approved' && decision !== 'rejected')) {
+          return jsonResponse({ error: 'Invalid request type, ID, or decision.' }, 400);
+        }
+        const getRes = await supabaseSubmissionsRequest(
+          env,
+          `?id=eq.${encodeURIComponent(id)}&organization_type=eq.${expectedType}`
+        );
+        if (!getRes.ok) {
+          return jsonResponse({ error: 'Could not load the selected request.' }, 502);
+        }
+        const rows = (await getRes.json()) as WorkerSocialRow[];
+        if (!rows[0]) return jsonResponse({ error: 'Request not found for this queue.' }, 404);
         let p: Record<string, unknown> = {};
         try {
           p = JSON.parse(String(rows[0].message || '{}'));
         } catch {
-          p = {};
+          return jsonResponse({ error: 'Request data is invalid; no changes were made.' }, 422);
+        }
+        const currentStatus = String(p.status || 'pending');
+        if (currentStatus !== 'pending') {
+          return jsonResponse(
+            { error: `This request has already been ${currentStatus}; refresh the dashboard before taking another action.` },
+            409
+          );
         }
         p.status = decision;
-        await supabaseSubmissionsRequest(env, `?id=eq.${encodeURIComponent(id)}`, {
-          method: 'PATCH',
-          body: JSON.stringify({
-            message: JSON.stringify(p),
-            reviewed: true,
-          }),
-        });
-        return jsonResponse({ ok: true });
+        const updateRes = await supabaseSubmissionsRequest(
+          env,
+          `?id=eq.${encodeURIComponent(id)}&organization_type=eq.${expectedType}`,
+          {
+            method: 'PATCH',
+            headers: { Prefer: 'return=minimal' },
+            body: JSON.stringify({
+              message: JSON.stringify(p),
+              reviewed: true,
+            }),
+          }
+        );
+        if (!updateRes.ok) {
+          return jsonResponse({ error: 'The request could not be updated. No success was recorded.' }, 502);
+        }
+        return jsonResponse({ ok: true, status: decision });
       }
 
       // Talent approval notification
