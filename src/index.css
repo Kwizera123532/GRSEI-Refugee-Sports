@@ -247,21 +247,21 @@ footer { background:#080b25 !important;color:#e6eaff !important;border-color:rgb
   color: var(--tu-text) !important;
   border-color: var(--tu-border) !important;
 }
-.talent-unbound-theme #creator-portal :is(.bg-white,.bg-slate-50,.bg-slate-100,.bg-gray-50,.bg-gray-100,.bg-\\[\\#FAF8F5\\],.bg-\\[\\#F4F6F9\\],.bg-\\[\\#F8FAFC\\]) {
+.talent-unbound-theme #creator-portal :is(.bg-white,.bg-slate-50,.bg-slate-100,.bg-gray-50,.bg-gray-100,[class~="bg-[#FAF8F5]"],[class~="bg-[#F4F6F9]"],[class~="bg-[#F8FAFC]"]) {
   background: var(--tu-card) !important;
   color: var(--tu-text) !important;
   border-color: var(--tu-border) !important;
 }
-.talent-unbound-theme #creator-portal :is(.bg-slate-900,.bg-slate-950,.bg-\\[\\#0A2240\\]) {
+.talent-unbound-theme #creator-portal :is(.bg-slate-900,.bg-slate-950,[class~="bg-[#0A2240]"]) {
   background: var(--tu-card-2) !important;
 }
-.talent-unbound-theme #creator-portal :is(.text-slate-950,.text-slate-900,.text-slate-800,.text-slate-700,.text-slate-600,.text-gray-900,.text-gray-800,.text-gray-700,.text-gray-600,.text-\\[\\#0A2240\\],.text-\\[\\#041022\\]) {
+.talent-unbound-theme #creator-portal :is(.text-slate-950,.text-slate-900,.text-slate-800,.text-slate-700,.text-slate-600,.text-gray-900,.text-gray-800,.text-gray-700,.text-gray-600,[class~="text-[#0A2240]"],[class~="text-[#041022]"]) {
   color: #fff !important;
 }
 .talent-unbound-theme #creator-portal :is(.text-slate-500,.text-slate-400,.text-gray-500,.text-gray-400) {
   color: var(--tu-muted) !important;
 }
-.talent-unbound-theme #creator-portal :is(.text-\\[\\#15803D\\],.text-\\[\\#166534\\],.text-\\[\\#0072CE\\],.text-amber-500,.text-amber-700) {
+.talent-unbound-theme #creator-portal :is([class~="text-[#15803D]"],[class~="text-[#166534]"],[class~="text-[#0072CE]"],.text-amber-500,.text-amber-700) {
   color: var(--tu-pink-light) !important;
 }
 .talent-unbound-theme #creator-portal :is(.border-slate-100,.border-slate-200,.border-slate-300,.border-gray-100,.border-gray-200,.border-gray-300) {
@@ -311,10 +311,10 @@ footer { background:#080b25 !important;color:#e6eaff !important;border-color:rgb
   --tw-gradient-from: var(--tu-pink) var(--tw-gradient-from-position);
   --tw-gradient-to: var(--tu-purple) var(--tw-gradient-to-position);
 }
-.talent-unbound-theme :is(.text-\\[\\#FDE68A\\],.text-\\[\\#F59E0B\\]) {
+.talent-unbound-theme :is([class~="text-[#FDE68A]"],[class~="text-[#F59E0B]"]) {
   color: var(--tu-pink-light) !important;
 }
-.talent-unbound-theme :is(.bg-\\[\\#15803D\\],.bg-\\[\\#166534\\],.bg-\\[\\#0A2240\\]) {
+.talent-unbound-theme :is([class~="bg-[#15803D]"],[class~="bg-[#166534]"],[class~="bg-[#0A2240]"]) {
   background: linear-gradient(100deg,var(--tu-pink),#C51162) !important;
 }
 .talent-unbound-theme :focus-visible {
