@@ -1,9 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight, ExternalLink, HeartHandshake, Users, Trophy, TrendingUp,
+  ArrowRight, ExternalLink, HeartHandshake, Users, TrendingUp,
   Dribbble, Palette, Laptop, GraduationCap, Heart, Handshake, ShieldCheck,
-  BookOpen, Globe2, MapPin, Mail,
+  MapPin, Mail,
 } from 'lucide-react';
 import { useCms } from '../context/CmsContext';
 import { GENERATED_IMAGES, ORGANIZATION_INFO, VERIFIED_IMPACT_STATS } from '../data/defaults';
@@ -109,7 +109,7 @@ export function HomePage() {
         .grsei-institutional-home .gr-contact-items{display:flex;flex-wrap:wrap;gap:24px 40px;align-items:center}
         .grsei-institutional-home .gr-contact-items a{color:var(--gr-navy);font-weight:650;text-decoration:none}
         .grsei-institutional-home .gr-contact-items svg{display:inline-block;width:17px;height:17px;color:var(--gr-green);vertical-align:middle;margin-right:8px}
-        body:has(.grsei-institutional-home){background:#fff!important;color:var(--gr-ink)!important;background-image:none!important}
+        body:has(.grsei-institutional-home){background:#fff!important;color:#172b42!important;background-image:none!important}
         body:has(.grsei-institutional-home) .grsei-site-header{width:100%;max-width:none;border:0;border-radius:0;background:#fff!important;color:var(--gr-navy)!important;box-shadow:0 2px 12px rgba(8,31,56,.09);backdrop-filter:none}
         body:has(.grsei-institutional-home) .grsei-site-header .text-white{color:var(--gr-navy)!important}
         body:has(.grsei-institutional-home) .grsei-site-header nav a{color:var(--gr-navy)!important}
