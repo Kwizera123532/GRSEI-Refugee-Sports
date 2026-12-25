@@ -441,6 +441,24 @@ export const DEFAULT_CMS_STATE: CmsState = {
         'A.E.O.E.P is an independent partner organization that previously served as an umbrella sponsor and administers the GlobalGiving project page supporting "Hope Through Sports Empower Refugee Children". GRSEI operates autonomously in Giharo, Burundi.',
     },
     {
+      id: 'ref-global-compact-on-refugees',
+      name: 'Global Compact on Refugees (GCR)',
+      sector: 'Global Refugee Cooperation Framework',
+      relationshipStatus: 'confirmed',
+      website: 'https://globalcompactrefugees.org/',
+      relationshipNote:
+        'GRSEI recognizes its confirmed collaboration with the Global Compact on Refugees, supporting shared efforts to strengthen refugee protection, self-reliance, and opportunities for host communities.',
+    },
+    {
+      id: 'ref-unhcr',
+      name: 'UNHCR · The UN Refugee Agency',
+      sector: 'Refugee Protection & Humanitarian Cooperation',
+      relationshipStatus: 'confirmed',
+      website: 'https://www.unhcr.org/',
+      relationshipNote:
+        'GRSEI recognizes its confirmed collaboration with UNHCR in support of refugee and host-community dignity, protection, and opportunity.',
+    },
+    {
       id: 'ref-sscn',
       name: 'Sport & Social Cohesion Alliances',
       sector: 'Collaboration & Coalition Networks',
