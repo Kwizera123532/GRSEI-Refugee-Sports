@@ -183,3 +183,150 @@ footer { background:#080b25 !important;color:#e6eaff !important;border-color:rgb
 .grsei-admin-theme .text-emerald-700,.grsei-admin-theme .text-emerald-800 {color:#69f1d8!important;}
 .grsei-admin-theme button:focus-visible,.grsei-admin-theme a:focus-visible {outline:2px solid #42d9ff;outline-offset:3px;}
 @media(max-width:640px){.grsei-admin-theme .grsei-admin-stat-card{min-height:125px;padding:1rem;}}
+
+
+/* ============================================================
+   TALENT UNBOUND WEBSITE-ONLY THEME
+   Strictly scoped to .talent-unbound-theme on /talent-unbound.
+   Does not style the GRSEI header, footer, or other routes.
+   ============================================================ */
+.talent-unbound-theme {
+  --tu-bg: #0B0618;
+  --tu-card: #1A0F2E;
+  --tu-card-2: #24153D;
+  --tu-pink: #FF2D95;
+  --tu-pink-light: #FF5CB0;
+  --tu-purple: #7B2CBF;
+  --tu-purple-dark: #3C1A6B;
+  --tu-text: #FFFFFF;
+  --tu-muted: #B8A9C9;
+  --tu-success: #00E676;
+  --tu-border: rgba(255,45,149,.25);
+  color: var(--tu-text);
+  background: var(--tu-bg);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  isolation: isolate;
+}
+.talent-unbound-theme,
+.talent-unbound-theme * {
+  box-sizing: border-box;
+}
+.talent-unbound-theme :is(h1,h2,h3,h4,h5,h6,p,span,a,button,input,textarea,select,label) {
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.talent-unbound-theme :is(h1,h2,h3,h4,h5,h6) {
+  color: #fff;
+}
+.talent-unbound-theme .grsei-wash-seasonal,
+.talent-unbound-theme .grsei-wash-warm {
+  background:
+    radial-gradient(ellipse at 12% 10%,rgba(123,44,191,.30),transparent 42%),
+    radial-gradient(ellipse at 90% 15%,rgba(255,45,149,.18),transparent 42%),
+    radial-gradient(ellipse at 52% 100%,rgba(60,26,107,.35),transparent 48%),
+    linear-gradient(145deg,#05030C 0%,#0B0618 52%,#160A28 100%) !important;
+  color: #fff !important;
+}
+.talent-unbound-theme .grsei-light-bokeh {
+  background-image:
+    radial-gradient(3px 3px at 14% 28%,rgba(255,45,149,.9),transparent 100%),
+    radial-gradient(3px 3px at 26% 68%,rgba(123,44,191,.85),transparent 100%),
+    radial-gradient(2px 2px at 41% 22%,rgba(255,255,255,.72),transparent 100%),
+    radial-gradient(3px 3px at 62% 76%,rgba(255,92,176,.85),transparent 100%);
+}
+.talent-unbound-theme :is(.grsei-3d-media,.grsei-3d-card,.grsei-card-editorial,.grsei-slider-3d-card,.grsei-3d-glass) {
+  background-color: var(--tu-card) !important;
+  border-color: var(--tu-border) !important;
+  box-shadow: 0 18px 48px rgba(0,0,0,.38),0 0 24px rgba(255,45,149,.10),inset 0 1px 0 rgba(255,255,255,.08) !important;
+}
+.talent-unbound-theme :is(.grsei-3d-card,.grsei-card-editorial,.grsei-slider-3d-card,.grsei-3d-glass):hover {
+  border-color: rgba(255,92,176,.55) !important;
+  box-shadow: 0 22px 54px rgba(0,0,0,.46),0 0 28px rgba(255,45,149,.18) !important;
+}
+.talent-unbound-theme #creator-portal {
+  background: var(--tu-bg) !important;
+  color: var(--tu-text) !important;
+  border-color: var(--tu-border) !important;
+}
+.talent-unbound-theme #creator-portal :is(.bg-white,.bg-slate-50,.bg-slate-100,.bg-gray-50,.bg-gray-100,.bg-\\[\\#FAF8F5\\],.bg-\\[\\#F4F6F9\\],.bg-\\[\\#F8FAFC\\]) {
+  background: var(--tu-card) !important;
+  color: var(--tu-text) !important;
+  border-color: var(--tu-border) !important;
+}
+.talent-unbound-theme #creator-portal :is(.bg-slate-900,.bg-slate-950,.bg-\\[\\#0A2240\\]) {
+  background: var(--tu-card-2) !important;
+}
+.talent-unbound-theme #creator-portal :is(.text-slate-950,.text-slate-900,.text-slate-800,.text-slate-700,.text-slate-600,.text-gray-900,.text-gray-800,.text-gray-700,.text-gray-600,.text-\\[\\#0A2240\\],.text-\\[\\#041022\\]) {
+  color: #fff !important;
+}
+.talent-unbound-theme #creator-portal :is(.text-slate-500,.text-slate-400,.text-gray-500,.text-gray-400) {
+  color: var(--tu-muted) !important;
+}
+.talent-unbound-theme #creator-portal :is(.text-\\[\\#15803D\\],.text-\\[\\#166534\\],.text-\\[\\#0072CE\\],.text-amber-500,.text-amber-700) {
+  color: var(--tu-pink-light) !important;
+}
+.talent-unbound-theme #creator-portal :is(.border-slate-100,.border-slate-200,.border-slate-300,.border-gray-100,.border-gray-200,.border-gray-300) {
+  border-color: var(--tu-border) !important;
+}
+.talent-unbound-theme #creator-portal :is(input,textarea,select) {
+  background: var(--tu-card-2) !important;
+  color: #fff !important;
+  border: 1px solid var(--tu-border) !important;
+  border-radius: 12px;
+}
+.talent-unbound-theme #creator-portal :is(input,textarea,select)::placeholder {
+  color: var(--tu-muted) !important;
+}
+.talent-unbound-theme #creator-portal :is(input,textarea,select):focus {
+  border-color: var(--tu-pink) !important;
+  box-shadow: 0 0 0 3px rgba(255,45,149,.16) !important;
+}
+.talent-unbound-theme #creator-portal button[class*="bg-[#0A2240]"],
+.talent-unbound-theme #creator-portal button[class*="bg-[#15803D]"],
+.talent-unbound-theme #creator-portal button[class*="bg-[#0072CE]"],
+.talent-unbound-theme #creator-portal button[class*="from-[#FDE68A]"],
+.talent-unbound-theme #creator-portal button[class*="bg-amber-"] {
+  background: linear-gradient(100deg,var(--tu-pink),#C51162) !important;
+  color: #fff !important;
+  border-color: transparent !important;
+}
+.talent-unbound-theme #creator-portal button[class*="border-amber-"],
+.talent-unbound-theme #creator-portal button[class*="border-slate-"] {
+  border-color: var(--tu-border) !important;
+}
+.talent-unbound-theme #creator-portal :is(.rounded-xl,.rounded-2xl,.rounded-3xl) {
+  border-color: var(--tu-border);
+}
+.talent-unbound-theme #creator-portal :is(.bg-emerald-50,.bg-green-50,.bg-sky-50,.bg-amber-50,.bg-red-50) {
+  background: rgba(255,45,149,.10) !important;
+  color: #fff !important;
+  border-color: var(--tu-border) !important;
+}
+.talent-unbound-theme #creator-portal :is(.text-emerald-700,.text-emerald-900,.text-green-700,.text-sky-700,.text-amber-700) {
+  color: var(--tu-pink-light) !important;
+}
+.talent-unbound-theme #creator-portal :is(.text-green-500,.text-green-600,.text-emerald-500,.text-emerald-600) {
+  color: var(--tu-success) !important;
+}
+.talent-unbound-theme #creator-portal :is(.bg-gradient-to-r,.bg-gradient-to-br) {
+  --tw-gradient-from: var(--tu-pink) var(--tw-gradient-from-position);
+  --tw-gradient-to: var(--tu-purple) var(--tw-gradient-to-position);
+}
+.talent-unbound-theme :is(.text-\\[\\#FDE68A\\],.text-\\[\\#F59E0B\\]) {
+  color: var(--tu-pink-light) !important;
+}
+.talent-unbound-theme :is(.bg-\\[\\#15803D\\],.bg-\\[\\#166534\\],.bg-\\[\\#0A2240\\]) {
+  background: linear-gradient(100deg,var(--tu-pink),#C51162) !important;
+}
+.talent-unbound-theme :focus-visible {
+  outline: 2px solid var(--tu-pink) !important;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .talent-unbound-theme *,
+  .talent-unbound-theme *::before,
+  .talent-unbound-theme *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}
