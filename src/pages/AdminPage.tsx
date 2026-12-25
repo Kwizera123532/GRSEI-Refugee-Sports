@@ -1679,6 +1679,8 @@ export function AdminPage() {
               {activeTab === 'ecosystem' && (
                 <AdminEcosystemPanel
                   accessToken={session.access_token}
+                  cms={cmsDraft}
+                  onSaveCms={saveCmsToServer}
                   showNotice={showNotice}
                 />
               )}

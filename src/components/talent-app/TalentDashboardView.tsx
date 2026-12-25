@@ -4,8 +4,10 @@ import {
   ChevronLeft,
   Disc3,
   Eye,
+  Globe,
   Music2,
   Plus,
+  Radio,
   Settings,
   TrendingUp,
   Trophy,
@@ -30,6 +32,14 @@ interface TalentDashboardViewProps {
   onBack: () => void;
   onOpenSettings: () => void;
   onOpenCoinsModal: () => void;
+  onOpenLive?: () => void;
+  regionLabel?: string;
+  enabledPaymentMethods?: {
+    mobileMoney?: boolean;
+    bankTransfer?: boolean;
+    paypal?: boolean;
+    card?: boolean;
+  };
   onRefreshStudio: () => Promise<void>;
   onRefreshSounds: () => Promise<void>;
   onUseSoundInPost: (sound: TalentSound) => void;
@@ -54,6 +64,9 @@ export function TalentDashboardView({
   onBack,
   onOpenSettings,
   onOpenCoinsModal,
+  onOpenLive,
+  regionLabel = 'Worldwide',
+  enabledPaymentMethods,
   onRefreshStudio,
   onRefreshSounds,
   onUseSoundInPost,
@@ -230,16 +243,37 @@ export function TalentDashboardView({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() =>
-              setActiveDrawer(activeDrawer === 'sounds' ? 'none' : 'sounds')
-            }
-            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold bg-[#1D102D] border border-[#7C3AED]/40 hover:border-[#EC008C] cursor-pointer shrink-0"
-          >
-            <Music2 className="w-3.5 h-3.5 text-[#EC008C]" />
-            Sounds
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {onOpenLive && (
+              <button
+                type="button"
+                onClick={onOpenLive}
+                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-[#EC008C] to-[#FF2E93] text-white shadow cursor-pointer"
+              >
+                <Radio className="w-3.5 h-3.5" />
+                LIVE
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() =>
+                setActiveDrawer(activeDrawer === 'sounds' ? 'none' : 'sounds')
+              }
+              className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold bg-[#1D102D] border border-[#7C3AED]/40 hover:border-[#EC008C] cursor-pointer"
+            >
+              <Music2 className="w-3.5 h-3.5 text-[#EC008C]" />
+              Sounds
+            </button>
+          </div>
+        </div>
+
+        {/* Worldwide Status Strip */}
+        <div className="px-3.5 py-2 rounded-xl bg-[#120A1E] border border-white/10 flex items-center justify-between text-[11px]">
+          <span className="inline-flex items-center gap-1.5 text-purple-100 font-semibold">
+            <Globe className="w-3.5 h-3.5 text-[#1D9BF0]" />
+            {regionLabel} Creator Studio
+          </span>
+          <span className="text-emerald-400 font-bold">Active</span>
         </div>
 
         {/* 2-Column KPI Cards */}
@@ -434,9 +468,18 @@ export function TalentDashboardView({
                   onChange={(e) => setPayoutMethod(e.target.value)}
                   className="w-full px-3 py-2 text-xs rounded-xl bg-[#090412] border border-white/15 text-white"
                 >
-                  <option>Mobile Money (Lumicash / EcoCash)</option>
-                  <option>Bank Transfer</option>
-                  <option>PayPal / International Payout</option>
+                  {enabledPaymentMethods?.mobileMoney !== false && (
+                    <option>Mobile Money (M-Pesa / Lumicash / EcoCash / MTN MoMo / Airtel)</option>
+                  )}
+                  {enabledPaymentMethods?.bankTransfer !== false && (
+                    <option>International Bank Transfer (SWIFT / IBAN)</option>
+                  )}
+                  {enabledPaymentMethods?.paypal !== false && (
+                    <option>PayPal Worldwide Payout</option>
+                  )}
+                  {enabledPaymentMethods?.card !== false && (
+                    <option>Global Card (Visa / Mastercard)</option>
+                  )}
                 </select>
                 <input
                   type="text"

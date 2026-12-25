@@ -1,14 +1,35 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import { SeoHead } from '../components/SeoHead';
 import { TalentSocialApp } from '../components/TalentSocialApp';
+import { TalentSplashScreen } from '../components/talent-app/TalentSplashScreen';
 
 export function TalentUnboundPage() {
+  const [showSplash, setShowSplash] = useState<boolean>(() => {
+    try {
+      return window.sessionStorage.getItem('tu_splash_seen') !== '1';
+    } catch {
+      return true;
+    }
+  });
+
+  const handleSplashDone = useCallback(() => {
+    try {
+      window.sessionStorage.setItem('tu_splash_seen', '1');
+    } catch {
+      // ignore storage errors
+    }
+    setShowSplash(false);
+  }, []);
+
   return (
     <>
       <SeoHead
         title="Talent Unbound – Official Creator App | GRSEI"
         description="Open Talent Unbound: short videos, creator profiles, LIVE rooms, artist sounds, monetization, messaging, and settings in a full-screen mobile app experience."
       />
+
+      {showSplash && <TalentSplashScreen onDone={handleSplashDone} />}
+
       <div className="h-[100dvh] w-full bg-[#030106] flex items-center justify-center overflow-hidden relative">
         {/* Subtle ambient magenta/purple halo behind desktop app viewport */}
         <div

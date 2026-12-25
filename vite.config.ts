@@ -18,6 +18,7 @@ export default defineConfig(() => {
           'pwa-512x512.png',
           'pwa-maskable-512x512.png',
           'talent-unbound-icon.png',
+          'talent-unbound-splash.jpg',
         ],
         manifest: {
           id: '/talent-unbound',

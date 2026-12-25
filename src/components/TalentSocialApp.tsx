@@ -48,6 +48,7 @@ import {
   createTalentPostInSupabase,
   deletePostComment,
   deleteTalentPostInSupabase,
+  fetchLiveRooms,
   fetchMyTalentFromSupabase,
   fetchPeerDmThreads,
   fetchPostComments,
@@ -74,12 +75,14 @@ import type {
   TalentChatMessage,
   TalentComment,
   TalentCreator,
+  TalentLiveRoom,
   TalentPeerThread,
   TalentPost,
   TalentPublicProfile,
   TalentSound,
   TalentStudioStatus,
 } from '../types';
+import { useCms } from '../context/CmsContext';
 import { ResilientImage } from './ResilientImage';
 import { TalentLiveHub } from './TalentLiveHub';
 import {
@@ -315,11 +318,15 @@ export function TalentSocialApp({
   const [sounds, setSounds] = useState<TalentSound[]>([]);
   const [showCoinsModal, setShowCoinsModal] = useState(false);
   const [modalCoinPkg, setModalCoinPkg] = useState(COIN_PACKAGES[1].id);
+  const [modalCoinMethod, setModalCoinMethod] = useState('Mobile Money');
   const [modalCoinRef, setModalCoinRef] = useState('');
   const [modalCoinBusy, setModalCoinBusy] = useState(false);
   const [showInstallModal, setShowInstallModal] = useState(false);
   const [heartBurst, setHeartBurst] = useState(false);
+  const [liveRooms, setLiveRooms] = useState<TalentLiveRoom[]>([]);
   const { isInstalled } = usePWAInstall();
+  const { cms } = useCms();
+  const appControl = cms.talentUnbound?.appControl;
 
   // Chats state (Screen 8: Chats / Notifications / Messages)
   const [chatSearch, setChatSearch] = useState('');
@@ -451,6 +458,23 @@ export function TalentSocialApp({
     if (!authReady) return;
     void loadCommunityData(session);
   }, [authReady, session, loadCommunityData]);
+
+  // Poll active LIVE rooms so viewers immediately see LIVE hosts on the Home feed
+  useEffect(() => {
+    let active = true;
+    const syncLive = async () => {
+      const rooms = await fetchLiveRooms();
+      if (active) setLiveRooms(rooms);
+    };
+    void syncLive();
+    const timer = window.setInterval(() => {
+      void syncLive();
+    }, 8000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, []);
 
   // Poll messages when signed in and on chats screen
   const loadMessages = useCallback(async () => {
@@ -1089,7 +1113,7 @@ export function TalentSocialApp({
     setModalCoinBusy(true);
     const res = await requestCoinPackage(session.access_token, {
       packageId: modalCoinPkg,
-      reference: modalCoinRef.trim(),
+      reference: `[${modalCoinMethod}] ${modalCoinRef.trim()}`,
       creatorName: myDisplayName,
     });
     setModalCoinBusy(false);
@@ -1427,8 +1451,11 @@ export function TalentSocialApp({
               }
             }}
           >
-            {/* Top Overlay Header matching screenshot */}
-            <div className="absolute top-0 inset-x-0 z-30 pt-3 px-3.5 pb-6 bg-gradient-to-b from-black/80 via-black/40 to-transparent">
+            {/* Top Overlay Header matching screenshot (with safe-area inset) */}
+            <div
+              className="absolute top-0 inset-x-0 z-30 px-3.5 pb-6 bg-gradient-to-b from-black/85 via-black/45 to-transparent"
+              style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}
+            >
               <div className="flex items-center justify-between gap-2">
                 <button
                   type="button"
@@ -1460,7 +1487,7 @@ export function TalentSocialApp({
                     className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gradient-to-r from-[#EC008C] to-[#FF2E93] text-white text-[10px] font-extrabold tracking-wide shadow-[0_0_16px_rgba(236,0,140,0.65)] cursor-pointer"
                   >
                     <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                    LIVE
+                    {liveRooms.length > 0 ? `LIVE ${liveRooms.length}` : 'LIVE'}
                   </button>
                   <button
                     type="button"
@@ -1527,6 +1554,45 @@ export function TalentSocialApp({
                   <Search className="w-4.5 h-4.5" />
                 </button>
               </div>
+
+              {/* Active LIVE Streams Strip directly inside Home Feed */}
+              {liveRooms.length > 0 && (
+                <div className="mt-2.5 flex items-center gap-2 overflow-x-auto scrollbar-none pb-0.5">
+                  {liveRooms.map((room) => (
+                    <button
+                      key={room.id}
+                      type="button"
+                      onClick={() => setScreen('live')}
+                      className="inline-flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full bg-black/65 backdrop-blur-md border border-[#EC008C]/70 shrink-0 cursor-pointer hover:bg-[#EC008C]/25"
+                    >
+                      <span className="w-6 h-6 rounded-full bg-gradient-to-tr from-[#EC008C] to-[#7C3AED] flex items-center justify-center text-[9px] font-extrabold text-white ring-2 ring-[#EC008C] animate-pulse">
+                        {getInitials(room.hostName)}
+                      </span>
+                      <span className="text-[10px] font-bold text-white max-w-[90px] truncate">
+                        {room.hostName}
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded-full bg-[#EC008C] text-[8px] font-black text-white uppercase">
+                        LIVE · {room.viewersCount || 0}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Admin Remote Announcement Banner / Maintenance Notice */}
+              {(appControl?.maintenanceMode || appControl?.announcement) && (
+                <div
+                  className={`mt-2 px-3 py-1.5 rounded-xl text-[10px] font-bold text-center backdrop-blur-md border ${
+                    appControl.maintenanceMode
+                      ? 'bg-amber-600/85 border-amber-300/50 text-white'
+                      : 'bg-[#7C3AED]/75 border-purple-200/35 text-white'
+                  }`}
+                >
+                  {appControl.maintenanceMode
+                    ? 'Maintenance update in progress — core features may briefly refresh.'
+                    : appControl.announcement}
+                </div>
+              )}
             </div>
 
             {/* Active Full-Bleed Vertical Media Card */}
@@ -1742,27 +1808,47 @@ export function TalentSocialApp({
                 </div>
               </div>
             ) : (
-              /* Clean Empty State with Official Emblem */
+              /* Clean Empty State with Official Emblem & Active LIVE Shortcut */
               <div className="w-full h-full flex flex-col items-center justify-center px-6 text-center bg-gradient-to-b from-[#2B0C4D] via-[#0F061A] to-[#06020A]">
                 <TalentEmblem size={88} />
-                <h3 className="mt-4 text-xl font-extrabold">
-                  {feedScope === 'following'
-                    ? 'No posts from creators you follow'
-                    : 'Share the first moment'}
-                </h3>
-                <p className="mt-1.5 text-xs text-purple-200/75 max-w-xs">
-                  {feedScope === 'following'
-                    ? 'Follow creators in Discover to see their latest Shorts and photos here.'
-                    : 'Join Talent Unbound to publish 15–60s Shorts, go LIVE, and grow with the community.'}
-                </p>
-                <div className="mt-5 flex items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => (feedScope === 'following' ? setScreen('discover') : setScreen('post'))}
-                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#EC008C] to-[#FF2E93] text-xs font-bold shadow-[0_0_20px_rgba(236,0,140,0.4)] cursor-pointer"
-                  >
-                    {feedScope === 'following' ? 'Explore Creators' : 'Create Post'}
-                  </button>
+                {liveRooms.length > 0 ? (
+                  <>
+                    <span className="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EC008C] text-[10px] font-extrabold uppercase tracking-wider">
+                      <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                      {liveRooms.length} Creator{liveRooms.length > 1 ? 's' : ''} LIVE Now
+                    </span>
+                    <h3 className="mt-2.5 text-xl font-extrabold">{liveRooms[0].title}</h3>
+                    <p className="mt-1 text-xs text-purple-200/80 max-w-xs">
+                      Hosted by {liveRooms[0].hostName} · Tap below to watch and send gifts live!
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setScreen('live')}
+                      className="mt-5 px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#EC008C] to-[#FF2E93] text-xs font-extrabold shadow-[0_0_24px_rgba(236,0,140,0.5)] cursor-pointer"
+                    >
+                      Join LIVE Stream
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <h3 className="mt-4 text-xl font-extrabold">
+                      {feedScope === 'following'
+                        ? 'No posts from creators you follow'
+                        : 'Share the first moment'}
+                    </h3>
+                    <p className="mt-1.5 text-xs text-purple-200/75 max-w-xs">
+                      {feedScope === 'following'
+                        ? 'Follow creators in Discover to see their latest Shorts and photos here.'
+                        : 'Join Talent Unbound to publish 15–60s Shorts, go LIVE, and grow worldwide.'}
+                    </p>
+                    <div className="mt-5 flex items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => (feedScope === 'following' ? setScreen('discover') : setScreen('post'))}
+                        className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#EC008C] to-[#FF2E93] text-xs font-bold shadow-[0_0_20px_rgba(236,0,140,0.4)] cursor-pointer"
+                      >
+                        {feedScope === 'following' ? 'Explore Creators' : 'Create Post'}
+                      </button>
                   {!session && (
                     <button
                       type="button"
@@ -1773,6 +1859,8 @@ export function TalentSocialApp({
                     </button>
                   )}
                 </div>
+                  </>
+                )}
               </div>
             )}
           </div>
@@ -2178,6 +2266,9 @@ export function TalentSocialApp({
             onBack={() => setScreen('profile')}
             onOpenSettings={() => setScreen('settings')}
             onOpenCoinsModal={() => setShowCoinsModal(true)}
+            onOpenLive={() => setScreen('live')}
+            regionLabel={appControl?.regionLabel || 'Worldwide'}
+            enabledPaymentMethods={appControl?.paymentMethods}
             onRefreshStudio={refreshStudioOnly}
             onRefreshSounds={refreshSoundsOnly}
             onUseSoundInPost={(sound) => {
@@ -2677,7 +2768,8 @@ export function TalentSocialApp({
       {screen !== 'post' && (
       <nav
         aria-label="Talent Unbound navigation"
-        className="shrink-0 h-16 bg-[#07020C]/95 backdrop-blur-lg border-t border-white/10 px-2 grid grid-cols-5 items-center z-40"
+        className="shrink-0 min-h-16 bg-[#07020C]/95 backdrop-blur-lg border-t border-white/10 px-2 pt-1.5 grid grid-cols-5 items-center z-40"
+        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 6px)' }}
       >
         <button
           type="button"
@@ -2995,12 +3087,35 @@ export function TalentSocialApp({
                 </button>
               ))}
             </div>
+            {appControl?.paymentNote && (
+              <p className="text-[11px] text-purple-200/75 leading-relaxed">
+                {appControl.paymentNote}
+              </p>
+            )}
+            <select
+              value={modalCoinMethod}
+              onChange={(e) => setModalCoinMethod(e.target.value)}
+              className="w-full px-3.5 py-2 rounded-xl bg-[#090412] border border-white/15 text-xs text-white"
+            >
+              {appControl?.paymentMethods?.mobileMoney !== false && (
+                <option value="Mobile Money">Mobile Money (M-Pesa / Lumicash / EcoCash / MTN)</option>
+              )}
+              {appControl?.paymentMethods?.bankTransfer !== false && (
+                <option value="Bank Transfer">International Bank Transfer (SWIFT / IBAN)</option>
+              )}
+              {appControl?.paymentMethods?.paypal !== false && (
+                <option value="PayPal">PayPal Global</option>
+              )}
+              {appControl?.paymentMethods?.card !== false && (
+                <option value="Card">Card (Visa / Mastercard)</option>
+              )}
+            </select>
             <input
               type="text"
               required
               value={modalCoinRef}
               onChange={(e) => setModalCoinRef(e.target.value)}
-              placeholder="Payment reference code"
+              placeholder={`${modalCoinMethod} reference code`}
               className="w-full px-3.5 py-2 rounded-xl bg-[#090412] border border-white/15 text-xs text-white"
             />
             <button

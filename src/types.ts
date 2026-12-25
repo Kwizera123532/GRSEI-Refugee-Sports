@@ -183,6 +183,21 @@ export interface TalentCreatorStory {
   verifiedSocialLinks?: TalentSocialLink[];
 }
 
+export interface TalentAppControlConfig {
+  appVersion?: string;
+  minVersion?: string;
+  announcement?: string;
+  maintenanceMode?: boolean;
+  regionLabel?: string;
+  paymentMethods?: {
+    mobileMoney?: boolean;
+    bankTransfer?: boolean;
+    paypal?: boolean;
+    card?: boolean;
+  };
+  paymentNote?: string;
+}
+
 export interface TalentUnboundConfig {
   slogan: string;
   sloganSupportingText: string;
@@ -191,6 +206,7 @@ export interface TalentUnboundConfig {
   aboutHeading: string;
   aboutStoryParagraphs: string[];
   creatorStories: TalentCreatorStory[];
+  appControl?: TalentAppControlConfig;
 }
 
 export interface HomeUpdateItem {
