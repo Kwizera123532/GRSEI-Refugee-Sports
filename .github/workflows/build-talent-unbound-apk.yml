@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - 'production-hardening/**'
     tags:
       - 'v*'
   workflow_dispatch:
@@ -61,6 +62,12 @@ jobs:
       - name: Install npm dependencies
         run: npm install --no-audit --no-fund
 
+      - name: TypeScript type check
+        run: npm run lint
+
+      - name: Security and financial integrity tests
+        run: npm run test:security
+
       - name: Build Talent Unbound web bundle
         run: npm run build
 
@@ -108,6 +115,16 @@ jobs:
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Require release signing for version tags
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          SIGNED: ${{ steps.signing.outputs.signed }}
+        run: |
+          if [ "$SIGNED" != "true" ]; then
+            echo "A version tag must never publish an unsigned release. Configure all four ANDROID_KEYSTORE_* GitHub Actions secrets."
+            exit 1
+          fi
+
       - name: Configure Android permissions, OLED dark theme & versioning
         env:
           APP_VERSION_CODE: ${{ github.run_number }}
@@ -124,6 +141,7 @@ jobs:
           ./gradlew assembleDebug --no-daemon
 
       - name: Build Store Release APK & AAB (Google Play / Aptoide / Amazon)
+        if: steps.signing.outputs.signed == 'true'
         working-directory: android
         env:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -140,8 +158,6 @@ jobs:
           fi
           if [ -f "android/app/build/outputs/apk/release/app-release.apk" ]; then
             cp android/app/build/outputs/apk/release/app-release.apk release-output/Talent-Unbound-Store-Signed.apk
-          elif [ -f "android/app/build/outputs/apk/release/app-release-unsigned.apk" ]; then
-            cp android/app/build/outputs/apk/release/app-release-unsigned.apk release-output/Talent-Unbound-Release-Unsigned.apk
           fi
           if [ -f "android/app/build/outputs/bundle/release/app-release.aab" ]; then
             cp android/app/build/outputs/bundle/release/app-release.aab release-output/Talent-Unbound-GooglePlay.aab
@@ -161,6 +177,7 @@ jobs:
           name: Talent-Unbound-GooglePlay-AAB
           path: release-output/*.aab
           retention-days: 30
+          if-no-files-found: ignore
 
       - name: Attach APK & AAB to GitHub Release (on v* tags)
         if: startsWith(github.ref, 'refs/tags/v')
