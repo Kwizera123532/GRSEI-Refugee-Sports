@@ -67,7 +67,6 @@ function patchColorsAndTheme() {
     <color name="colorPrimary">#06020A</color>
     <color name="colorPrimaryDark">#06020A</color>
     <color name="colorAccent">#EC008C</color>
-    <color name="ic_launcher_background">#06020A</color>
     <color name="tu_splash_bg">#06020A</color>
 </resources>
 `;
