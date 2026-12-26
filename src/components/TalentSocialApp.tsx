@@ -696,6 +696,10 @@ export function TalentSocialApp({
       setShowAuthModal(false);
       setPassword('');
       setConfirmPassword('');
+      setViewingProfileId(null);
+      setProfileTab('posts');
+      setShowProfileMenu(false);
+      setShowProfileActionsDrop(false);
       setScreen('profile');
       flash('ok', 'Account ready!');
       onFeedUpdated?.();
@@ -1235,6 +1239,25 @@ export function TalentSocialApp({
     await supabase.auth.signOut();
     setMyCreator(null);
     setViewingProfileId(null);
+    setProfileTab('posts');
+    setShowProfileMenu(false);
+    setShowProfileActionsDrop(false);
+    setStudio((prev) => ({
+      followersCount: 0,
+      totalViews: 0,
+      totalLikes: 0,
+      postsCount: 0,
+      thresholds: prev.thresholds,
+      eligibleForMonetization: false,
+      verifiedBadge: false,
+      verificationStatus: 'none',
+      monetizationStatus: 'none',
+      coinBalance: 0,
+      earnedDiamonds: 0,
+      verifiedCreatorIds: prev.verifiedCreatorIds,
+      monetizedCreatorIds: prev.monetizedCreatorIds,
+      recentRequests: [],
+    }));
     setScreen('home');
     flash('ok', 'Signed out.');
   };
@@ -1253,6 +1276,8 @@ export function TalentSocialApp({
   };
 
   const openCreatorProfile = (id: string) => {
+    setShowProfileMenu(false);
+    setShowProfileActionsDrop(false);
     setViewingProfileId(id);
     setProfileTab('posts');
     setScreen('profile');
@@ -1265,9 +1290,14 @@ export function TalentSocialApp({
     setScreen('chats');
   };
 
-  // Resolved profile for Screen 2
-  const resolvedProfileId = viewingProfileId || myCreator?.id || creators[0]?.id || 'brand';
-  const isOwnProfile = Boolean(myCreator && resolvedProfileId === myCreator.id);
+  // Resolved profile for Screen 2 — strictly separates own account from public creator profiles
+  const resolvedProfileId = viewingProfileId || myCreator?.id || 'brand';
+  const isOwnProfile = Boolean(
+    session?.user?.id &&
+      myCreator?.id &&
+      resolvedProfileId === session.user.id &&
+      resolvedProfileId === myCreator.id
+  );
   const viewedCreatorObj = creators.find((c) => c.id === resolvedProfileId) || null;
   const profileDisplayName = isOwnProfile
     ? myDisplayName
@@ -1293,13 +1323,15 @@ export function TalentSocialApp({
       return profileAllPosts.filter((p) => p.mediaType === 'video' || p.mediaType === 'youtube');
     }
     if (profileTab === 'liked') {
-      return enrichedPosts.filter((p) => p.likedByMe);
+      return isOwnProfile ? enrichedPosts.filter((p) => p.likedByMe) : [];
     }
     if (profileTab === 'saved') {
-      return enrichedPosts.filter((p) => p.savedByMe || social.savedPostIds.includes(p.id));
+      return isOwnProfile
+        ? enrichedPosts.filter((p) => p.savedByMe || social.savedPostIds.includes(p.id))
+        : [];
     }
     return profileAllPosts;
-  }, [profileTab, profileAllPosts, enrichedPosts, social.savedPostIds]);
+  }, [profileTab, isOwnProfile, profileAllPosts, enrichedPosts, social.savedPostIds]);
 
   const isFollowingViewed = Boolean(
     session?.user?.id && profileFollowersIds.includes(session.user.id)
@@ -2018,61 +2050,85 @@ export function TalentSocialApp({
                       />
                     </>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => setShowProfileMenu((v) => !v)}
-                    className="w-8 h-8 rounded-full bg-black/40 flex items-center justify-center cursor-pointer"
-                    aria-label="Menu"
-                  >
-                    <MoreVertical className="w-4.5 h-4.5" />
-                  </button>
-                  {showProfileMenu && (
-                    <div className="absolute right-0 top-10 w-44 rounded-xl bg-[#190D29] border border-[#7C3AED]/40 shadow-2xl overflow-hidden z-40">
+                  {isOwnProfile ? (
+                    <>
                       <button
                         type="button"
-                        onClick={() => {
-                          setShowProfileMenu(false);
-                          setScreen('settings');
-                        }}
-                        className="w-full px-3.5 py-2.5 text-left text-xs font-semibold hover:bg-white/10 flex items-center gap-2 cursor-pointer"
+                        onClick={() => setShowProfileMenu((v) => !v)}
+                        className="w-8 h-8 rounded-full bg-black/40 flex items-center justify-center cursor-pointer"
+                        aria-label="Menu"
                       >
-                        <Settings className="w-3.5 h-3.5 text-purple-300" />
-                        Settings &amp; Privacy
+                        <MoreVertical className="w-4.5 h-4.5" />
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowProfileMenu(false);
-                          setScreen('advertise');
-                        }}
-                        className="w-full px-3.5 py-2.5 text-left text-xs font-semibold hover:bg-white/10 flex items-center gap-2 cursor-pointer"
-                      >
-                        <Megaphone className="w-3.5 h-3.5 text-[#EC008C]" />
-                        Advertise
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowProfileMenu(false);
-                          setScreen('security');
-                        }}
-                        className="w-full px-3.5 py-2.5 text-left text-xs font-semibold hover:bg-white/10 flex items-center gap-2 cursor-pointer"
-                      >
-                        <Shield className="w-3.5 h-3.5 text-emerald-400" />
-                        Security
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowProfileMenu(false);
-                          setShowInstallModal(true);
-                        }}
-                        className="w-full px-3.5 py-2.5 text-left text-xs font-semibold hover:bg-white/10 flex items-center gap-2 cursor-pointer border-t border-white/10"
-                      >
-                        <Download className="w-3.5 h-3.5 text-[#EC008C]" />
-                        Install App
-                      </button>
-                    </div>
+                      {showProfileMenu && (
+                        <div className="absolute right-0 top-10 w-44 rounded-xl bg-[#190D29] border border-[#7C3AED]/40 shadow-2xl overflow-hidden z-40">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowProfileMenu(false);
+                              setScreen('settings');
+                            }}
+                            className="w-full px-3.5 py-2.5 text-left text-xs font-semibold hover:bg-white/10 flex items-center gap-2 cursor-pointer"
+                          >
+                            <Settings className="w-3.5 h-3.5 text-purple-300" />
+                            Settings &amp; Privacy
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowProfileMenu(false);
+                              setScreen('advertise');
+                            }}
+                            className="w-full px-3.5 py-2.5 text-left text-xs font-semibold hover:bg-white/10 flex items-center gap-2 cursor-pointer"
+                          >
+                            <Megaphone className="w-3.5 h-3.5 text-[#EC008C]" />
+                            Advertise
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowProfileMenu(false);
+                              setScreen('security');
+                            }}
+                            className="w-full px-3.5 py-2.5 text-left text-xs font-semibold hover:bg-white/10 flex items-center gap-2 cursor-pointer"
+                          >
+                            <Shield className="w-3.5 h-3.5 text-emerald-400" />
+                            Security
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowProfileMenu(false);
+                              setShowInstallModal(true);
+                            }}
+                            className="w-full px-3.5 py-2.5 text-left text-xs font-semibold hover:bg-white/10 flex items-center gap-2 cursor-pointer border-t border-white/10"
+                          >
+                            <Download className="w-3.5 h-3.5 text-[#EC008C]" />
+                            Install App
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const url = `${window.location.origin}/talent-unbound`;
+                        const shareText = `Check out @${profileHandle} on Talent Unbound`;
+                        if (navigator.share) {
+                          void navigator.share({ title: profileDisplayName, text: shareText, url }).catch(() => null);
+                        } else if (navigator.clipboard) {
+                          void navigator.clipboard.writeText(`${shareText} — ${url}`).then(
+                            () => flash('ok', 'Profile link copied!'),
+                            () => flash('err', 'Could not copy link.')
+                          );
+                        }
+                      }}
+                      className="w-8 h-8 rounded-full bg-black/40 flex items-center justify-center cursor-pointer"
+                      aria-label="Share creator profile"
+                    >
+                      <Share2 className="w-4 h-4" />
+                    </button>
                   )}
                 </div>
               </div>
@@ -2211,67 +2267,75 @@ export function TalentSocialApp({
                   Message
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => setShowProfileActionsDrop((v) => !v)}
-                  className="p-2.5 rounded-xl bg-[#1A0E29] border border-white/15 cursor-pointer"
-                  aria-label="More options"
-                >
-                  <ChevronDown className="w-4 h-4" />
-                </button>
+                {isOwnProfile && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setShowProfileActionsDrop((v) => !v)}
+                      className="p-2.5 rounded-xl bg-[#1A0E29] border border-white/15 cursor-pointer"
+                      aria-label="My account options"
+                    >
+                      <ChevronDown className="w-4 h-4" />
+                    </button>
 
-                {showProfileActionsDrop && (
-                  <div className="absolute right-6 top-12 w-44 rounded-xl bg-[#190D29] border border-[#7C3AED]/40 shadow-xl z-30 overflow-hidden text-left">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowProfileActionsDrop(false);
-                        setScreen('studio');
-                      }}
-                      className="w-full px-3.5 py-2.5 text-xs font-semibold hover:bg-white/10 cursor-pointer"
-                    >
-                      Creator Dashboard
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowProfileActionsDrop(false);
-                        setScreen('advertise');
-                      }}
-                      className="w-full px-3.5 py-2.5 text-xs font-semibold hover:bg-white/10 cursor-pointer"
-                    >
-                      Advertise with Us
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowProfileActionsDrop(false);
-                        setScreen('settings');
-                      }}
-                      className="w-full px-3.5 py-2.5 text-xs font-semibold hover:bg-white/10 cursor-pointer"
-                    >
-                      Settings &amp; Privacy
-                    </button>
-                  </div>
+                    {showProfileActionsDrop && (
+                      <div className="absolute right-6 top-12 w-44 rounded-xl bg-[#190D29] border border-[#7C3AED]/40 shadow-xl z-30 overflow-hidden text-left">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowProfileActionsDrop(false);
+                            setScreen('studio');
+                          }}
+                          className="w-full px-3.5 py-2.5 text-xs font-semibold hover:bg-white/10 cursor-pointer"
+                        >
+                          Creator Dashboard
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowProfileActionsDrop(false);
+                            setScreen('advertise');
+                          }}
+                          className="w-full px-3.5 py-2.5 text-xs font-semibold hover:bg-white/10 cursor-pointer"
+                        >
+                          Advertise with Us
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowProfileActionsDrop(false);
+                            setScreen('settings');
+                          }}
+                          className="w-full px-3.5 py-2.5 text-xs font-semibold hover:bg-white/10 cursor-pointer"
+                        >
+                          Settings &amp; Privacy
+                        </button>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             </div>
 
-            {/* 4-Icon Tabs */}
-            <div className="mt-5 grid grid-cols-4 border-y border-white/10">
-              {(
-                [
-                  ['posts', Grid3X3, 'Posts'],
-                  ['videos', Film, 'Videos'],
-                  ['liked', Heart, 'Liked'],
-                  ['saved', Bookmark, 'Saved'],
-                ] as const
+            {/* Public Profile Tabs (2 tabs for others, 4 tabs incl. private Liked/Saved for own account only) */}
+            <div className={`mt-5 grid ${isOwnProfile ? 'grid-cols-4' : 'grid-cols-2'} border-y border-white/10`}>
+              {(isOwnProfile
+                ? ([
+                    ['posts', Grid3X3, 'Posts'],
+                    ['videos', Film, 'Videos'],
+                    ['liked', Heart, 'Liked'],
+                    ['saved', Bookmark, 'Saved'],
+                  ] as const)
+                : ([
+                    ['posts', Grid3X3, 'Posts'],
+                    ['videos', Film, 'Videos'],
+                  ] as const)
               ).map(([id, Icon, label]) => (
                 <button
                   key={id}
                   type="button"
                   onClick={() => setProfileTab(id)}
-                  className={`py-3 flex items-center justify-center cursor-pointer transition-colors ${
+                  className={`py-3 flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                     profileTab === id
                       ? 'text-white border-b-2 border-[#EC008C]'
                       : 'text-purple-200/50 hover:text-white'
@@ -2279,6 +2343,7 @@ export function TalentSocialApp({
                   aria-label={label}
                 >
                   <Icon className="w-4.5 h-4.5" />
+                  {!isOwnProfile && <span className="text-[11px] font-bold">{label}</span>}
                 </button>
               ))}
             </div>
@@ -2972,12 +3037,19 @@ export function TalentSocialApp({
             <button
               type="button"
               onClick={() => {
-                setViewingProfileId(myCreator?.id || null);
+                if (!session || !myCreator) {
+                  requireSignIn();
+                  return;
+                }
+                setShowProfileMenu(false);
+                setShowProfileActionsDrop(false);
+                setViewingProfileId(myCreator.id);
+                setProfileTab('posts');
                 setScreen('profile');
               }}
-              aria-label="Profile"
+              aria-label="My Profile"
               className={`mx-auto w-11 h-11 rounded-full flex items-center justify-center transition-all cursor-pointer ${
-                screen === 'profile'
+                screen === 'profile' && isOwnProfile
                   ? 'bg-gradient-to-tr from-[#EC008C] to-[#FF2E93] text-white shadow-[0_0_20px_rgba(236,0,140,0.65)] scale-105'
                   : 'text-white/65 hover:text-white'
               }`}

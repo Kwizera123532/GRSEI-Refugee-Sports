@@ -453,6 +453,9 @@ export function TalentDashboardView({
             <p className="text-xs text-purple-200/75">
               Reach 1,000 followers, 50,000 total views, and 1,000 likes to unlock payouts.
             </p>
+            <p className="text-[11px] text-amber-200/90 bg-amber-500/10 border border-amber-400/25 rounded-xl px-3 py-2">
+              Service Fee Notice: A <strong>15% Talent Unbound platform service fee</strong> applies to creator payouts. Any payment-provider transfer fees are charged separately by the provider.
+            </p>
             {studio.monetizationStatus === 'approved' ? (
               <p className="text-xs text-emerald-400 font-semibold">
                 Your account is monetized!

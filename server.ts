@@ -17,6 +17,18 @@ import {
   stripEmailHeaderNewlines,
 } from './src/lib/newsletterTemplate';
 import type { NewsletterCampaign, NewsletterProgramSection } from './src/types';
+import {
+  TALENT_UNBOUND_PLATFORM_FEE_RATE,
+  calculateWithdrawalBreakdown,
+  canAccessPrivateStudio,
+  normalizePaymentReference,
+  reconcileCoinBalanceFromLedger,
+  reconcileDiamondsFromLedger,
+  sanitizeSafeHttpOrRelativeUrl,
+  shouldCountDeduplicatedEvent,
+  toNonNegativeInt,
+  type FinancialLedgerEntry,
+} from './server/securityCore';
 
 dotenv.config();
 
@@ -31,7 +43,90 @@ const TALENT_POSTS_FILE = path.resolve(DATA_DIR, 'talent-posts.json');
 const TALENT_CHAT_FILE = path.resolve(DATA_DIR, 'talent-chat.json');
 const TALENT_SOCIAL_FILE = path.resolve(DATA_DIR, 'talent-social.json');
 const TALENT_UPLOADS_DIR = path.resolve(DATA_DIR, 'talent-uploads');
+const TALENT_LEDGER_FILE = path.resolve(DATA_DIR, 'talent-ledger.json');
+const ADMIN_AUDIT_LOG_FILE = path.resolve(DATA_DIR, 'admin-audit-log.json');
 const PORT = Number(process.env.PORT) || 3000;
+
+interface AdminAuditEntry {
+  id: string;
+  adminEmail: string;
+  action: string;
+  targetType: string;
+  targetId: string;
+  decision?: string;
+  details?: string;
+  createdAt: string;
+}
+
+interface AuthenticatedAdminRequest extends Request {
+  adminEmail?: string;
+}
+
+const viewDedupeMap = new Map<string, number>();
+const adImpressionDedupeMap = new Map<string, number>();
+const adClickDedupeMap = new Map<string, number>();
+const soundUseDedupeMap = new Map<string, number>();
+
+function hashViewerKey(req: Request, viewerId?: string): string {
+  if (viewerId) return `u:${viewerId}`;
+  const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  const ip = fwd || req.socket?.remoteAddress || 'unknown';
+  return `ip:${crypto.createHash('sha256').update(ip).digest('hex').slice(0, 24)}`;
+}
+
+function appendLedgerEntry(entry: Omit<FinancialLedgerEntry, 'id' | 'createdAt'>): FinancialLedgerEntry {
+  const existing = readJsonSafe<FinancialLedgerEntry[]>(TALENT_LEDGER_FILE, []);
+  const dup = existing.find((e) => e.idempotencyKey === entry.idempotencyKey);
+  if (dup) return dup;
+  const full: FinancialLedgerEntry = {
+    ...entry,
+    id: crypto.randomUUID(),
+    createdAt: new Date().toISOString(),
+  };
+  writeJsonSafe(TALENT_LEDGER_FILE, [full, ...existing]);
+  return full;
+}
+
+function appendAdminAudit(entry: Omit<AdminAuditEntry, 'id' | 'createdAt'>): void {
+  const existing = readJsonSafe<AdminAuditEntry[]>(ADMIN_AUDIT_LOG_FILE, []);
+  const full: AdminAuditEntry = {
+    ...entry,
+    id: crypto.randomUUID(),
+    createdAt: new Date().toISOString(),
+  };
+  writeJsonSafe(ADMIN_AUDIT_LOG_FILE, [full, ...existing.slice(0, 4999)]);
+}
+
+function isCreatorSuspendedById(creatorId: string): boolean {
+  const rawCreators = readJsonSafe<Array<{ id?: string; status?: string }>>(TALENT_CREATORS_FILE, []);
+  const found = rawCreators.find((c) => c.id === creatorId);
+  return Boolean(found && found.status === 'rejected');
+}
+
+function isPublishedPost(postId: string): { exists: boolean; creatorId?: string } {
+  const posts = readJsonSafe<Array<{ id?: string; published?: boolean; creatorId?: string }>>(
+    TALENT_POSTS_FILE,
+    []
+  );
+  const found = posts.find((p) => p.id === postId && p.published);
+  return found ? { exists: true, creatorId: found.creatorId } : { exists: false };
+}
+
+const actionRateBuckets = new Map<string, number[]>();
+function isActionRateLimited(key: string, maxRequests: number, windowMs: number): boolean {
+  const now = Date.now();
+  const recent = (actionRateBuckets.get(key) || []).filter((t) => now - t < windowMs);
+  if (recent.length >= maxRequests) {
+    actionRateBuckets.set(key, recent);
+    return true;
+  }
+  recent.push(now);
+  if (actionRateBuckets.size > 10000) {
+    actionRateBuckets.clear();
+  }
+  actionRateBuckets.set(key, recent);
+  return false;
+}
 
 const SUPABASE_URL =
   process.env.VITE_SUPABASE_URL || 'https://sppegdlvstfbhovhparh.supabase.co';
@@ -915,6 +1010,7 @@ async function requireAdmin(req: Request, res: Response, next: NextFunction) {
       res.status(403).json({ error: 'Forbidden: unauthorized administrator account.' });
       return;
     }
+    (req as AuthenticatedAdminRequest).adminEmail = data.user.email.toLowerCase();
     next();
   } catch {
     res.status(401).json({ error: 'Unable to verify administrator session.' });
@@ -2867,9 +2963,13 @@ async function startServer() {
     res.json(buildServerSocialSummary(readSocialStore(), viewerId));
   });
 
-  // Follow / Unfollow toggle
+  // Follow / Unfollow toggle (idempotent set, blocks suspended accounts)
   app.post('/api/talent/follow', requireCreatorUser, (req, res) => {
     const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    if (isCreatorSuspendedById(authUser.id)) {
+      res.status(403).json({ error: 'Your account is restricted from social actions.' });
+      return;
+    }
     const targetCreatorId =
       typeof req.body?.targetCreatorId === 'string'
         ? req.body.targetCreatorId.trim().slice(0, 120)
@@ -2898,20 +2998,46 @@ async function startServer() {
     });
   });
 
-  // Live View counter
-  app.post('/api/talent/posts/:id/view', (req, res) => {
-    const postId = String(req.params.id || '').slice(0, 120);
+  // Validated View counter (blocks non-existent posts, self-views, and rapid replay inflation)
+  app.post('/api/talent/posts/:id/view', async (req, res) => {
+    const postId = String(req.params.id || '').trim().slice(0, 120);
+    const postCheck = isPublishedPost(postId);
+    if (!postCheck.exists) {
+      res.status(404).json({ error: 'Post not found.' });
+      return;
+    }
+    const viewerId = await resolveOptionalCreatorId(req);
     const store = readSocialStore();
-    const nextCount = Math.max(0, Number(store.views[postId] || 0)) + 1;
+    const currentCount = toNonNegativeInt(store.views[postId]);
+    // Do not allow creators to inflate their own view count
+    if (viewerId && postCheck.creatorId && viewerId === postCheck.creatorId) {
+      res.json({ ok: true, counted: false, viewsCount: currentCount });
+      return;
+    }
+    const dedupeKey = `view:${postId}:${hashViewerKey(req, viewerId)}`;
+    const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
+    if (!shouldCountDeduplicatedEvent(viewDedupeMap, dedupeKey, SIX_HOURS_MS)) {
+      res.json({ ok: true, counted: false, viewsCount: currentCount });
+      return;
+    }
+    const nextCount = currentCount + 1;
     store.views[postId] = nextCount;
     writeJsonSafe(TALENT_SOCIAL_FILE, store);
-    res.json({ ok: true, viewsCount: nextCount });
+    res.json({ ok: true, counted: true, viewsCount: nextCount });
   });
 
-  // Like / Save toggle
+  // Like / Save toggle (post-validated, unique per user, non-negative)
   app.post('/api/talent/posts/:id/like', requireCreatorUser, (req, res) => {
     const authUser = (req as AuthenticatedCreatorRequest).authUser!;
-    const postId = String(req.params.id || '').slice(0, 120);
+    if (isCreatorSuspendedById(authUser.id)) {
+      res.status(403).json({ error: 'Your account is restricted from social actions.' });
+      return;
+    }
+    const postId = String(req.params.id || '').trim().slice(0, 120);
+    if (!isPublishedPost(postId).exists) {
+      res.status(404).json({ error: 'Post not found.' });
+      return;
+    }
     const store = readSocialStore();
     const set = new Set(store.likes[postId] || []);
     let liked = false;
@@ -2923,12 +3049,20 @@ async function startServer() {
     }
     store.likes[postId] = Array.from(set);
     writeJsonSafe(TALENT_SOCIAL_FILE, store);
-    res.json({ ok: true, liked, likesCount: set.size });
+    res.json({ ok: true, liked, likesCount: Math.max(0, set.size) });
   });
 
   app.post('/api/talent/posts/:id/save', requireCreatorUser, (req, res) => {
     const authUser = (req as AuthenticatedCreatorRequest).authUser!;
-    const postId = String(req.params.id || '').slice(0, 120);
+    if (isCreatorSuspendedById(authUser.id)) {
+      res.status(403).json({ error: 'Your account is restricted from social actions.' });
+      return;
+    }
+    const postId = String(req.params.id || '').trim().slice(0, 120);
+    if (!isPublishedPost(postId).exists) {
+      res.status(404).json({ error: 'Post not found.' });
+      return;
+    }
     const store = readSocialStore();
     const set = new Set(store.saves[postId] || []);
     let saved = false;
@@ -2940,7 +3074,7 @@ async function startServer() {
     }
     store.saves[postId] = Array.from(set);
     writeJsonSafe(TALENT_SOCIAL_FILE, store);
-    res.json({ ok: true, saved, savesCount: set.size });
+    res.json({ ok: true, saved, savesCount: Math.max(0, set.size) });
   });
 
   // Comments
@@ -2965,7 +3099,19 @@ async function startServer() {
 
   app.post('/api/talent/posts/:id/comments', requireCreatorUser, (req, res) => {
     const authUser = (req as AuthenticatedCreatorRequest).authUser!;
-    const postId = String(req.params.id || '').slice(0, 120);
+    if (isCreatorSuspendedById(authUser.id)) {
+      res.status(403).json({ error: 'Your account is restricted from commenting.' });
+      return;
+    }
+    if (isActionRateLimited(`comment:${authUser.id}`, 15, 60_000)) {
+      res.status(429).json({ error: 'Please wait a moment before posting more comments.' });
+      return;
+    }
+    const postId = String(req.params.id || '').trim().slice(0, 120);
+    if (!isPublishedPost(postId).exists) {
+      res.status(404).json({ error: 'Post not found.' });
+      return;
+    }
     const text = typeof req.body?.text === 'string' ? req.body.text.trim().slice(0, 600) : '';
     if (!text) {
       res.status(400).json({ error: 'Please write a comment.' });
@@ -3077,6 +3223,14 @@ async function startServer() {
 
   app.post('/api/talent/dm', requireCreatorUser, (req, res) => {
     const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    if (isCreatorSuspendedById(authUser.id)) {
+      res.status(403).json({ error: 'Your account is restricted from sending messages.' });
+      return;
+    }
+    if (isActionRateLimited(`dm:${authUser.id}`, 30, 60_000)) {
+      res.status(429).json({ error: 'Sending messages too quickly. Please pause briefly.' });
+      return;
+    }
     const recipientId =
       typeof req.body?.recipientId === 'string'
         ? req.body.recipientId.trim().slice(0, 120)
@@ -3298,7 +3452,7 @@ async function startServer() {
     res.setHeader('Cache-Control', 'no-store');
     const viewerId = await resolveOptionalCreatorId(req);
     const requestedOwner = typeof req.query.creatorId === 'string' ? req.query.creatorId.trim() : '';
-    if (requestedOwner && requestedOwner !== viewerId) {
+    if (requestedOwner && !canAccessPrivateStudio(viewerId, requestedOwner)) {
       res.status(403).json({ error: 'Access denied. Creator Studio is strictly private.' });
       return;
     }
@@ -3367,10 +3521,23 @@ async function startServer() {
         : latestMon?.status || 'none',
       coinBalance: Math.max(0, Number(eco.coinBalances[viewerId] || 0)),
       earnedDiamonds: Math.max(0, Number(eco.earnedDiamonds[viewerId] || 0)),
+      platformFeeRate: TALENT_UNBOUND_PLATFORM_FEE_RATE,
       verifiedCreatorIds: eco.verifiedIds,
       monetizedCreatorIds: eco.monetizedIds,
       recentRequests: recentRequests.slice(0, 15),
     });
+  });
+
+  // Server-authoritative withdrawal fee preview (discloses approved 15% platform service fee)
+  app.get('/api/talent/withdrawal/preview', requireCreatorUser, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const grossUsd = Number(req.query.amountUsd);
+    try {
+      const breakdown = calculateWithdrawalBreakdown(grossUsd);
+      res.json({ ok: true, breakdown });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message || 'Invalid amount.' });
+    }
   });
 
   app.post('/api/talent/verification/apply', requireCreatorUser, (req, res) => {
@@ -3408,6 +3575,10 @@ async function startServer() {
 
   app.post('/api/talent/monetization/apply', requireCreatorUser, (req, res) => {
     const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    if (isCreatorSuspendedById(authUser.id)) {
+      res.status(403).json({ error: 'Suspended accounts cannot apply for monetization.' });
+      return;
+    }
     const metrics = computeCreatorEcoMetrics(authUser.id);
     if (!metrics.eligibleForMonetization) {
       res.status(400).json({
@@ -3424,9 +3595,17 @@ async function startServer() {
       res.status(400).json({ error: 'Provide your payout method and details.' });
       return;
     }
+    const eco = readEcoStore();
+    if (eco.monetizedIds.includes(authUser.id)) {
+      res.json({ ok: true, status: 'approved' });
+      return;
+    }
+    if (eco.monetizationRequests.some((r) => r.creatorId === authUser.id && r.status === 'pending')) {
+      res.status(409).json({ error: 'You already have a pending monetization application.' });
+      return;
+    }
     const creators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
     const owner = creators.find((c) => c.id === authUser.id);
-    const eco = readEcoStore();
     eco.monetizationRequests.unshift({
       id: crypto.randomUUID(),
       creatorId: authUser.id,
@@ -3446,19 +3625,38 @@ async function startServer() {
 
   app.post('/api/talent/coins/request', requireCreatorUser, (req, res) => {
     const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    if (isCreatorSuspendedById(authUser.id)) {
+      res.status(403).json({ error: 'Suspended accounts cannot submit deposit requests.' });
+      return;
+    }
+    if (isActionRateLimited(`coins:${authUser.id}`, 8, 60_000)) {
+      res.status(429).json({ error: 'Too many deposit requests. Please wait a minute.' });
+      return;
+    }
     const packageId = typeof req.body?.packageId === 'string' ? req.body.packageId.trim() : '';
-    const reference =
-      typeof req.body?.reference === 'string' ? req.body.reference.trim().slice(0, 160) : '';
+    const reference = normalizePaymentReference(req.body?.reference);
     const pkg = ECO_COIN_PACKAGES[packageId];
-    if (!pkg || !reference) {
-      res.status(400).json({ error: 'Choose a valid coin package and enter payment reference.' });
+    if (!pkg || !reference || reference.length < 4) {
+      res.status(400).json({ error: 'Choose a valid coin package and enter a valid payment reference.' });
+      return;
+    }
+    const eco = readEcoStore();
+    // Prevent duplicate payment references across pending or approved requests
+    const duplicateRef = eco.coinRequests.find(
+      (r) =>
+        normalizePaymentReference(r.reference) === reference &&
+        (r.status === 'pending' || r.status === 'approved')
+    );
+    if (duplicateRef) {
+      res.status(409).json({ error: 'This payment reference has already been submitted.' });
       return;
     }
     const creators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
     const owner = creators.find((c) => c.id === authUser.id);
-    const eco = readEcoStore();
+    // Honest pending-payment record — NEVER credits wallet before independent verification
+    const reqId = crypto.randomUUID();
     eco.coinRequests.unshift({
-      id: crypto.randomUUID(),
+      id: reqId,
       creatorId: authUser.id,
       creatorName: owner?.stageName || owner?.fullName || authUser.email.split('@')[0] || 'Creator',
       creatorEmail: authUser.email,
@@ -3470,7 +3668,22 @@ async function startServer() {
       createdAt: new Date().toISOString(),
     });
     writeJsonSafe(TALENT_ECO_FILE, eco);
-    res.status(201).json({ ok: true, status: 'pending' });
+    appendLedgerEntry({
+      idempotencyKey: `coin-req:${reference}`,
+      type: 'coin_credit',
+      userId: authUser.id,
+      amount: pkg.coins,
+      currency: 'COINS',
+      status: 'pending',
+      reference,
+      actorId: authUser.id,
+      meta: { packageId, priceUsd: pkg.priceUsd, requestId: reqId },
+    });
+    res.status(201).json({
+      ok: true,
+      status: 'pending',
+      note: 'Pending independent payment verification before coins are credited.',
+    });
   });
 
   app.get('/api/talent/sounds', (_req, res) => {
@@ -3520,17 +3733,21 @@ async function startServer() {
     res.status(201).json({ ok: true, sound });
   });
 
-  app.post('/api/talent/sounds/:id/use', (req, res) => {
-    const soundId = String(req.params.id || '');
+  app.post('/api/talent/sounds/:id/use', async (req, res) => {
+    const soundId = String(req.params.id || '').trim();
+    const viewerId = await resolveOptionalCreatorId(req);
     const eco = readEcoStore();
     const found = eco.sounds.find((s) => s.id === soundId);
-    if (found) {
-      found.usesCount = (found.usesCount || 0) + 1;
-      writeJsonSafe(TALENT_ECO_FILE, eco);
-      res.json({ ok: true, usesCount: found.usesCount });
+    if (!found) {
+      res.status(404).json({ error: 'Sound not found.' });
       return;
     }
-    res.status(404).json({ error: 'Sound not found.' });
+    const dedupeKey = `sound:${soundId}:${hashViewerKey(req, viewerId)}`;
+    if (shouldCountDeduplicatedEvent(soundUseDedupeMap, dedupeKey, 10 * 60 * 1000)) {
+      found.usesCount = toNonNegativeInt(found.usesCount) + 1;
+      writeJsonSafe(TALENT_ECO_FILE, eco);
+    }
+    res.json({ ok: true, usesCount: toNonNegativeInt(found.usesCount) });
   });
 
   app.get('/api/talent/live', (_req, res) => {
@@ -3613,15 +3830,28 @@ async function startServer() {
 
   app.post('/api/talent/live/:id/chat', requireCreatorUser, (req, res) => {
     const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    if (isCreatorSuspendedById(authUser.id)) {
+      res.status(403).json({ error: 'Your account is restricted from live chat.' });
+      return;
+    }
+    if (isActionRateLimited(`livechat:${authUser.id}`, 20, 60_000)) {
+      res.status(429).json({ error: 'Slow down — sending live chat messages too quickly.' });
+      return;
+    }
     const roomId = String(req.params.id || '');
     const text = typeof req.body?.message === 'string' ? req.body.message.trim().slice(0, 300) : '';
     if (!text) {
       res.status(400).json({ error: 'Enter a message.' });
       return;
     }
+    const eco = readEcoStore();
+    const room = eco.liveRooms.find((r) => r.id === roomId && r.status === 'live');
+    if (!room) {
+      res.status(404).json({ error: 'Live session has ended or does not exist.' });
+      return;
+    }
     const creators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
     const owner = creators.find((c) => c.id === authUser.id);
-    const eco = readEcoStore();
     const event = {
       id: crypto.randomUUID(),
       roomId,
@@ -3638,6 +3868,14 @@ async function startServer() {
 
   app.post('/api/talent/live/:id/gift', requireCreatorUser, (req, res) => {
     const authUser = (req as AuthenticatedCreatorRequest).authUser!;
+    if (isCreatorSuspendedById(authUser.id)) {
+      res.status(403).json({ error: 'Your account is restricted from sending gifts.' });
+      return;
+    }
+    if (isActionRateLimited(`gift:${authUser.id}`, 12, 60_000)) {
+      res.status(429).json({ error: 'Please wait briefly before sending another gift.' });
+      return;
+    }
     const roomId = String(req.params.id || '');
     const giftId = typeof req.body?.giftId === 'string' ? req.body.giftId.trim() : '';
     const gift = ECO_GIFTS[giftId];
@@ -3651,19 +3889,24 @@ async function startServer() {
       res.status(404).json({ error: 'Live session has ended.' });
       return;
     }
-    const bal = Math.max(0, Number(eco.coinBalances[authUser.id] || 0));
+    // Block self-gifting to prevent converting coin balances into artificial creator earnings
+    if (room.hostId === authUser.id) {
+      res.status(400).json({ error: 'You cannot send gifts to your own LIVE stream.' });
+      return;
+    }
+    const bal = toNonNegativeInt(eco.coinBalances[authUser.id]);
     if (bal < gift.coins) {
       res.status(400).json({ error: `Not enough coins. ${gift.name} requires ${gift.coins} coins.` });
       return;
     }
+    const txId = crypto.randomUUID();
     eco.coinBalances[authUser.id] = bal - gift.coins;
-    eco.earnedDiamonds[room.hostId] =
-      Math.max(0, Number(eco.earnedDiamonds[room.hostId] || 0)) + gift.coins;
-    room.giftsReceivedCoins = (room.giftsReceivedCoins || 0) + gift.coins;
+    eco.earnedDiamonds[room.hostId] = toNonNegativeInt(eco.earnedDiamonds[room.hostId]) + gift.coins;
+    room.giftsReceivedCoins = toNonNegativeInt(room.giftsReceivedCoins) + gift.coins;
     const creators = readJsonSafe<TalentCreatorRecord[]>(TALENT_CREATORS_FILE, []);
     const owner = creators.find((c) => c.id === authUser.id);
     const event = {
-      id: crypto.randomUUID(),
+      id: txId,
       roomId,
       type: 'gift' as const,
       senderId: authUser.id,
@@ -3676,6 +3919,28 @@ async function startServer() {
     };
     eco.liveEvents.push(event);
     writeJsonSafe(TALENT_ECO_FILE, eco);
+    appendLedgerEntry({
+      idempotencyKey: `gift-debit:${txId}`,
+      type: 'gift_debit',
+      userId: authUser.id,
+      counterpartyId: room.hostId,
+      amount: gift.coins,
+      currency: 'COINS',
+      status: 'completed',
+      actorId: authUser.id,
+      meta: { roomId, giftId, giftName: gift.name },
+    });
+    appendLedgerEntry({
+      idempotencyKey: `gift-earn:${txId}`,
+      type: 'gift_earning',
+      userId: room.hostId,
+      counterpartyId: authUser.id,
+      amount: gift.coins,
+      currency: 'DIAMONDS',
+      status: 'completed',
+      actorId: authUser.id,
+      meta: { roomId, giftId, giftName: gift.name },
+    });
     res.status(201).json({
       ok: true,
       event,
@@ -3692,10 +3957,37 @@ async function startServer() {
       coinRequests: eco.coinRequests,
       soundsCount: eco.sounds.length,
       liveRoomsCount: eco.liveRooms.filter((r) => r.status === 'live').length,
+      platformFeeRate: TALENT_UNBOUND_PLATFORM_FEE_RATE,
     });
   });
 
+  app.get('/api/admin/audit-log', requireAdmin, (_req, res) => {
+    const entries = readJsonSafe<AdminAuditEntry[]>(ADMIN_AUDIT_LOG_FILE, []);
+    res.json({ entries: entries.slice(0, 200) });
+  });
+
+  app.get('/api/admin/ledger', requireAdmin, (_req, res) => {
+    const entries = readJsonSafe<FinancialLedgerEntry[]>(TALENT_LEDGER_FILE, []);
+    const eco = readEcoStore();
+    const userIds = Array.from(
+      new Set([
+        ...Object.keys(eco.coinBalances),
+        ...Object.keys(eco.earnedDiamonds),
+        ...entries.map((e) => e.userId),
+      ])
+    );
+    const reconciliation = userIds.map((uid) => ({
+      userId: uid,
+      storedCoins: toNonNegativeInt(eco.coinBalances[uid]),
+      ledgerCoins: reconcileCoinBalanceFromLedger(entries, uid),
+      storedDiamonds: toNonNegativeInt(eco.earnedDiamonds[uid]),
+      ledgerDiamonds: reconcileDiamondsFromLedger(entries, uid),
+    }));
+    res.json({ entries: entries.slice(0, 200), reconciliation });
+  });
+
   app.post('/api/admin/ecosystem/review', requireAdmin, (req, res) => {
+    const adminEmail = (req as AuthenticatedAdminRequest).adminEmail || AUTHORIZED_ADMIN_EMAIL;
     const kind = String(req.body?.kind || '');
     const id = String(req.body?.id || '');
     const decision = String(req.body?.decision || '');
@@ -3704,12 +3996,14 @@ async function startServer() {
       return;
     }
     const eco = readEcoStore();
+    let targetCreatorId = '';
     if (kind === 'verification') {
       const target = eco.verificationRequests.find((r) => r.id === id);
       if (!target) {
         res.status(404).json({ error: 'Request not found.' });
         return;
       }
+      targetCreatorId = target.creatorId;
       target.status = decision;
       if (decision === 'approved' && !eco.verifiedIds.includes(target.creatorId)) {
         eco.verifiedIds.push(target.creatorId);
@@ -3722,6 +4016,7 @@ async function startServer() {
         res.status(404).json({ error: 'Request not found.' });
         return;
       }
+      targetCreatorId = target.creatorId;
       target.status = decision;
       if (decision === 'approved' && !eco.monetizedIds.includes(target.creatorId)) {
         eco.monetizedIds.push(target.creatorId);
@@ -3734,9 +4029,26 @@ async function startServer() {
         res.status(404).json({ error: 'Request not found.' });
         return;
       }
+      targetCreatorId = target.creatorId;
+      // Strict idempotency guard: never credit an already-approved deposit twice
+      if (target.status === 'approved' && decision === 'approved') {
+        res.json({ ok: true, idempotent: true });
+        return;
+      }
       if (target.status !== 'approved' && decision === 'approved') {
         eco.coinBalances[target.creatorId] =
-          Math.max(0, Number(eco.coinBalances[target.creatorId] || 0)) + target.coins;
+          toNonNegativeInt(eco.coinBalances[target.creatorId]) + toNonNegativeInt(target.coins);
+        appendLedgerEntry({
+          idempotencyKey: `coin-approve:${target.id}`,
+          type: 'coin_credit',
+          userId: target.creatorId,
+          amount: toNonNegativeInt(target.coins),
+          currency: 'COINS',
+          status: 'completed',
+          reference: target.reference,
+          actorId: adminEmail,
+          meta: { requestId: target.id, priceUsd: target.priceUsd },
+        });
       }
       target.status = decision;
     } else {
@@ -3744,6 +4056,14 @@ async function startServer() {
       return;
     }
     writeJsonSafe(TALENT_ECO_FILE, eco);
+    appendAdminAudit({
+      adminEmail,
+      action: `ecosystem_${kind}_review`,
+      targetType: kind,
+      targetId: id,
+      decision,
+      details: targetCreatorId ? `creatorId=${targetCreatorId}` : undefined,
+    });
     res.json({ ok: true });
   });
 
@@ -3882,56 +4202,58 @@ async function startServer() {
     createdAt: string;
   }
 
-  const sanitizeAdUrl = (raw: unknown): string => {
-    if (typeof raw !== 'string') return '';
-    const v = raw.trim();
-    if (!v) return '';
-    if (v.startsWith('/') && !v.startsWith('//')) return v.slice(0, 500);
-    try {
-      const parsed = new URL(v);
-      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
-        return parsed.toString().slice(0, 500);
-      }
-    } catch {
-      return '';
-    }
-    return '';
-  };
+  const sanitizeAdUrl = (raw: unknown): string => sanitizeSafeHttpOrRelativeUrl(raw).slice(0, 500);
 
   app.get('/api/talent/ads', (_req, res) => {
-    const ads = readJsonSafe<SponsoredAdRecord[]>(TALENT_ADS_FILE, []).filter(
-      (a) => a.status === 'active'
-    );
+    const ads = readJsonSafe<SponsoredAdRecord[]>(TALENT_ADS_FILE, [])
+      .filter((a) => a.status === 'active')
+      .map(({ budgetUsd: _privateBudget, ...pub }) => pub);
     res.json({ ads });
   });
 
-  app.post('/api/talent/ads/:id/impression', (req, res) => {
+  app.post('/api/talent/ads/:id/impression', async (req, res) => {
     const id = req.params.id;
     const ads = readJsonSafe<SponsoredAdRecord[]>(TALENT_ADS_FILE, []);
-    const target = ads.find((a) => a.id === id);
+    const target = ads.find((a) => a.id === id && a.status === 'active');
     if (!target) {
-      res.status(404).json({ error: 'Ad not found.' });
+      res.status(404).json({ error: 'Active ad not found.' });
       return;
     }
-    target.impressions = Math.max(0, Number(target.impressions) || 0) + 1;
+    const viewerId = await resolveOptionalCreatorId(req);
+    const dedupeKey = `ad-imp:${id}:${hashViewerKey(req, viewerId)}`;
+    if (!shouldCountDeduplicatedEvent(adImpressionDedupeMap, dedupeKey, 30 * 60 * 1000)) {
+      res.json({ ok: true, counted: false, impressions: toNonNegativeInt(target.impressions) });
+      return;
+    }
+    target.impressions = toNonNegativeInt(target.impressions) + 1;
     writeJsonSafe(TALENT_ADS_FILE, ads);
-    res.json({ ok: true, impressions: target.impressions });
+    res.json({ ok: true, counted: true, impressions: target.impressions });
   });
 
-  app.post('/api/talent/ads/:id/click', (req, res) => {
+  app.post('/api/talent/ads/:id/click', async (req, res) => {
     const id = req.params.id;
     const ads = readJsonSafe<SponsoredAdRecord[]>(TALENT_ADS_FILE, []);
-    const target = ads.find((a) => a.id === id);
+    const target = ads.find((a) => a.id === id && a.status === 'active');
     if (!target) {
-      res.status(404).json({ error: 'Ad not found.' });
+      res.status(404).json({ error: 'Active ad not found.' });
       return;
     }
-    target.clicks = Math.max(0, Number(target.clicks) || 0) + 1;
+    const viewerId = await resolveOptionalCreatorId(req);
+    const dedupeKey = `ad-clk:${id}:${hashViewerKey(req, viewerId)}`;
+    if (!shouldCountDeduplicatedEvent(adClickDedupeMap, dedupeKey, 10 * 60 * 1000)) {
+      res.json({ ok: true, counted: false, clicks: toNonNegativeInt(target.clicks) });
+      return;
+    }
+    target.clicks = toNonNegativeInt(target.clicks) + 1;
     writeJsonSafe(TALENT_ADS_FILE, ads);
-    res.json({ ok: true, clicks: target.clicks });
+    res.json({ ok: true, counted: true, clicks: target.clicks });
   });
 
   app.post('/api/talent/ads/request', async (req, res) => {
+    if (isActionRateLimited(`adreq:${hashViewerKey(req)}`, 5, 10 * 60_000)) {
+      res.status(429).json({ error: 'Too many advertising inquiries. Please try again later.' });
+      return;
+    }
     const body = (req.body || {}) as Record<string, unknown>;
     const name = typeof body.name === 'string' ? stripHeaderNewlines(body.name).slice(0, 120) : '';
     const email = typeof body.email === 'string' ? stripHeaderNewlines(body.email).toLowerCase().slice(0, 160) : '';
@@ -4033,6 +4355,7 @@ async function startServer() {
   });
 
   app.patch('/api/admin/ads/:id', requireAdmin, (req, res) => {
+    const adminEmail = (req as AuthenticatedAdminRequest).adminEmail || AUTHORIZED_ADMIN_EMAIL;
     const id = req.params.id;
     const body = (req.body || {}) as Record<string, unknown>;
     const ads = readJsonSafe<SponsoredAdRecord[]>(TALENT_ADS_FILE, []);
@@ -4052,13 +4375,28 @@ async function startServer() {
       if (safe) target.ctaUrl = safe;
     }
     writeJsonSafe(TALENT_ADS_FILE, ads);
+    appendAdminAudit({
+      adminEmail,
+      action: 'ad_updated',
+      targetType: 'sponsored_ad',
+      targetId: id,
+      decision: target.status,
+      details: target.title,
+    });
     res.json({ ok: true, ad: target });
   });
 
   app.delete('/api/admin/ads/:id', requireAdmin, (req, res) => {
+    const adminEmail = (req as AuthenticatedAdminRequest).adminEmail || AUTHORIZED_ADMIN_EMAIL;
     const id = req.params.id;
     const ads = readJsonSafe<SponsoredAdRecord[]>(TALENT_ADS_FILE, []);
     writeJsonSafe(TALENT_ADS_FILE, ads.filter((a) => a.id !== id));
+    appendAdminAudit({
+      adminEmail,
+      action: 'ad_deleted',
+      targetType: 'sponsored_ad',
+      targetId: id,
+    });
     res.json({ ok: true });
   });
 
@@ -4097,6 +4435,7 @@ async function startServer() {
 
   // Admin: Verify / Approve or Reject a creator
   app.patch('/api/admin/talent/creators/:id', requireAdmin, async (req, res) => {
+    const adminEmail = (req as AuthenticatedAdminRequest).adminEmail || AUTHORIZED_ADMIN_EMAIL;
     const id = req.params.id;
     const nextStatus = req.body?.status;
     if (nextStatus !== 'approved' && nextStatus !== 'rejected' && nextStatus !== 'pending') {
@@ -4119,6 +4458,14 @@ async function startServer() {
     };
     const enriched = enrichCreatorsWithLevels(rawCreators);
     writeJsonSafe(TALENT_CREATORS_FILE, enriched);
+    appendAdminAudit({
+      adminEmail,
+      action: 'creator_status_changed',
+      targetType: 'creator',
+      targetId: id,
+      decision: nextStatus,
+      details: `${prevStatus} -> ${nextStatus}`,
+    });
 
     const updatedCreator = enriched[idx];
     if (nextStatus === 'approved' && prevStatus !== 'approved') {
@@ -4175,8 +4522,8 @@ async function startServer() {
     res.json({ ok: true });
   });
 
-  // Downloadable Complete Project ZIP Export
-  app.get('/api/export-zip', async (_req, res) => {
+  // Downloadable Complete Project ZIP Export (Admin-only)
+  app.get('/api/export-zip', requireAdmin, async (_req, res) => {
     try {
       const zip = new JSZip();
       addDirectoryToZip(zip, 'src');
@@ -4213,8 +4560,8 @@ async function startServer() {
     }
   });
 
-  // Downloadable Pre-Built Static ZIP (dist/) for Cloudflare Pages Direct Upload
-  app.get('/api/export-static-zip', async (_req, res) => {
+  // Downloadable Pre-Built Static ZIP (dist/) for Cloudflare Pages Direct Upload (Admin-only)
+  app.get('/api/export-static-zip', requireAdmin, async (_req, res) => {
     try {
       const distDir = path.resolve(ROOT_DIR, 'dist');
       const { build } = await import('vite');
