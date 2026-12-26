@@ -11,7 +11,8 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "cap:sync": "npm run build && cap sync android",
-    "cap:android-configure": "node scripts/configure-android-project.mjs"
+    "cap:android-configure": "node scripts/configure-android-project.mjs",
+    "test:security": "tsx scripts/security-integrity-tests.ts"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.1",
