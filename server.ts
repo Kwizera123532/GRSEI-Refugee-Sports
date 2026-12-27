@@ -2589,10 +2589,9 @@ async function startServer() {
       return;
     }
     if (mediaTypeRaw === 'video' && rawDuration !== undefined) {
-      if (!Number.isFinite(rawDuration) || rawDuration < 15 || rawDuration > 60) {
+      if (!Number.isFinite(rawDuration) || rawDuration < 1) {
         res.status(400).json({
-          error:
-            'Shorts videos must be at least 15 seconds and at most 60 seconds (1 minute).',
+          error: 'Please upload a valid video file.',
         });
         return;
       }
@@ -4589,8 +4588,24 @@ async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true, hmr: false },
+      server: { middlewareMode: true, hmr: false, ws: false },
       appType: 'spa',
+    });
+    // Vite 8 still emits a port 24678 WebSocket connection attempt when hmr/ws are false.
+    // Serve the real transformed client with connect() bypassed so styles/modules work with zero WebSocket errors.
+    app.get('/@vite/client', async (_req, res, next) => {
+      try {
+        const result = await vite.transformRequest('/@vite/client');
+        if (!result) return next();
+        const patched = result.code.replace(
+          'await wsTransport.connect(handlers);',
+          'return;'
+        );
+        res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+        res.send(patched);
+      } catch (err) {
+        next(err);
+      }
     });
     app.use(vite.middlewares);
   } else {

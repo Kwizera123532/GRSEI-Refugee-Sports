@@ -18,9 +18,12 @@ declare global {
 }
 
 export const ACTIVE_GTM_CONTAINER_ID = 'GTM-K9NTNBGP';
+export const ACTIVE_GTM_ACCOUNT_ID = '6407917724';
+export const DEFAULT_GA_MEASUREMENT_ID = 'G-B6Y7K8B8E6';
 export const DEFAULT_GOOGLE_ADS_ID = 'AW-18595148019';
 export const DEFAULT_PAGE_VIEW_CONVERSION_LABEL = '';
 export const DEFAULT_CONTACT_CONVERSION_LABEL = 'bIEPCLegt8QdEPPh7aJF';
+export const DEFAULT_CONTACT_CONVERSION_ACTION_ID = '7928139831';
 
 const FORBIDDEN_PII_KEYS = new Set([
   'name',
@@ -103,7 +106,7 @@ export function resolveGoogleAdsConfig(cmsConfig?: GoogleAdsConfig): GoogleAdsCo
 
   return {
     googleAdsId: (cmsConfig?.googleAdsId || envAds || DEFAULT_GOOGLE_ADS_ID).trim(),
-    gaMeasurementId: (cmsConfig?.gaMeasurementId || envGa).trim(),
+    gaMeasurementId: (cmsConfig?.gaMeasurementId || envGa || DEFAULT_GA_MEASUREMENT_ID).trim(),
     pageViewLabel: (
       cmsConfig?.pageViewLabel ||
       getEnv('VITE_GADS_PAGEVIEW_LABEL') ||
@@ -231,7 +234,7 @@ function injectDirectGtagScript(primaryId: string, adsId: string, gaId: string) 
 
 /**
  * Ensures dataLayer/gtag command queue exists and avoids competing gtag.js injection
- * when Google Tag Manager (GTM-W7MP2G9M) already loads AW-18595148019.
+ * when Google Tag Manager (GTM-K9NTNBGP) already loads AW-18595148019.
  * If GTM has not registered AW-18595148019 after loading,
  * safely activates gtag.js?id=AW-18595148019 once without duplicating tags.
  * Never loads gtag.js using a GTM container ID.
@@ -283,7 +286,7 @@ export function ensureGoogleTagsInitialized(rawConfig?: GoogleAdsConfig): {
   const primaryId = adsId || gaId;
 
   if (gtmActive) {
-    // Google Tag Manager (GTM-W7MP2G9M) is active in index.html and manages Google tags.
+    // Google Tag Manager (GTM-K9NTNBGP) is active in index.html and manages Google tags.
     // Record already-loaded runtime tags without injecting a competing gtag.js script.
     if (adsId && isTagLoadedInRuntime(adsId)) {
       window.__grseiConfiguredTagIds.add(adsId);
@@ -397,7 +400,7 @@ export function trackGoogleAdsPageViewConversion(
 /**
  * Records a genuine Contact form conversion (AW-18595148019/bIEPCLegt8QdEPPh7aJF)
  * strictly after confirmed backend delivery, deduplicated against repeat clicks or
- * identical resubmissions. When Google Tag Manager (GTM-W7MP2G9M) is present, pushes
+ * identical resubmissions. When Google Tag Manager (GTM-K9NTNBGP) is present, pushes
  * the clean `grsei_contact_form_success` custom event to `window.dataLayer` instead of
  * firing a duplicate hardcoded `gtag('event', 'conversion', ...)`.
  */
@@ -665,7 +668,8 @@ export function trackGoogleAdsConversion(
   };
 
   const label = sanitizeLabel(options?.labelOverride || labelMap[action]);
-  if (label) {
+  // Under GTM-K9NTNBGP, Contact conversions must fire solely through `grsei_contact_form_success`
+  if (label && !(action === 'contact' && isGtmPresent())) {
     const transactionId =
       action === 'contact' ? `grsei-contact-${Date.now()}` : undefined;
     window.gtag('event', 'conversion', {

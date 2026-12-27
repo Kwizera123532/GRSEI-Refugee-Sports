@@ -452,15 +452,6 @@ export function TalentCreatorPortal({
       try {
         const dur = await measureVideoDuration(file);
         setVideoDuration(dur);
-        if (dur < 15) {
-          setVideoDurationError(
-            `This video is ${formatSeconds(dur)} (${Math.round(dur)}s). Minimum allowed length is 15 seconds.`
-          );
-        } else if (dur > 60) {
-          setVideoDurationError(
-            `This video is ${formatSeconds(dur)} (${Math.round(dur)}s). Maximum allowed length is 60 seconds (1 minute).`
-          );
-        }
       } catch (err) {
         setVideoDurationError((err as Error).message);
       } finally {
@@ -481,20 +472,11 @@ export function TalentCreatorPortal({
 
     if (mediaType === 'video') {
       if (!postFile) {
-        setDashNotice({ type: 'err', text: 'Please select a short video file (15s – 60s).' });
+        setDashNotice({ type: 'err', text: 'Please select a video file to upload.' });
         return;
       }
       if (checkingDuration) {
         setDashNotice({ type: 'err', text: 'Still checking video length. Please wait a second.' });
-        return;
-      }
-      if (videoDuration === null || videoDuration < 15 || videoDuration > 60) {
-        setDashNotice({
-          type: 'err',
-          text:
-            videoDurationError ||
-            'Shorts videos must be at least 15 seconds and at most 60 seconds (1 minute).',
-        });
         return;
       }
     }
@@ -735,7 +717,7 @@ export function TalentCreatorPortal({
                 Join Talent Unbound &amp; Share Your Voice.
               </h2>
               <p className="text-base text-slate-600 leading-relaxed">
-                Anyone can register in seconds using email, phone number, and password. Log into your creator dashboard to post <strong>15–60 second Shorts</strong>, photos, and chat live with the GRSEI team.
+                Anyone can register in seconds using email, phone number, and password. Log into your creator dashboard to post <strong>videos of any length</strong>, photos, and chat live with the GRSEI team.
               </p>
               <div className="space-y-3 pt-2 text-sm text-slate-700">
                 <div className="flex items-start gap-3">
@@ -1133,7 +1115,7 @@ export function TalentCreatorPortal({
                     <div className="grid grid-cols-3 gap-2 p-1 bg-slate-100 rounded-xl">
                       {(
                         [
-                          { id: 'video', label: 'Short Video (15–60s)', icon: Film },
+                          { id: 'video', label: 'Video (Any length)', icon: Film },
                           { id: 'photo', label: 'Photo', icon: ImageIcon },
                           { id: 'youtube', label: 'YouTube Link', icon: Youtube },
                         ] as const
@@ -1202,7 +1184,7 @@ export function TalentCreatorPortal({
                       <div className="space-y-2">
                         <label htmlFor="post-file" className="block text-xs font-semibold text-slate-700">
                           {mediaType === 'video'
-                            ? 'Upload Short Video (Minimum 15s, Maximum 60s / 1 minute, max 50MB) *'
+                            ? 'Upload Video (Any length · Unlimited duration, max 50MB) *'
                             : 'Upload Photo (JPG, PNG, WebP) *'}
                         </label>
                         <input
@@ -1217,7 +1199,7 @@ export function TalentCreatorPortal({
                           <div className="text-xs space-y-1">
                             <p className="inline-flex items-center gap-1.5 text-slate-500">
                               <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                              <span>Only videos between 15 seconds and 1 minute (60s) are accepted.</span>
+                              <span>Any video length is supported — no 60-second limit.</span>
                             </p>
                             {checkingDuration && (
                               <p className="text-[#1A4A8A] font-medium">Checking video duration...</p>
@@ -1281,7 +1263,7 @@ export function TalentCreatorPortal({
                           onClick={() => setDashTab('upload')}
                           className="px-4 py-2 text-xs font-semibold text-white bg-[#0A2A5E] rounded-lg cursor-pointer"
                         >
-                          Upload Your First Short (15–60s)
+                          Upload Your First Video
                         </button>
                       </div>
                     ) : (

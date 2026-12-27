@@ -102,6 +102,14 @@ import { TalentDashboardView } from './talent-app/TalentDashboardView';
 import { TalentInstallModal } from './talent-app/TalentInstallModal';
 import { TalentUploadStudio } from './talent-app/TalentUploadStudio';
 import {
+  TalentProfileMenuDrawer,
+  type ProfileMenuAction,
+} from './talent-app/TalentProfileMenuDrawer';
+import {
+  TalentHubPanel,
+  type HubPanelKind,
+} from './talent-app/TalentHubModals';
+import {
   TalentNotificationsView,
   TalentSecurityView,
   TalentSettingsView,
@@ -275,6 +283,7 @@ export function TalentSocialApp({
   const [profileTab, setProfileTab] = useState<ProfileTab>('posts');
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showProfileActionsDrop, setShowProfileActionsDrop] = useState(false);
+  const [hubPanel, setHubPanel] = useState<HubPanelKind | null>(null);
   const [followModal, setFollowModal] = useState<{ title: string; ids: string[] } | null>(null);
   const [activeVideoPost, setActiveVideoPost] = useState<TalentPost | null>(null);
 
@@ -992,8 +1001,8 @@ export function TalentSocialApp({
       }
       try {
         const dur = await getVideoDurationSeconds(file);
-        if (dur < 15 || dur > 60) {
-          setPostErr(`Short videos must be 15 to 60 seconds (selected: ${Math.round(dur)}s).`);
+        if (!Number.isFinite(dur) || dur < 1) {
+          setPostErr('Video appears empty or unreadable.');
           return;
         }
         setPostFileDuration(Math.round(dur));
@@ -1028,7 +1037,7 @@ export function TalentSocialApp({
       } else {
         if (!postFile) {
           setPostErr(
-            postMediaType === 'video' ? 'Select a 15–60s video file.' : 'Select a photo file.'
+            postMediaType === 'video' ? 'Select a video file.' : 'Select a photo file.'
           );
           return;
         }
@@ -1242,6 +1251,7 @@ export function TalentSocialApp({
     setProfileTab('posts');
     setShowProfileMenu(false);
     setShowProfileActionsDrop(false);
+    setHubPanel(null);
     setStudio((prev) => ({
       followersCount: 0,
       totalViews: 0,
@@ -1278,9 +1288,73 @@ export function TalentSocialApp({
   const openCreatorProfile = (id: string) => {
     setShowProfileMenu(false);
     setShowProfileActionsDrop(false);
+    setHubPanel(null);
     setViewingProfileId(id);
     setProfileTab('posts');
     setScreen('profile');
+  };
+
+  const handleProfileMenuSelect = (action: ProfileMenuAction) => {
+    if (
+      action === 'wallet' ||
+      action === 'gifts' ||
+      action === 'earnings' ||
+      action === 'transactions' ||
+      action === 'withdrawals' ||
+      action === 'activity' ||
+      action === 'watch_history' ||
+      action === 'offline_videos' ||
+      action === 'saved_videos' ||
+      action === 'favorites' ||
+      action === 'qr_code' ||
+      action === 'academy' ||
+      action === 'live_centre' ||
+      action === 'account_check' ||
+      action === 'creator_benefits'
+    ) {
+      setHubPanel(action);
+      return;
+    }
+    if (action === 'share_profile') {
+      const url = `${window.location.origin}/talent-unbound`;
+      const shareText = `Check out @${profileHandle} on Talent Unbound`;
+      if (navigator.share) {
+        void navigator.share({ title: profileDisplayName, text: shareText, url }).catch(() => null);
+      } else if (navigator.clipboard) {
+        void navigator.clipboard.writeText(`${shareText} — ${url}`).then(
+          () => flash('ok', 'Profile link copied!'),
+          () => flash('err', 'Could not copy link.')
+        );
+      }
+      return;
+    }
+    if (action === 'studio') {
+      setScreen('studio');
+      return;
+    }
+    if (action === 'promote') {
+      setScreen('advertise');
+      return;
+    }
+    if (action === 'edit_profile') {
+      if (!requireSignIn()) return;
+      setEditingProfile(true);
+      setScreen('profile');
+      return;
+    }
+    if (action === 'settings' || action === 'about') {
+      setScreen('settings');
+      return;
+    }
+    if (action === 'help') {
+      setActiveTeamChat(true);
+      setActivePeer(null);
+      setScreen('chats');
+      return;
+    }
+    if (action === 'logout') {
+      void handleSignOut();
+    }
   };
 
   const openPeerChat = (target: { id: string; name: string; avatarUrl?: string }) => {
@@ -1977,7 +2051,7 @@ export function TalentSocialApp({
                     <p className="mt-1.5 text-xs text-purple-200/75 max-w-xs">
                       {feedScope === 'following'
                         ? 'Follow creators in Discover to see their latest Shorts and photos here.'
-                        : 'Join Talent Unbound to publish 15–60s Shorts, go LIVE, and grow worldwide.'}
+                        : 'Join Talent Unbound to publish videos of any length, go LIVE, and grow worldwide.'}
                     </p>
                     <div className="mt-5 flex items-center gap-2.5">
                       <button
@@ -2051,64 +2125,14 @@ export function TalentSocialApp({
                     </>
                   )}
                   {isOwnProfile ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => setShowProfileMenu((v) => !v)}
-                        className="w-8 h-8 rounded-full bg-black/40 flex items-center justify-center cursor-pointer"
-                        aria-label="Menu"
-                      >
-                        <MoreVertical className="w-4.5 h-4.5" />
-                      </button>
-                      {showProfileMenu && (
-                        <div className="absolute right-0 top-10 w-44 rounded-xl bg-[#190D29] border border-[#7C3AED]/40 shadow-2xl overflow-hidden z-40">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setShowProfileMenu(false);
-                              setScreen('settings');
-                            }}
-                            className="w-full px-3.5 py-2.5 text-left text-xs font-semibold hover:bg-white/10 flex items-center gap-2 cursor-pointer"
-                          >
-                            <Settings className="w-3.5 h-3.5 text-purple-300" />
-                            Settings &amp; Privacy
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setShowProfileMenu(false);
-                              setScreen('advertise');
-                            }}
-                            className="w-full px-3.5 py-2.5 text-left text-xs font-semibold hover:bg-white/10 flex items-center gap-2 cursor-pointer"
-                          >
-                            <Megaphone className="w-3.5 h-3.5 text-[#EC008C]" />
-                            Advertise
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setShowProfileMenu(false);
-                              setScreen('security');
-                            }}
-                            className="w-full px-3.5 py-2.5 text-left text-xs font-semibold hover:bg-white/10 flex items-center gap-2 cursor-pointer"
-                          >
-                            <Shield className="w-3.5 h-3.5 text-emerald-400" />
-                            Security
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setShowProfileMenu(false);
-                              setShowInstallModal(true);
-                            }}
-                            className="w-full px-3.5 py-2.5 text-left text-xs font-semibold hover:bg-white/10 flex items-center gap-2 cursor-pointer border-t border-white/10"
-                          >
-                            <Download className="w-3.5 h-3.5 text-[#EC008C]" />
-                            Install App
-                          </button>
-                        </div>
-                      )}
-                    </>
+                    <button
+                      type="button"
+                      onClick={() => setShowProfileMenu(true)}
+                      className="w-8 h-8 rounded-full bg-black/40 flex items-center justify-center cursor-pointer"
+                      aria-label="Open profile menu"
+                    >
+                      <MoreVertical className="w-4.5 h-4.5" />
+                    </button>
                   ) : (
                     <button
                       type="button"
@@ -3043,6 +3067,7 @@ export function TalentSocialApp({
                 }
                 setShowProfileMenu(false);
                 setShowProfileActionsDrop(false);
+                setHubPanel(null);
                 setViewingProfileId(myCreator.id);
                 setProfileTab('posts');
                 setScreen('profile');
@@ -3543,6 +3568,48 @@ export function TalentSocialApp({
                 </button>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Own Profile Menu Drawer */}
+      <TalentProfileMenuDrawer
+        open={showProfileMenu && isOwnProfile}
+        displayName={myDisplayName}
+        handle={toHandle(myDisplayName)}
+        avatarUrl={myCreator?.avatarUrl}
+        onClose={() => setShowProfileMenu(false)}
+        onSelect={handleProfileMenuSelect}
+      />
+
+      {/* Full-screen Hub Panel Overlay (Wallet, QR, Academy, LIVE Centre, Activity, etc.) */}
+      {hubPanel && (
+        <div className="fixed inset-0 z-50 bg-[#06020A] overflow-y-auto">
+          <div className="max-w-md mx-auto min-h-full">
+            <TalentHubPanel
+              kind={hubPanel}
+              displayName={myDisplayName}
+              handle={toHandle(myDisplayName)}
+              avatarUrl={myCreator?.avatarUrl}
+              studio={studio}
+              savedCount={social.savedPostIds.length}
+              likedCount={enrichedPosts.filter((p) => p.likedByMe).length}
+              isSignedIn={Boolean(session)}
+              onBack={() => setHubPanel(null)}
+              onOpenCoinsModal={() => {
+                setHubPanel(null);
+                setShowCoinsModal(true);
+              }}
+              onOpenLiveRoom={() => {
+                setHubPanel(null);
+                setScreen('live');
+              }}
+              onOpenMonetize={() => {
+                setHubPanel(null);
+                setScreen('studio');
+              }}
+              onFlash={flash}
+            />
           </div>
         </div>
       )}

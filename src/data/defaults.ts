@@ -501,7 +501,7 @@ export const DEFAULT_CMS_STATE: CmsState = {
   ],
   googleAds: {
     googleAdsId: (import.meta.env.VITE_GOOGLE_ADS_ID || 'AW-18595148019').trim(),
-    gaMeasurementId: (import.meta.env.VITE_GA_MEASUREMENT_ID || '').trim(),
+    gaMeasurementId: (import.meta.env.VITE_GA_MEASUREMENT_ID || 'G-B6Y7K8B8E6').trim(),
     pageViewLabel: (import.meta.env.VITE_GADS_PAGEVIEW_LABEL || '').trim(),
     donationLabel: (import.meta.env.VITE_GADS_DONATION_LABEL || '').trim(),
     contactLabel: (

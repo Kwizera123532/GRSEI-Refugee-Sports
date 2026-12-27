@@ -41,7 +41,7 @@ interface TalentUploadStudioProps {
   onFlash: (type: 'ok' | 'err', text: string) => void;
 }
 
-type CaptureMode = '15s' | '30s' | '60s' | 'photo' | 'youtube';
+type CaptureMode = 'unlimited' | '15s' | '30s' | '60s' | 'photo' | 'youtube';
 
 const QUICK_HASHTAGS = [
   '#TalentUnbound',
@@ -82,7 +82,7 @@ export function TalentUploadStudio({
   onFlash,
 }: TalentUploadStudioProps) {
   const [step, setStep] = useState<'capture' | 'details'>('capture');
-  const [mode, setMode] = useState<CaptureMode>('60s');
+  const [mode, setMode] = useState<CaptureMode>('unlimited');
   const [selectedSoundId, setSelectedSoundId] = useState(initialSoundId);
   const [showSoundsSheet, setShowSoundsSheet] = useState(false);
 
@@ -173,7 +173,8 @@ export function TalentUploadStudio({
     if (cameraOn) void startCamera(next);
   };
 
-  const maxLimitSeconds = mode === '15s' ? 15 : mode === '30s' ? 30 : 60;
+  const maxLimitSeconds =
+    mode === '15s' ? 15 : mode === '30s' ? 30 : mode === '60s' ? 60 : null;
 
   const beginRecording = () => {
     if (!streamRef.current) return;
@@ -220,7 +221,7 @@ export function TalentUploadStudio({
       timerIntervalRef.current = window.setInterval(() => {
         elapsed += 1;
         setRecordSeconds(elapsed);
-        if (elapsed >= maxLimitSeconds) {
+        if (maxLimitSeconds !== null && elapsed >= maxLimitSeconds) {
           if (recorderRef.current && recorderRef.current.state !== 'inactive') {
             recorderRef.current.stop();
           }
@@ -251,9 +252,6 @@ export function TalentUploadStudio({
       return;
     }
     if (recording) {
-      if (recordSeconds < 15) {
-        onFlash('err', 'Shorts should be at least 15 seconds — keep recording or upload.');
-      }
       if (recorderRef.current && recorderRef.current.state !== 'inactive') {
         recorderRef.current.stop();
       }
@@ -300,12 +298,7 @@ export function TalentUploadStudio({
     if (file.type.startsWith('video/')) {
       try {
         const dur = await getVideoDurationSeconds(file);
-        if (dur < 15 || dur > 60) {
-          setErr(`Short videos must be 15 to 60 seconds (selected: ${Math.round(dur)}s).`);
-          onFlash('err', `Video must be 15–60s (selected ${Math.round(dur)}s).`);
-          return;
-        }
-        setDurationSec(Math.round(dur));
+        setDurationSec(Math.max(1, Math.round(dur)));
       } catch {
         setDurationSec(null);
       }
@@ -389,7 +382,7 @@ export function TalentUploadStudio({
             </div>
             <h3 className="text-lg font-extrabold tracking-tight">Create a Short</h3>
             <p className="mt-1.5 text-xs text-purple-200/75 max-w-[240px] leading-relaxed">
-              Record with your camera, upload a 15–60s video or photo, or share a YouTube link.
+              Record with your camera, upload a video of any length or photo, or share a YouTube link.
             </p>
             {cameraError && (
               <p className="mt-3 text-[11px] font-semibold text-amber-300 max-w-xs">
@@ -451,7 +444,7 @@ export function TalentUploadStudio({
             <div
               className="h-full bg-gradient-to-r from-[#7C3AED] to-[#EC008C] transition-all duration-1000 linear"
               style={{
-                width: `${Math.min(100, (recordSeconds / maxLimitSeconds) * 100)}%`,
+                width: `${maxLimitSeconds ? Math.min(100, (recordSeconds / maxLimitSeconds) * 100) : 100}%`,
               }}
             />
           </div>
@@ -507,8 +500,8 @@ export function TalentUploadStudio({
         {/* Bottom Mode Switcher & Shutter Controls */}
         <div className="mt-auto relative z-20 pb-6 pt-8 px-4 bg-gradient-to-t from-black via-black/75 to-transparent space-y-5">
           {/* Duration / Media Mode Pills */}
-          <div className="flex items-center justify-center gap-3 overflow-x-auto scrollbar-none">
-            {(['15s', '30s', '60s', 'photo', 'youtube'] as const).map((m) => (
+          <div className="flex items-center justify-center gap-2.5 overflow-x-auto scrollbar-none">
+            {(['unlimited', '15s', '30s', '60s', 'photo', 'youtube'] as const).map((m) => (
               <button
                 key={m}
                 type="button"
@@ -519,7 +512,7 @@ export function TalentUploadStudio({
                     : 'text-white/70 hover:text-white'
                 }`}
               >
-                {m === 'youtube' ? 'YouTube' : m}
+                {m === 'youtube' ? 'YouTube' : m === 'unlimited' ? 'Unlimited' : m}
               </button>
             ))}
           </div>
@@ -527,7 +520,8 @@ export function TalentUploadStudio({
           {/* Recording Timer Badge */}
           {recording && (
             <p className="text-center text-xs font-extrabold text-[#FF2E93] tabular-nums">
-              ● {recordSeconds}s / {maxLimitSeconds}s
+              ● {Math.floor(recordSeconds / 60)}:{String(recordSeconds % 60).padStart(2, '0')}
+              {maxLimitSeconds !== null ? ` / ${maxLimitSeconds}s` : ' · Unlimited'}
             </p>
           )}
 
@@ -728,7 +722,11 @@ export function TalentUploadStudio({
               <ImageIcon className="w-6 h-6 text-purple-200/40" />
             )}
             <span className="absolute bottom-0 inset-x-0 py-0.5 text-[9px] font-bold text-center bg-black/65">
-              {durationSec ? `${durationSec}s` : 'Cover'}
+              {durationSec
+                ? durationSec >= 60
+                  ? `${Math.floor(durationSec / 60)}:${String(durationSec % 60).padStart(2, '0')}`
+                  : `${durationSec}s`
+                : 'Cover'}
             </span>
           </div>
         </div>

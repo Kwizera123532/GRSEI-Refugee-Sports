@@ -1,0 +1,562 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Activity,
+  Award,
+  Bookmark,
+  CheckCircle2,
+  ChevronLeft,
+  Coins,
+  Copy,
+  Download,
+  Gamepad2,
+  Gift,
+  GraduationCap,
+  Heart,
+  History,
+  Info,
+  MonitorUp,
+  Radio,
+  Receipt,
+  Share2,
+  ShieldCheck,
+  Sparkles,
+  Video,
+  Wallet,
+} from 'lucide-react';
+import type { TalentStudioStatus } from '../../types';
+import { TalentEmblem, formatCompactCount } from './TalentBrandMark';
+
+export type HubPanelKind =
+  | 'wallet'
+  | 'gifts'
+  | 'earnings'
+  | 'transactions'
+  | 'withdrawals'
+  | 'activity'
+  | 'watch_history'
+  | 'offline_videos'
+  | 'saved_videos'
+  | 'favorites'
+  | 'qr_code'
+  | 'academy'
+  | 'live_centre'
+  | 'account_check'
+  | 'creator_benefits';
+
+interface TalentHubPanelProps {
+  kind: HubPanelKind;
+  displayName: string;
+  handle: string;
+  avatarUrl?: string;
+  studio: TalentStudioStatus;
+  savedCount: number;
+  likedCount: number;
+  isSignedIn: boolean;
+  onBack: () => void;
+  onOpenCoinsModal: () => void;
+  onOpenLiveRoom: () => void;
+  onOpenMonetize: () => void;
+  onFlash: (type: 'ok' | 'err', text: string) => void;
+}
+
+const ACADEMY_LESSONS = [
+  {
+    title: 'Lighting & Framing Vertical Videos',
+    category: 'Video Creation',
+    desc: 'Film facing a window or ring light, keep your subject centered, and capture clean audio so viewers stay longer.',
+  },
+  {
+    title: 'Growing Your Global Audience',
+    category: 'Audience Growth',
+    desc: 'Post consistently, answer comments quickly, and use clear titles and hashtags relevant to your craft.',
+  },
+  {
+    title: 'Editing Longer Storytelling Videos',
+    category: 'Editing',
+    desc: 'Start with your strongest hook in the first 3 seconds. Talent Unbound supports unlimited video lengths.',
+  },
+  {
+    title: 'Monetization & Payout Eligibility',
+    category: 'Monetization',
+    desc: 'Reach 1,000 followers, 50,000 verified views, and 1,000 likes. A 15% platform service fee applies to payouts.',
+  },
+  {
+    title: 'Hosting Safe & Engaging LIVE Rooms',
+    category: 'LIVE',
+    desc: 'Welcome viewers by name, set a clear LIVE title and goal, and use moderator controls to keep chat respectful.',
+  },
+  {
+    title: 'Creator Privacy & Account Security',
+    category: 'Safety',
+    desc: 'Verify your email code, use a strong password, and remember your Creator Studio & Wallet stay strictly private.',
+  },
+];
+
+export function TalentHubPanel({
+  kind,
+  displayName,
+  handle,
+  avatarUrl,
+  studio,
+  savedCount,
+  likedCount,
+  isSignedIn,
+  onBack,
+  onOpenCoinsModal,
+  onOpenLiveRoom,
+  onOpenMonetize,
+  onFlash,
+}: TalentHubPanelProps) {
+  const [withdrawAmount, setWithdrawAmount] = useState('25');
+  const [liveMode, setLiveMode] = useState<'camera' | 'game' | 'screen'>('camera');
+
+  const grossUsd = useMemo(() => {
+    const n = Number(withdrawAmount);
+    return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0;
+  }, [withdrawAmount]);
+  const platformFeeUsd = Math.round(grossUsd * 15) / 100;
+  const netBeforeProviderUsd = Math.max(0, Math.round((grossUsd - platformFeeUsd) * 100) / 100);
+
+  const estimatedDiamondsUsd = ((studio.earnedDiamonds || 0) * 0.005).toFixed(2);
+
+  // Deterministic visual QR matrix based on profile handle
+  const qrCells = useMemo(() => {
+    const cells: boolean[] = [];
+    const seed = handle || 'talentunbound';
+    for (let r = 0; r < 11; r += 1) {
+      for (let c = 0; c < 11; c += 1) {
+        const corner =
+          (r < 3 && c < 3) || (r < 3 && c > 7) || (r > 7 && c < 3);
+        if (corner) {
+          cells.push(true);
+        } else {
+          const ch = seed.charCodeAt((r * 11 + c) % seed.length);
+          cells.push(((ch + r * 7 + c * 13) % 3) !== 0);
+        }
+      }
+    }
+    return cells;
+  }, [handle]);
+
+  const titleMap: Record<HubPanelKind, string> = {
+    wallet: 'My Wallet & Balance',
+    gifts: 'Gifts & Diamonds',
+    earnings: 'Creator Earnings',
+    transactions: 'Transaction History',
+    withdrawals: 'Withdrawals',
+    activity: 'Activity Centre',
+    watch_history: 'Watch History',
+    offline_videos: 'Offline Videos',
+    saved_videos: 'Saved Videos',
+    favorites: 'Favorites',
+    qr_code: 'Your QR Code',
+    academy: 'Creator Academy',
+    live_centre: 'Go LIVE Centre',
+    account_check: 'Account Check',
+    creator_benefits: 'Creator Benefits',
+  };
+
+  const isWalletSection =
+    kind === 'wallet' ||
+    kind === 'gifts' ||
+    kind === 'earnings' ||
+    kind === 'transactions' ||
+    kind === 'withdrawals';
+
+  const profileShareUrl =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/talent-unbound`
+      : 'https://www.grseirefugeesports.org/talent-unbound';
+
+  return (
+    <div className="min-h-full bg-[#06020A] text-white pb-28">
+      <div className="sticky top-0 z-20 px-4 py-3 bg-[#06020A]/95 backdrop-blur-md border-b border-white/10 flex items-center gap-3">
+        <button
+          type="button"
+          onClick={onBack}
+          className="p-1.5 -ml-1.5 rounded-full hover:bg-white/10 cursor-pointer"
+          aria-label="Back"
+        >
+          <ChevronLeft className="w-5 h-5" />
+        </button>
+        <h2 className="text-base font-extrabold">{titleMap[kind]}</h2>
+      </div>
+
+      <div className="p-4 space-y-4">
+        {/* ================= WALLET / GIFTS / EARNINGS / TRANSACTIONS / WITHDRAWALS ================= */}
+        {isWalletSection && (
+          <>
+            <div className="rounded-2xl p-5 bg-gradient-to-br from-[#2B0E49] via-[#1B0A2E] to-[#12061E] border border-[#EC008C]/45 shadow-[0_0_28px_rgba(236,0,140,0.22)] space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-purple-200/75 flex items-center gap-1.5">
+                    <Wallet className="w-3.5 h-3.5 text-[#EC008C]" />
+                    Available Balance (Estimated)
+                  </p>
+                  <p className="text-3xl font-black tabular-nums mt-1">${estimatedDiamondsUsd}</p>
+                  <p className="text-[11px] text-purple-200/65 mt-0.5 tabular-nums">
+                    {studio.coinBalance.toLocaleString()} coins · {studio.earnedDiamonds.toLocaleString()} diamonds earned
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={onOpenCoinsModal}
+                  className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#EC008C] to-[#FF2E93] text-xs font-extrabold shadow-[0_4px_16px_rgba(236,0,140,0.45)] cursor-pointer shrink-0"
+                >
+                  Add Coins
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                <div className="rounded-xl bg-black/35 border border-white/10 p-3">
+                  <p className="text-[10px] text-purple-200/70 flex items-center gap-1">
+                    <Gift className="w-3 h-3 text-amber-300" /> Coins Balance
+                  </p>
+                  <p className="text-base font-extrabold tabular-nums">{studio.coinBalance.toLocaleString()}</p>
+                </div>
+                <div className="rounded-xl bg-black/35 border border-white/10 p-3">
+                  <p className="text-[10px] text-purple-200/70 flex items-center gap-1">
+                    <Coins className="w-3 h-3 text-emerald-400" /> Earned Diamonds
+                  </p>
+                  <p className="text-base font-extrabold tabular-nums">{studio.earnedDiamonds.toLocaleString()}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* 15% Platform Service Fee Breakdown Calculator */}
+            <div className="rounded-2xl p-4 bg-[#150C21] border border-amber-400/35 space-y-3">
+              <div className="flex items-start gap-2.5">
+                <Info className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
+                <div className="text-[11px] text-amber-100/90 leading-relaxed">
+                  <strong>15% Platform Service Fee Disclosure:</strong> Talent Unbound charges a{' '}
+                  <strong>15% platform service fee</strong> on eligible creator withdrawals. Any
+                  payment-provider fees (PayPal, Mobile Money, Bank, or Card) are charged separately
+                  by the payment provider.
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <label className="text-xs font-semibold text-purple-200/80 shrink-0">
+                  Preview USD:
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={withdrawAmount}
+                  onChange={(e) => setWithdrawAmount(e.target.value)}
+                  className="flex-1 px-3 py-2 rounded-xl bg-[#090412] border border-white/15 text-xs text-white focus:outline-none focus:border-[#EC008C]"
+                />
+              </div>
+              <div className="rounded-xl bg-black/35 border border-white/10 p-3 text-xs space-y-1.5 tabular-nums">
+                <div className="flex justify-between">
+                  <span className="text-purple-200/70">Requested Withdrawal</span>
+                  <span className="font-bold">${grossUsd.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-amber-300">Talent Unbound Service Fee (15%)</span>
+                  <span className="font-bold text-amber-300">-${platformFeeUsd.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between pt-1.5 border-t border-white/10">
+                  <span className="font-bold text-white">Net Before Provider Fee</span>
+                  <span className="font-extrabold text-emerald-400">
+                    ${netBeforeProviderUsd.toFixed(2)}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onOpenMonetize}
+                className="w-full py-2.5 rounded-xl bg-[#2A1047] border border-[#7C3AED]/50 text-xs font-bold hover:bg-[#37165B] cursor-pointer"
+              >
+                Open Monetization &amp; Payout Settings
+              </button>
+              <p className="text-[10px] text-purple-200/60">
+                Supported payout methods (pending manual verification until merchant API webhooks are connected): PayPal, Mobile Money (Lumicash, EcoCash, M-Pesa, MTN MoMo, Airtel), Bank Transfer, and Card.
+              </p>
+            </div>
+
+            {/* Real Transaction History */}
+            <div className="rounded-2xl p-4 bg-[#150C21] border border-white/10 space-y-2.5">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-purple-200/75 flex items-center gap-1.5">
+                <Receipt className="w-3.5 h-3.5 text-[#EC008C]" />
+                Recent Requests &amp; Transactions
+              </h3>
+              {studio.recentRequests.length === 0 ? (
+                <p className="text-xs text-purple-200/60 py-4 text-center">
+                  No verified transactions yet. Balances never include fabricated entries.
+                </p>
+              ) : (
+                <div className="divide-y divide-white/8">
+                  {studio.recentRequests.map((r) => (
+                    <div key={r.id} className="py-2.5 flex items-center justify-between gap-2 text-xs">
+                      <div className="min-w-0">
+                        <p className="font-bold text-white truncate">{r.detail}</p>
+                        <p className="text-[10px] text-purple-200/60">
+                          {new Date(r.createdAt).toLocaleDateString()} · {r.kind}
+                        </p>
+                      </div>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase shrink-0 ${
+                          r.status === 'approved'
+                            ? 'bg-emerald-500/20 text-emerald-300'
+                            : r.status === 'rejected'
+                            ? 'bg-rose-500/20 text-rose-300'
+                            : 'bg-amber-500/20 text-amber-300'
+                        }`}
+                      >
+                        {r.status}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </>
+        )}
+
+        {/* ================= YOUR QR CODE ================= */}
+        {kind === 'qr_code' && (
+          <div className="rounded-3xl p-6 bg-gradient-to-b from-[#2B0C4D] to-[#12061E] border border-[#EC008C]/40 text-center space-y-4">
+            <div className="flex flex-col items-center gap-2">
+              {avatarUrl ? (
+                <img
+                  src={avatarUrl}
+                  alt={displayName}
+                  className="w-16 h-16 rounded-full object-cover ring-2 ring-[#EC008C]"
+                />
+              ) : (
+                <TalentEmblem size={64} />
+              )}
+              <p className="text-lg font-extrabold">{displayName}</p>
+              <p className="text-xs text-purple-200/70">@{handle}</p>
+            </div>
+            <div className="mx-auto w-48 h-48 p-3 rounded-2xl bg-[#06020A] border-2 border-[#EC008C]/60 grid grid-cols-11 gap-0.5">
+              {qrCells.map((on, idx) => (
+                <span
+                  key={idx}
+                  className={`rounded-[2px] ${
+                    on ? 'bg-gradient-to-tr from-[#EC008C] to-[#A855F7]' : 'bg-transparent'
+                  }`}
+                />
+              ))}
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(profileShareUrl).then(
+                    () => onFlash('ok', 'Profile link copied!'),
+                    () => onFlash('err', 'Could not copy link.')
+                  );
+                }}
+                className="py-2.5 rounded-xl bg-white/10 border border-white/15 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Copy className="w-3.5 h-3.5" /> Copy Link
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (navigator.share) {
+                    void navigator.share({ title: displayName, text: `@${handle} on Talent Unbound`, url: profileShareUrl }).catch(() => null);
+                  } else {
+                    void navigator.clipboard?.writeText(profileShareUrl);
+                    onFlash('ok', 'Share link copied!');
+                  }
+                }}
+                className="py-2.5 rounded-xl bg-gradient-to-r from-[#EC008C] to-[#FF2E93] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Share2 className="w-3.5 h-3.5" /> Share
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ================= PERSONAL TOOLS (ACTIVITY, HISTORY, SAVED, FAVORITES, OFFLINE) ================= */}
+        {(kind === 'activity' ||
+          kind === 'watch_history' ||
+          kind === 'offline_videos' ||
+          kind === 'saved_videos' ||
+          kind === 'favorites') && (
+          <div className="space-y-3">
+            <div className="rounded-2xl p-4 bg-[#150C21] border border-white/10 space-y-2.5">
+              {kind === 'offline_videos' ? (
+                <>
+                  <Download className="w-7 h-7 text-[#EC008C]" />
+                  <h3 className="text-sm font-extrabold">Offline Video Caching</h3>
+                  <p className="text-xs text-purple-200/75 leading-relaxed">
+                    Full offline MP4 downloads require native Android storage permissions inside the
+                    installed APK. Web/PWA mode caches app shells for faster startup.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center gap-2">
+                    {kind === 'saved_videos' ? (
+                      <Bookmark className="w-5 h-5 text-[#EC008C]" />
+                    ) : kind === 'favorites' ? (
+                      <Heart className="w-5 h-5 text-rose-400" />
+                    ) : kind === 'watch_history' ? (
+                      <History className="w-5 h-5 text-purple-300" />
+                    ) : (
+                      <Activity className="w-5 h-5 text-[#EC008C]" />
+                    )}
+                    <h3 className="text-sm font-extrabold">{titleMap[kind]}</h3>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5 pt-2">
+                    <div className="rounded-xl bg-black/35 border border-white/10 p-3">
+                      <p className="text-[10px] text-purple-200/65">Saved Videos</p>
+                      <p className="text-lg font-extrabold tabular-nums">{savedCount}</p>
+                    </div>
+                    <div className="rounded-xl bg-black/35 border border-white/10 p-3">
+                      <p className="text-[10px] text-purple-200/65">Liked Videos</p>
+                      <p className="text-lg font-extrabold tabular-nums">{likedCount}</p>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-purple-200/65 pt-1">
+                    Open your Profile → <strong>Liked</strong> or <strong>Saved</strong> tabs to browse all items you have interacted with privately.
+                  </p>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ================= GO LIVE CENTRE ================= */}
+        {kind === 'live_centre' && (
+          <div className="space-y-4">
+            <div className="rounded-3xl p-5 bg-gradient-to-b from-[#3A0C5A] via-[#1B0A2E] to-[#0D0518] border border-[#EC008C]/45 text-center space-y-2.5">
+              <div className="mx-auto w-14 h-14 rounded-full bg-gradient-to-tr from-[#EC008C] to-[#7C3AED] flex items-center justify-center shadow-[0_0_28px_rgba(236,0,140,0.6)]">
+                <Radio className="w-7 h-7 text-white" />
+              </div>
+              <h3 className="text-xl font-extrabold">Start Your LIVE</h3>
+              <p className="text-xs text-purple-200/80 max-w-xs mx-auto">
+                Connect with your audience in real time with LIVE chat, virtual gifts, and moderator controls.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              {(
+                [
+                  ['camera', 'Camera LIVE', 'Go live using your phone camera', Video],
+                  ['game', 'Game Streaming', 'Stream mobile gaming sessions', Gamepad2],
+                  ['screen', 'Screen Share', 'Share your screen with viewers', MonitorUp],
+                ] as const
+              ).map(([id, label, desc, Icon]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setLiveMode(id)}
+                  className={`w-full p-3.5 rounded-2xl border flex items-center gap-3 text-left cursor-pointer transition-colors ${
+                    liveMode === id
+                      ? 'bg-[#2A0F44] border-[#EC008C]'
+                      : 'bg-[#150C21] border-white/10 hover:border-purple-400/40'
+                  }`}
+                >
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#7C3AED] to-[#EC008C] flex items-center justify-center shrink-0">
+                    <Icon className="w-5 h-5 text-white" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-bold">{label}</p>
+                    <p className="text-[11px] text-purple-200/70">{desc}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+
+            <div className="rounded-xl p-3 bg-amber-500/10 border border-amber-400/30 text-[11px] text-amber-100/90 leading-relaxed">
+              <strong>Live Streaming Notice:</strong> Room setup, real-time audience chat, and virtual gifting work immediately. External RTMP/WebRTC video relay credentials (e.g., LiveKit / Mux / Agora) are required for multi-viewer live camera video broadcast.
+            </div>
+
+            <button
+              type="button"
+              onClick={onOpenLiveRoom}
+              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#EC008C] to-[#FF2E93] text-sm font-extrabold shadow-[0_6px_24px_rgba(236,0,140,0.45)] cursor-pointer"
+            >
+              {isSignedIn ? 'Open LIVE Rooms & Setup' : 'Sign In to Go LIVE'}
+            </button>
+          </div>
+        )}
+
+        {/* ================= ACCOUNT CHECK & CREATOR BENEFITS ================= */}
+        {(kind === 'account_check' || kind === 'creator_benefits') && (
+          <div className="space-y-3">
+            <div className="rounded-2xl p-4 bg-[#150C21] border border-emerald-500/35 flex items-center gap-3">
+              {kind === 'account_check' ? (
+                <ShieldCheck className="w-8 h-8 text-emerald-400 shrink-0" />
+              ) : (
+                <Award className="w-8 h-8 text-amber-300 shrink-0" />
+              )}
+              <div>
+                <p className="text-sm font-extrabold">
+                  {kind === 'account_check' ? 'Account Status: Good Standing' : 'Creator Benefits'}
+                </p>
+                <p className="text-xs text-purple-200/75">
+                  {isSignedIn
+                    ? 'Your private Creator Studio & Wallet are protected.'
+                    : 'Sign in to check your personal creator eligibility.'}
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-2xl p-4 bg-[#150C21] border border-white/10 space-y-2.5 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-purple-200/75">Followers Progress</span>
+                <span className="font-bold tabular-nums">{studio.followersCount} / 1,000</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-purple-200/75">Verified Views</span>
+                <span className="font-bold tabular-nums">{formatCompactCount(studio.totalViews)} / 50K</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-purple-200/75">Total Likes</span>
+                <span className="font-bold tabular-nums">{studio.totalLikes} / 1,000</span>
+              </div>
+              <div className="flex items-center justify-between pt-2 border-t border-white/10">
+                <span className="text-purple-200/75">Monetization Eligibility</span>
+                <span className={studio.eligibleForMonetization ? 'text-emerald-400 font-bold' : 'text-amber-300 font-bold'}>
+                  {studio.monetizationStatus === 'approved'
+                    ? 'Active'
+                    : studio.eligibleForMonetization
+                    ? 'Eligible to Apply'
+                    : 'In Progress'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-purple-200/75">Unlimited Video Length</span>
+                <span className="inline-flex items-center gap-1 text-emerald-400 font-bold">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Enabled
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ================= CREATOR ACADEMY ================= */}
+        {kind === 'academy' && (
+          <div className="space-y-3">
+            <div className="rounded-2xl p-4 bg-gradient-to-r from-[#2A0E47] to-[#170A27] border border-[#7C3AED]/40 flex items-center gap-3">
+              <GraduationCap className="w-7 h-7 text-[#EC008C] shrink-0" />
+              <div>
+                <p className="text-sm font-extrabold">Creator Academy</p>
+                <p className="text-[11px] text-purple-200/75">
+                  Practical guides to help you film, grow, monetize, and stay safe.
+                </p>
+              </div>
+            </div>
+            {ACADEMY_LESSONS.map((lesson) => (
+              <div
+                key={lesson.title}
+                className="rounded-2xl p-4 bg-[#150C21] border border-white/10 space-y-1.5"
+              >
+                <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#F472B6] flex items-center gap-1">
+                  <Sparkles className="w-3 h-3" /> {lesson.category}
+                </p>
+                <h3 className="text-sm font-bold text-white">{lesson.title}</h3>
+                <p className="text-xs text-purple-200/75 leading-relaxed">{lesson.desc}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

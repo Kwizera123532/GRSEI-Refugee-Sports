@@ -388,7 +388,7 @@ export function TalentCreatorStudio({
               </form>
             ) : (
               <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-600">
-                Keep posting 15–60s shorts, collaborating with artist sounds, and going LIVE to reach{' '}
+                Keep posting videos of any length, collaborating with artist sounds, and going LIVE to reach{' '}
                 <strong>1,000 followers</strong>, <strong>50,000 views</strong>, and{' '}
                 <strong>1,000 likes</strong>.
               </div>
