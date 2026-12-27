@@ -2527,6 +2527,9 @@ export function TalentSocialApp({
             onSignOut={handleSignOut}
             onRequireSignIn={() => requireSignIn()}
             emailVerified={Boolean(myCreator?.emailVerified || emailVerifiedLocal)}
+            appVersion={appControl?.appVersion || '1.0.0'}
+            minVersion={appControl?.minVersion || '1.0.0'}
+            regionLabel={appControl?.regionLabel || 'Worldwide'}
             onSendEmailCode={async () => {
               if (!session?.access_token) return { ok: false, error: 'Please sign in first.' };
               return sendEmailVerifyCode(session.access_token);

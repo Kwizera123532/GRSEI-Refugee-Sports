@@ -53,6 +53,9 @@ interface SettingsProps {
   onSignOut: () => void;
   onRequireSignIn: () => void;
   emailVerified?: boolean;
+  appVersion?: string;
+  minVersion?: string;
+  regionLabel?: string;
   onSendEmailCode?: () => Promise<{ ok: boolean; message?: string; error?: string }>;
   onConfirmEmailCode?: (code: string) => Promise<{ ok: boolean; error?: string }>;
 }
@@ -152,6 +155,9 @@ export function TalentSettingsView({
   onSignOut,
   onRequireSignIn,
   emailVerified,
+  appVersion = '1.0.0',
+  minVersion = '1.0.0',
+  regionLabel = 'Worldwide',
   onSendEmailCode,
   onConfirmEmailCode,
 }: SettingsProps) {
@@ -686,7 +692,7 @@ export function TalentSettingsView({
               Talent <span className="text-[#EC008C]">Unbound</span>
             </h3>
             <p className="text-xs text-purple-200/70 mt-1">
-              Version 2.1.0 · Worldwide Creator Platform
+              Version {appVersion} (min {minVersion}) · {regionLabel}
             </p>
           </div>
           <p className="text-xs text-purple-100/80 leading-relaxed max-w-xs mx-auto">
@@ -931,7 +937,7 @@ export function TalentSettingsView({
         { label: 'Help Centre', icon: HelpCircle, onClick: onOpenHelp },
         { label: 'Privacy Centre', icon: ShieldCheck, onClick: () => setSub('privacy_centre') },
         { label: 'Terms & Community Guidelines', icon: Flag, onClick: () => setSub('terms') },
-        { label: 'About Talent Unbound', icon: Info, badge: 'v2.1.0', onClick: () => setSub('about') },
+        { label: 'About Talent Unbound', icon: Info, badge: `v${appVersion}`, onClick: () => setSub('about') },
       ],
     },
   ];

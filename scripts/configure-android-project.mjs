@@ -55,6 +55,16 @@ function patchManifest() {
     );
   }
 
+  // Prevent unencrypted Android Auto Backup of cached session/app data
+  if (!xml.includes('android:allowBackup')) {
+    xml = xml.replace(
+      '<application',
+      '<application\n        android:allowBackup="false"'
+    );
+  } else {
+    xml = xml.replace(/android:allowBackup="true"/g, 'android:allowBackup="false"');
+  }
+
   fs.writeFileSync(manifestPath, xml, 'utf8');
   console.log(`[configure-android] Patched AndroidManifest.xml (+${missing.length} permissions/features).`);
 }
@@ -147,8 +157,8 @@ function patchReleaseSigning() {
   if (versionCode && /^\d+$/.test(versionCode)) {
     gradle = gradle.replace(/versionCode\s+\d+/, `versionCode ${versionCode}`);
   }
-  if (versionName) {
-    gradle = gradle.replace(/versionName\s+"[^"]+"/, `versionName "${versionName}"`);
+  if (versionName && /^[0-9A-Za-z._-]+$/.test(versionName.trim())) {
+    gradle = gradle.replace(/versionName\s+"[^"]+"/, `versionName "${versionName.trim()}"`);
   }
 
   fs.writeFileSync(appGradlePath, gradle, 'utf8');

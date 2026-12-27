@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { SeoHead } from '../components/SeoHead';
 import { TalentSocialApp } from '../components/TalentSocialApp';
 import { TalentSplashScreen } from '../components/talent-app/TalentSplashScreen';
@@ -11,6 +11,15 @@ export function TalentUnboundPage() {
       return true;
     }
   });
+
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const prev = meta?.getAttribute('content') || '#36213E';
+    meta?.setAttribute('content', '#06020A');
+    return () => {
+      meta?.setAttribute('content', prev);
+    };
+  }, []);
 
   const handleSplashDone = useCallback(() => {
     try {
