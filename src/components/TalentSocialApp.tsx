@@ -100,6 +100,7 @@ import {
 import { TalentAdvertiseView } from './talent-app/TalentAdvertiseView';
 import { TalentDashboardView } from './talent-app/TalentDashboardView';
 import { TalentInstallModal } from './talent-app/TalentInstallModal';
+import { TalentExploreView } from './talent-app/TalentExploreView';
 import { TalentUploadStudio } from './talent-app/TalentUploadStudio';
 import {
   TalentProfileMenuDrawer,
@@ -2818,125 +2819,49 @@ export function TalentSocialApp({
           </div>
         )}
 
-        {/* ================= DISCOVER ================= */}
+        {/* ================= DISCOVER / EXPLORE ================= */}
         {screen === 'discover' && (
-          <div className="min-h-full bg-[#06020A] text-white p-4 pb-28 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-extrabold">Discover</h2>
-              <button
-                type="button"
-                onClick={() => setScreen('advertise')}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1C0F2E] border border-[#7C3AED]/40 text-[11px] font-bold text-purple-100 cursor-pointer"
-              >
-                <Megaphone className="w-3.5 h-3.5 text-[#EC008C]" />
-                Advertise
-              </button>
-            </div>
-
-            <div className="relative">
-              <Search className="w-4 h-4 text-purple-200/50 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search creators or categories..."
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#150C21] border border-white/10 text-xs text-white placeholder:text-purple-200/45 focus:outline-none focus:border-[#EC008C]"
-              />
-            </div>
-
-            {/* Quick Action Tiles: LIVE + Sounds */}
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => setScreen('live')}
-                className="p-3.5 rounded-2xl bg-gradient-to-br from-[#5B0F47] to-[#EC008C]/60 border border-[#EC008C]/40 text-left cursor-pointer"
-              >
-                <Radio className="w-5 h-5 text-white mb-1.5" />
-                <p className="text-sm font-extrabold">LIVE Rooms</p>
-                <p className="text-[11px] text-white/80">Watch &amp; send gifts</p>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!session) {
-                    requireSignIn();
-                    return;
-                  }
-                  setScreen('studio');
-                }}
-                className="p-3.5 rounded-2xl bg-gradient-to-br from-[#2B124C] to-[#7C3AED]/60 border border-[#7C3AED]/40 text-left cursor-pointer"
-              >
-                <Disc3 className="w-5 h-5 text-white mb-1.5" />
-                <p className="text-sm font-extrabold">Sounds</p>
-                <p className="text-[11px] text-white/80">Work with artists</p>
-              </button>
-            </div>
-
-            <div className="space-y-2.5">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-purple-200/65 flex items-center gap-1.5">
-                <Users className="w-3.5 h-3.5 text-[#EC008C]" />
-                Creators ({filteredCreators.length})
-              </h3>
-              {filteredCreators.length === 0 ? (
-                <p className="text-xs text-purple-200/60 text-center py-8">
-                  No creators found yet. Be the first to join!
-                </p>
-              ) : (
-                filteredCreators.map((c) => {
-                  const isMe = session?.user?.id === c.id;
-                  const following =
-                    Boolean(c.isFollowing) ||
-                    Boolean(session?.user?.id && (social.followingMap[session.user.id] || []).includes(c.id));
-                  return (
-                    <div
-                      key={c.id}
-                      className="p-3 rounded-2xl bg-[#150C21] border border-white/10 flex items-center gap-3"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => openCreatorProfile(c.id)}
-                        className="cursor-pointer shrink-0"
-                      >
-                        <DarkAvatar
-                          src={c.avatarUrl}
-                          name={c.stageName || c.fullName}
-                          size={44}
-                        />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => openCreatorProfile(c.id)}
-                        className="flex-1 min-w-0 text-left cursor-pointer"
-                      >
-                        <p className="text-sm font-bold text-white truncate flex items-center gap-1">
-                          {c.stageName || c.fullName}
-                          {studio.verifiedCreatorIds.includes(c.id) && (
-                            <BadgeCheck className="w-3.5 h-3.5 text-[#1D9BF0]" />
-                          )}
-                        </p>
-                        <p className="text-[11px] text-purple-200/65 truncate">
-                          {c.category} · {formatCompactCount(c.followersCount || 0)} followers
-                        </p>
-                      </button>
-                      {!isMe && (
-                        <button
-                          type="button"
-                          onClick={() => handleToggleFollow(c.id)}
-                          className={`px-3.5 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer shrink-0 ${
-                            following
-                              ? 'bg-white/10 text-white border border-white/15'
-                              : 'bg-[#EC008C] text-white'
-                          }`}
-                        >
-                          {following ? 'Following' : 'Follow'}
-                        </button>
-                      )}
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
+          <TalentExploreView
+            myAvatarUrl={myCreator?.avatarUrl}
+            myDisplayName={myDisplayName}
+            myUserId={session?.user?.id}
+            unreadNotifications={
+              peerThreads.filter(
+                (t) =>
+                  session?.user?.id &&
+                  t.lastSenderId &&
+                  t.lastSenderId !== session.user.id
+              ).length
+            }
+            creators={creators}
+            posts={enrichedPosts}
+            liveRooms={liveRooms}
+            verifiedCreatorIds={studio.verifiedCreatorIds}
+            followingMap={social.followingMap}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            onOpenMyProfile={() => {
+              if (!session || !myCreator) {
+                requireSignIn();
+                return;
+              }
+              setShowProfileMenu(false);
+              setShowProfileActionsDrop(false);
+              setHubPanel(null);
+              setViewingProfileId(myCreator.id);
+              setProfileTab('posts');
+              setScreen('profile');
+            }}
+            onOpenNotifications={() => setScreen('notifications')}
+            onOpenCreatorProfile={(id) => openCreatorProfile(id)}
+            onToggleFollow={(id) => void handleToggleFollow(id)}
+            onOpenPost={(post) => setActiveVideoPost(post)}
+            onToggleLike={(postId) => void handleToggleLike(postId)}
+            onOpenComments={(postId) => void handleToggleComments(postId)}
+            onOpenLive={() => setScreen('live')}
+            onOpenAdvertise={() => setScreen('advertise')}
+            onOpenCreatePost={() => setScreen('post')}
+          />
         )}
 
         {/* ================= CREATE POST (+) — TIKTOK STUDIO ================= */}
