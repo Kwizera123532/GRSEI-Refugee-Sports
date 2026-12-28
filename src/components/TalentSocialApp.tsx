@@ -361,6 +361,7 @@ export function TalentSocialApp({
   const [sponsoredAds, setSponsoredAds] = useState<TalentSponsoredAd[]>([]);
   const [emailVerifiedLocal, setEmailVerifiedLocal] = useState<boolean>(false);
   const viewedAdIdsRef = useRef<Set<string>>(new Set());
+  const lastWheelNavRef = useRef<number>(0);
   const { isInstalled } = usePWAInstall();
   const { cms } = useCms();
   const appControl = cms.talentUnbound?.appControl;
@@ -1700,12 +1701,30 @@ export function TalentSocialApp({
         </div>
       )}
 
-      {/* Main Scrollable Screen Container */}
-      <div className="flex-1 min-h-0 overflow-y-auto scrollbar-none relative bg-[#06020A]">
+      {/* Main Screen Container — locked on Home feed so header & dock never drift */}
+      <div
+        className={`flex-1 min-h-0 relative bg-[#06020A] ${
+          screen === 'home'
+            ? 'overflow-hidden overscroll-none'
+            : 'overflow-y-auto overscroll-contain scrollbar-none'
+        }`}
+      >
         {/* ================= SCREEN 1: VERTICAL HOME FEED ================= */}
         {screen === 'home' && (
           <div
-            className="relative h-full w-full bg-[#06020A] overflow-hidden select-none"
+            className="relative h-full w-full bg-[#06020A] overflow-hidden touch-none select-none"
+            onWheel={(e) => {
+              if (scopedFeedPosts.length <= 1) return;
+              if (Math.abs(e.deltaY) < 35) return;
+              const now = Date.now();
+              if (now - lastWheelNavRef.current < 360) return;
+              lastWheelNavRef.current = now;
+              if (e.deltaY > 0) {
+                setFeedIndex((i) => Math.min(scopedFeedPosts.length - 1, i + 1));
+              } else {
+                setFeedIndex((i) => Math.max(0, i - 1));
+              }
+            }}
             onTouchStart={(e) => {
               touchStartYRef.current = e.touches[0].clientY;
             }}
@@ -1824,7 +1843,8 @@ export function TalentSocialApp({
                 </button>
               </div>
 
-              {/* Stories / Highlights Ring Row (matches sleek purple APK design) */}
+              {/* Real Creators / LIVE Stories Row — hidden when app starts from zero */}
+              {(liveRooms.length > 0 || creators.length > 0) && (
               <div className="mt-2.5 flex items-center gap-3 overflow-x-auto scrollbar-none pb-1">
                 <button
                   type="button"
@@ -1897,6 +1917,7 @@ export function TalentSocialApp({
                   </button>
                 ))}
               </div>
+              )}
 
               {/* Active Sponsored Ad Card inside Feed (Admin-created TikTok-style ads) */}
               {activeSponsoredAd && (

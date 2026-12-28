@@ -239,15 +239,11 @@ export function TalentExploreView({
   }, [sortedCreators, myUserId, topCreator, showAllCreators]);
 
   return (
-    <div className="min-h-full relative overflow-hidden bg-gradient-to-b from-[#0E0526] via-[#210A47] to-[#110628] text-white pb-28">
-      {/* Cosmic nebula glows & subtle starfield */}
+    <div className="min-h-full relative overflow-x-hidden bg-[#06020A] text-white pb-28">
+      {/* Subtle static ambient neon glow (absolute so it scrolls cleanly inside view) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-0 h-[520px] max-w-[440px] mx-auto bg-[radial-gradient(ellipse_at_85%_8%,rgba(236,72,153,0.45)_0%,transparent_55%),radial-gradient(ellipse_at_15%_24%,rgba(124,58,237,0.42)_0%,transparent_52%),radial-gradient(ellipse_at_55%_62%,rgba(251,146,60,0.16)_0%,transparent_55%)]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-45 bg-[radial-gradient(1.5px_1.5px_at_18%_7%,#ffffff_99%,transparent),radial-gradient(1.5px_1.5px_at_72%_12%,#fbcfe8_99%,transparent),radial-gradient(1px_1px_at_36%_18%,#fde68a_99%,transparent),radial-gradient(1.5px_1.5px_at_88%_28%,#c4b5fd_99%,transparent),radial-gradient(1px_1px_at_12%_42%,#ffffff_99%,transparent),radial-gradient(1.5px_1.5px_at_64%_49%,#f9a8d4_99%,transparent),radial-gradient(1px_1px_at_28%_68%,#ddd6fe_99%,transparent),radial-gradient(1.5px_1.5px_at_81%_76%,#fde68a_99%,transparent),radial-gradient(1px_1px_at_45%_88%,#ffffff_99%,transparent)]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[360px] bg-[radial-gradient(ellipse_at_80%_0%,rgba(236,0,140,0.22)_0%,transparent_58%),radial-gradient(ellipse_at_15%_12%,rgba(124,58,237,0.26)_0%,transparent_55%)]"
       />
 
       <div className="relative z-10 px-4 pt-4 space-y-4">
@@ -272,14 +268,11 @@ export function TalentExploreView({
           </button>
 
           <div className="flex-1 text-center pt-0.5 min-w-0">
-            <h1 className="text-[32px] leading-none font-black tracking-tight inline-flex items-center justify-center gap-1.5">
-              <span className="bg-gradient-to-r from-[#FF5EB3] via-[#F472B6] to-[#FCD34D] bg-clip-text text-transparent drop-shadow-[0_4px_20px_rgba(236,72,153,0.35)]">
-                Explore
-              </span>
-              <Sparkles className="w-6 h-6 text-[#FCD34D] drop-shadow-[0_0_10px_rgba(252,211,77,0.7)] shrink-0" />
+            <h1 className="text-[28px] leading-none font-black tracking-tight text-white">
+              Discover
             </h1>
-            <p className="mt-1.5 text-[11px] font-medium text-purple-100/85 truncate">
-              Discover creators. Get inspired. Create magic.
+            <p className="mt-1 text-[11px] font-medium text-purple-200/75 truncate">
+              Real creators and videos worldwide
             </p>
           </div>
 
@@ -379,32 +372,7 @@ export function TalentExploreView({
 
         {/* ================= FEATURED TOP CREATOR CARD ================= */}
         {topCreator && (
-          <div className="relative rounded-3xl p-4 overflow-hidden bg-gradient-to-br from-[#3B1876]/85 via-[#25104F]/88 to-[#1F0B3F]/90 backdrop-blur-xl border border-[#C084FC]/45 shadow-[0_12px_40px_rgba(91,33,182,0.45),inset_0_1px_0_rgba(255,255,255,0.2)]">
-            {/* Subtle cosmic planet silhouette on right */}
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 140 100"
-              className="pointer-events-none absolute -right-4 top-2 w-36 h-24 opacity-30"
-            >
-              <circle cx="72" cy="50" r="24" fill="url(#planetGrad)" />
-              <ellipse
-                cx="72"
-                cy="52"
-                rx="54"
-                ry="12"
-                fill="none"
-                stroke="#E879F9"
-                strokeWidth="3"
-                transform="rotate(-14 72 52)"
-              />
-              <defs>
-                <radialGradient id="planetGrad" cx="35%" cy="35%" r="65%">
-                  <stop offset="0%" stopColor="#F0ABFC" />
-                  <stop offset="100%" stopColor="#4C1D95" />
-                </radialGradient>
-              </defs>
-            </svg>
-
+          <div className="relative rounded-3xl p-4 overflow-hidden bg-gradient-to-br from-[#2B124C] via-[#1B0C33] to-[#130824] border border-[#A855F7]/40 shadow-[0_0_26px_rgba(124,58,237,0.2)]">
             <button
               type="button"
               onClick={() => onOpenCreatorProfile(topCreator.id)}
@@ -835,22 +803,19 @@ export function TalentExploreView({
           )}
         </div>
 
-        {/* ================= CREATE SOMETHING AMAZING CTA BANNER ================= */}
+        {/* ================= PUBLISH CTA BANNER ================= */}
         <button
           type="button"
           onClick={onOpenCreatePost}
-          className="w-full rounded-full px-5 py-3.5 bg-gradient-to-r from-[#D946EF] via-[#EC4899] to-[#FB923C] shadow-[0_10px_30px_rgba(236,72,153,0.45)] flex items-center justify-between gap-3 hover:brightness-105 active:scale-[0.99] transition-all cursor-pointer text-left"
+          className="w-full rounded-2xl px-5 py-3.5 bg-gradient-to-r from-[#EC008C] to-[#FF2E93] shadow-[0_8px_26px_rgba(236,0,140,0.48)] flex items-center justify-between gap-3 hover:brightness-105 active:scale-[0.99] transition-all cursor-pointer text-left"
         >
-          <div className="flex items-center gap-3 min-w-0">
-            <Sparkles className="w-5 h-5 text-[#FDE047] shrink-0" />
-            <div className="min-w-0">
-              <p className="text-sm font-extrabold text-white leading-tight truncate">
-                Create something amazing
-              </p>
-              <p className="text-[11px] text-white/90 truncate">
-                Share your creativity with the world
-              </p>
-            </div>
+          <div className="min-w-0">
+            <p className="text-sm font-extrabold text-white leading-tight truncate">
+              Share your talent
+            </p>
+            <p className="text-[11px] text-white/90 truncate">
+              Upload a real video or photo to Talent Unbound
+            </p>
           </div>
           <span className="w-9 h-9 rounded-full bg-white text-[#EC008C] flex items-center justify-center shrink-0 shadow-md">
             <ArrowRight className="w-4.5 h-4.5" />

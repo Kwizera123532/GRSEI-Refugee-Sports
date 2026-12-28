@@ -37,32 +37,14 @@ export const COIN_PACKAGES: CoinPackageDef[] = [
   { id: 'patron-3000', label: 'Patron Pack', coins: 3000, bonusCoins: 500, priceUsd: 25 },
 ];
 
-export const CURATED_ARTIST_SOUNDS = [
-  {
-    id: 'tu-sound-giharo-pulse',
-    title: 'Giharo Sunrise Beat (Instrumental)',
-    artistName: 'Talent Unbound Studio',
-    genre: 'Afrobeat',
-    durationSeconds: 45,
-    workWithArtists: true,
-  },
-  {
-    id: 'tu-sound-peace-drums',
-    title: 'Ingoma Peace Rhythm',
-    artistName: 'Giharo Youth Drummers',
-    genre: 'Traditional Percussion',
-    durationSeconds: 60,
-    workWithArtists: true,
-  },
-  {
-    id: 'tu-sound-hope-anthem',
-    title: 'Hope Through Sports Anthem',
-    artistName: 'GRSEI Community Choir',
-    genre: 'Acoustic & Vocals',
-    durationSeconds: 30,
-    workWithArtists: true,
-  },
-] as const;
+export const CURATED_ARTIST_SOUNDS: ReadonlyArray<{
+  id: string;
+  title: string;
+  artistName: string;
+  genre: string;
+  durationSeconds: number;
+  workWithArtists: boolean;
+}> = [];
 
 export function getGiftById(giftId: string): VirtualGiftDef | undefined {
   return VIRTUAL_GIFTS.find((g) => g.id === giftId);

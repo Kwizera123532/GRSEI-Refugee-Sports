@@ -19,24 +19,39 @@ export function TalentUnboundPage() {
     const body = document.body;
     const prevHtmlScheme = html.style.colorScheme;
     const prevHtmlBg = html.style.backgroundColor;
+    const prevHtmlOverflow = html.style.overflow;
+    const prevHtmlOverscroll = html.style.overscrollBehavior;
+    const prevHtmlHeight = html.style.height;
     const prevBodyBg = body.style.backgroundColor;
     const prevBodyColor = body.style.color;
+    const prevBodyOverflow = body.style.overflow;
     const prevOverscroll = body.style.overscrollBehavior;
+    const prevBodyHeight = body.style.height;
 
     meta?.setAttribute('content', '#06020A');
     html.style.colorScheme = 'dark';
     html.style.backgroundColor = '#06020A';
+    html.style.overflow = 'hidden';
+    html.style.overscrollBehavior = 'none';
+    html.style.height = '100dvh';
     body.style.backgroundColor = '#06020A';
     body.style.color = '#FFFFFF';
+    body.style.overflow = 'hidden';
     body.style.overscrollBehavior = 'none';
+    body.style.height = '100dvh';
 
     return () => {
       meta?.setAttribute('content', prevTheme);
       html.style.colorScheme = prevHtmlScheme;
       html.style.backgroundColor = prevHtmlBg;
+      html.style.overflow = prevHtmlOverflow;
+      html.style.overscrollBehavior = prevHtmlOverscroll;
+      html.style.height = prevHtmlHeight;
       body.style.backgroundColor = prevBodyBg;
       body.style.color = prevBodyColor;
+      body.style.overflow = prevBodyOverflow;
       body.style.overscrollBehavior = prevOverscroll;
+      body.style.height = prevBodyHeight;
     };
   }, []);
 
