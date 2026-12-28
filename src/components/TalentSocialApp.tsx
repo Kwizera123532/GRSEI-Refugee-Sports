@@ -44,6 +44,17 @@ import {
 import { supabase, getYouTubeEmbedUrl, getYouTubeThumbnailUrl } from '../lib/supabase';
 import { COIN_PACKAGES } from '../lib/talentEcosystemConfig';
 import {
+  PAYPAL_ENV_LABEL,
+  capturePayPalCoinOrder,
+  createPayPalCoinOrder,
+  createPayPalSubscription,
+  extractPayPalApprovalUrl,
+  fetchMyPayPalWalletState,
+  fetchPayPalCoinCatalog,
+  type PayPalCoinPackage,
+  type PayPalWalletState,
+} from '../lib/talentPayPal';
+import {
   addPostComment,
   compressImageToDataUrl,
   createTalentPostInSupabase,
@@ -338,6 +349,12 @@ export function TalentSocialApp({
   const [modalCoinMethod, setModalCoinMethod] = useState('Mobile Money');
   const [modalCoinRef, setModalCoinRef] = useState('');
   const [modalCoinBusy, setModalCoinBusy] = useState(false);
+  const [paypalWallet, setPaypalWallet] = useState<PayPalWalletState | null>(null);
+  const [paypalPackages, setPaypalPackages] = useState<PayPalCoinPackage[] | null>(null);
+  const [paypalCatalogNote, setPaypalCatalogNote] = useState<string | null>(null);
+  const [paypalCheckoutBusy, setPaypalCheckoutBusy] = useState(false);
+  const [paypalSubBusy, setPaypalSubBusy] = useState(false);
+  const paypalCaptureHandledRef = useRef(false);
   const [showInstallModal, setShowInstallModal] = useState(false);
   const [heartBurst, setHeartBurst] = useState(false);
   const [liveRooms, setLiveRooms] = useState<TalentLiveRoom[]>([]);
@@ -417,6 +434,11 @@ export function TalentSocialApp({
       setStudio(studioData);
       setSounds(soundsList);
       setSponsoredAds(adsList);
+      if (activeSession?.user) {
+        void fetchMyPayPalWalletState().then(setPaypalWallet);
+      } else {
+        setPaypalWallet(null);
+      }
 
       if (dirList.length > 0) {
         setCreators(dirList);
@@ -1161,6 +1183,124 @@ export function TalentSocialApp({
     } else {
       flash('err', res.error || 'Could not submit request.');
     }
+  };
+
+  // Load real PayPal Sandbox coin catalog when Coins modal opens
+  useEffect(() => {
+    if (!showCoinsModal) return;
+    if (!session?.access_token) {
+      setPaypalPackages(null);
+      setPaypalCatalogNote('Sign in to load live PayPal Sandbox packages.');
+      return;
+    }
+    let active = true;
+    setPaypalCatalogNote('Loading live PayPal Sandbox catalog...');
+    void fetchPayPalCoinCatalog(session.access_token).then((res) => {
+      if (!active) return;
+      if (res.ok && res.data && res.data.packages.length > 0) {
+        setPaypalPackages(res.data.packages);
+        setModalCoinPkg(res.data.packages[0].id);
+        setPaypalCatalogNote(`Live catalog loaded from ${PAYPAL_ENV_LABEL}.`);
+      } else {
+        setPaypalPackages(null);
+        setPaypalCatalogNote(
+          res.error
+            ? `${PAYPAL_ENV_LABEL} catalog unavailable: ${res.error}`
+            : `Showing standard display packages (${PAYPAL_ENV_LABEL} catalog empty).`
+        );
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [showCoinsModal, session?.access_token]);
+
+  // Verify PayPal Sandbox checkout return server-side ONLY (never trust query params alone)
+  useEffect(() => {
+    if (!authReady || !session?.access_token || paypalCaptureHandledRef.current) return;
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const ppStatus = params.get('paypal');
+    const orderToken = params.get('token');
+    if (!ppStatus && !orderToken) return;
+    paypalCaptureHandledRef.current = true;
+
+    const cleanUrl = () => {
+      const next = new URL(window.location.href);
+      next.searchParams.delete('paypal');
+      next.searchParams.delete('token');
+      next.searchParams.delete('PayerID');
+      window.history.replaceState({}, '', `${next.pathname}${next.search}${next.hash}`);
+    };
+
+    if (ppStatus === 'cancel') {
+      cleanUrl();
+      flash('err', 'PayPal Sandbox checkout was cancelled.');
+      return;
+    }
+    if (ppStatus === 'success' && orderToken) {
+      void capturePayPalCoinOrder(session.access_token, orderToken).then(async (res) => {
+        cleanUrl();
+        if (res.ok) {
+          flash('ok', 'PayPal Sandbox payment verified by server.');
+          await refreshStudioOnly();
+          const nextWallet = await fetchMyPayPalWalletState();
+          setPaypalWallet(nextWallet);
+        } else {
+          flash('err', res.error || 'Could not verify PayPal Sandbox payment.');
+        }
+      });
+    } else if (ppStatus === 'subscription_success') {
+      cleanUrl();
+      flash('ok', 'Returned from PayPal Sandbox. Checking verified subscription status...');
+      void fetchMyPayPalWalletState().then(setPaypalWallet);
+    } else if (ppStatus === 'subscription_cancel') {
+      cleanUrl();
+      flash('err', 'PayPal Sandbox subscription was cancelled.');
+    }
+  }, [authReady, session?.access_token, flash, refreshStudioOnly]);
+
+  const handleStartPayPalCoinCheckout = async () => {
+    if (!requireSignIn() || !session) return;
+    setPaypalCheckoutBusy(true);
+    const base = typeof window !== 'undefined' ? `${window.location.origin}/talent-unbound` : 'https://www.grseirefugeesports.org/talent-unbound';
+    const res = await createPayPalCoinOrder(session.access_token, {
+      packageId: modalCoinPkg,
+      returnUrl: `${base}?paypal=success`,
+      cancelUrl: `${base}?paypal=cancel`,
+    });
+    setPaypalCheckoutBusy(false);
+    if (!res.ok) {
+      flash('err', res.error || 'Could not start PayPal Sandbox order.');
+      return;
+    }
+    const approvalUrl = extractPayPalApprovalUrl(res.data);
+    if (!approvalUrl) {
+      flash('err', 'PayPal Sandbox did not return a verified approval URL.');
+      return;
+    }
+    window.location.assign(approvalUrl);
+  };
+
+  const handleStartPayPalSubscription = async () => {
+    if (!requireSignIn() || !session) return;
+    setPaypalSubBusy(true);
+    const base = typeof window !== 'undefined' ? `${window.location.origin}/talent-unbound` : 'https://www.grseirefugeesports.org/talent-unbound';
+    const res = await createPayPalSubscription(session.access_token, {
+      returnUrl: `${base}?paypal=subscription_success`,
+      cancelUrl: `${base}?paypal=subscription_cancel`,
+    });
+    setPaypalSubBusy(false);
+    if (!res.ok) {
+      flash('err', res.error || 'Could not start PayPal Sandbox subscription.');
+      return;
+    }
+    const approvalUrl = extractPayPalApprovalUrl(res.data);
+    if (!approvalUrl) {
+      flash('err', 'PayPal Sandbox did not return a verified subscription approval URL.');
+      return;
+    }
+    window.location.assign(approvalUrl);
   };
 
   const handleDeletePost = async (postId: string) => {
@@ -3253,7 +3393,7 @@ export function TalentSocialApp({
               </button>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              {COIN_PACKAGES.map((pkg) => (
+              {(paypalPackages && paypalPackages.length > 0 ? paypalPackages : COIN_PACKAGES).map((pkg) => (
                 <button
                   key={pkg.id}
                   type="button"
@@ -3269,44 +3409,61 @@ export function TalentSocialApp({
                 </button>
               ))}
             </div>
-            {appControl?.paymentNote && (
-              <p className="text-[11px] text-purple-200/75 leading-relaxed">
-                {appControl.paymentNote}
-              </p>
+            {paypalCatalogNote && (
+              <p className="text-[10px] text-purple-200/65 leading-snug">{paypalCatalogNote}</p>
             )}
-            <select
-              value={modalCoinMethod}
-              onChange={(e) => setModalCoinMethod(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl bg-[#090412] border border-white/15 text-xs text-white"
-            >
-              {appControl?.paymentMethods?.mobileMoney !== false && (
-                <option value="Mobile Money">Mobile Money (M-Pesa / Lumicash / EcoCash / MTN)</option>
+            {appControl?.paymentMethods?.paypal !== false && (
+              <button
+                type="button"
+                disabled={paypalCheckoutBusy}
+                onClick={() => void handleStartPayPalCoinCheckout()}
+                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#1D9BF0] text-xs font-extrabold cursor-pointer disabled:opacity-50"
+              >
+                {paypalCheckoutBusy
+                  ? 'Creating Sandbox Order...'
+                  : `Pay with ${PAYPAL_ENV_LABEL}`}
+              </button>
+            )}
+            <div className="pt-2 border-t border-white/10 space-y-2.5">
+              {appControl?.paymentNote && (
+                <p className="text-[11px] text-purple-200/75 leading-relaxed">
+                  {appControl.paymentNote}
+                </p>
               )}
-              {appControl?.paymentMethods?.bankTransfer !== false && (
-                <option value="Bank Transfer">International Bank Transfer (SWIFT / IBAN)</option>
-              )}
-              {appControl?.paymentMethods?.paypal !== false && (
-                <option value="PayPal">PayPal Global</option>
-              )}
-              {appControl?.paymentMethods?.card !== false && (
-                <option value="Card">Card (Visa / Mastercard)</option>
-              )}
-            </select>
-            <input
-              type="text"
-              required
-              value={modalCoinRef}
-              onChange={(e) => setModalCoinRef(e.target.value)}
-              placeholder={`${modalCoinMethod} reference code`}
-              className="w-full px-3.5 py-2 rounded-xl bg-[#090412] border border-white/15 text-xs text-white"
-            />
-            <button
-              type="submit"
-              disabled={modalCoinBusy}
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#EC008C] to-[#FF2E93] text-xs font-bold cursor-pointer"
-            >
-              {modalCoinBusy ? 'Submitting...' : 'Request Coins'}
-            </button>
+              <select
+                value={modalCoinMethod}
+                onChange={(e) => setModalCoinMethod(e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl bg-[#090412] border border-white/15 text-xs text-white"
+              >
+                {appControl?.paymentMethods?.mobileMoney !== false && (
+                  <option value="Mobile Money">Mobile Money (M-Pesa / Lumicash / EcoCash / MTN)</option>
+                )}
+                {appControl?.paymentMethods?.bankTransfer !== false && (
+                  <option value="Bank Transfer">International Bank Transfer (SWIFT / IBAN)</option>
+                )}
+                {appControl?.paymentMethods?.paypal !== false && (
+                  <option value="PayPal">PayPal Manual Reference</option>
+                )}
+                {appControl?.paymentMethods?.card !== false && (
+                  <option value="Card">Card (Visa / Mastercard)</option>
+                )}
+              </select>
+              <input
+                type="text"
+                required
+                value={modalCoinRef}
+                onChange={(e) => setModalCoinRef(e.target.value)}
+                placeholder={`${modalCoinMethod} reference code`}
+                className="w-full px-3.5 py-2 rounded-xl bg-[#090412] border border-white/15 text-xs text-white"
+              />
+              <button
+                type="submit"
+                disabled={modalCoinBusy}
+                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#EC008C] to-[#FF2E93] text-xs font-bold cursor-pointer"
+              >
+                {modalCoinBusy ? 'Submitting...' : 'Submit Manual Request'}
+              </button>
+            </div>
           </form>
         </div>
       )}
@@ -3520,6 +3677,9 @@ export function TalentSocialApp({
               handle={toHandle(myDisplayName)}
               avatarUrl={myCreator?.avatarUrl}
               studio={studio}
+              paypalWallet={paypalWallet}
+              subscriptionBusy={paypalSubBusy}
+              onStartSubscription={() => void handleStartPayPalSubscription()}
               savedCount={social.savedPostIds.length}
               likedCount={enrichedPosts.filter((p) => p.likedByMe).length}
               isSignedIn={Boolean(session)}

@@ -154,4 +154,39 @@ test('engagement rate returns null when views are zero instead of fabricating', 
   assert.equal(computeVerifiedEngagementRate(15, 5, 100), 20);
 });
 
+// 8. PayPal Sandbox Client Safeguards (pure URL allowlist & math checks)
+const ALLOWED_PAYPAL_HOSTS = new Set([
+  'sandbox.paypal.com',
+  'www.sandbox.paypal.com',
+  'paypal.com',
+  'www.paypal.com',
+]);
+function isSafePayPalUrlTest(raw: string): boolean {
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === 'https:' && ALLOWED_PAYPAL_HOSTS.has(parsed.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+test('PayPal approval URL allowlist accepts official HTTPS PayPal hosts only', () => {
+  assert.equal(isSafePayPalUrlTest('https://www.sandbox.paypal.com/checkoutnow?token=ABC'), true);
+  assert.equal(isSafePayPalUrlTest('https://sandbox.paypal.com/checkoutnow?token=ABC'), true);
+  assert.equal(isSafePayPalUrlTest('https://www.paypal.com/checkoutnow?token=ABC'), true);
+  assert.equal(isSafePayPalUrlTest('http://www.sandbox.paypal.com/checkoutnow?token=ABC'), false);
+  assert.equal(isSafePayPalUrlTest('https://paypal.com.evil.example/checkout'), false);
+  assert.equal(isSafePayPalUrlTest('javascript:alert(1)'), false);
+  assert.equal(isSafePayPalUrlTest('data:text/html,hi'), false);
+});
+
+test('15% platform service fee calculates cleanly on $15 membership & $50 withdrawal', () => {
+  const w50 = calculateWithdrawalBreakdown(50);
+  assert.equal(w50.platformFeeUsd, 7.5);
+  assert.equal(w50.netBeforeProviderFeeUsd, 42.5);
+  const w15 = calculateWithdrawalBreakdown(15);
+  assert.equal(w15.platformFeeUsd, 2.25);
+  assert.equal(w15.netBeforeProviderFeeUsd, 12.75);
+});
+
 console.log(`\nALL ${passed} SECURITY & INTEGRITY TESTS PASSED`);

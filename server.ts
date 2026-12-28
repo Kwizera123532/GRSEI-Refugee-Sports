@@ -4314,6 +4314,75 @@ async function startServer() {
     res.status(201).json({ ok: true, request: reqRecord, emailDelivered: emailRes.emailDelivered });
   });
 
+  // Strictly allowlisted PayPal Sandbox Edge Function proxy.
+  // Forwards caller's verified Supabase JWT + public anon key only; never stores or exposes secrets.
+  // paypal-webhook is intentionally excluded (server-to-server only).
+  const PAYPAL_USER_FN_ALLOWLIST = new Set([
+    'paypal-coin-catalog',
+    'paypal-subscription-catalog',
+    'paypal-create-order',
+    'paypal-capture-order',
+    'paypal-create-subscription',
+    'paypal-request-payout',
+  ]);
+  const PAYPAL_ADMIN_FN_ALLOWLIST = new Set([
+    'paypal-admin-payouts',
+    'paypal-approve-payout',
+    'paypal-reject-payout',
+    'paypal-settle-mobile-payout',
+  ]);
+
+  const forwardToPayPalEdge = async (req: Request, res: Response, fnName: string) => {
+    if (req.method !== 'GET' && req.method !== 'POST') {
+      res.status(405).json({ error: 'Method not allowed.' });
+      return;
+    }
+    if (fnName === 'paypal-request-payout') {
+      res.status(503).json({
+        error:
+          'Live creator payouts are temporarily disabled until end-to-end Sandbox settlement is verified.',
+      });
+      return;
+    }
+    const authHeader = req.headers.authorization || '';
+    const targetUrl = `${SUPABASE_URL.replace(/\/+$/, '')}/functions/v1/${fnName}`;
+    try {
+      const headers: Record<string, string> = {
+        Authorization: authHeader,
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        Origin: 'https://www.grseirefugeesports.org',
+      };
+      const init: RequestInit = { method: req.method, headers };
+      if (req.method === 'POST') {
+        headers['Content-Type'] = 'application/json';
+        init.body = JSON.stringify(req.body && typeof req.body === 'object' ? req.body : {});
+      }
+      const upstream = await fetch(targetUrl, init);
+      const text = await upstream.text();
+      res.status(upstream.status);
+      const ct = upstream.headers.get('content-type') || 'application/json; charset=utf-8';
+      res.setHeader('Content-Type', ct.includes('json') ? 'application/json; charset=utf-8' : 'text/plain; charset=utf-8');
+      res.send(text);
+    } catch {
+      res.status(502).json({ error: 'Unable to reach PayPal Sandbox Edge Function.' });
+    }
+  };
+
+  app.all('/api/talent/paypal/:fnName', (req, res, next) => {
+    const fnName = String(req.params.fnName || '');
+    if (PAYPAL_ADMIN_FN_ALLOWLIST.has(fnName)) {
+      return requireAdmin(req, res, () => {
+        void forwardToPayPalEdge(req, res, fnName);
+      });
+    }
+    if (PAYPAL_USER_FN_ALLOWLIST.has(fnName)) {
+      return requireCreatorUser(req, res, () => {
+        void forwardToPayPalEdge(req, res, fnName);
+      });
+    }
+    res.status(404).json({ error: 'PayPal endpoint not available.' });
+  });
+
   app.get('/api/admin/ads', requireAdmin, (_req, res) => {
     const ads = readJsonSafe<SponsoredAdRecord[]>(TALENT_ADS_FILE, []);
     const requests = readJsonSafe<AdRequestRecord[]>(TALENT_AD_REQUESTS_FILE, []);

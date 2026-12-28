@@ -25,6 +25,14 @@ import type {
   TalentAppControlConfig,
   TalentLiveRoom,
 } from '../types';
+import {
+  approvePayPalAdminPayout,
+  fetchPayPalAdminPayouts,
+  readRecordStringField,
+  readWalletNumericField,
+  rejectPayPalAdminPayout,
+  settlePayPalMobilePayout,
+} from '../lib/talentPayPal';
 import { AdminAdsManager } from './AdminAdsManager';
 
 interface AdminEcosystemPanelProps {
@@ -60,8 +68,11 @@ export function AdminEcosystemPanel({
   const [liveRooms, setLiveRooms] = useState<TalentLiveRoom[]>([]);
   const [loading, setLoading] = useState(true);
   const [section, setSection] = useState<
-    'verification' | 'monetization' | 'coins' | 'live_now' | 'ads' | 'app_control'
+    'verification' | 'monetization' | 'coins' | 'paypal_payouts' | 'live_now' | 'ads' | 'app_control'
   >('verification');
+  const [paypalPayouts, setPaypalPayouts] = useState<Array<Record<string, unknown>>>([]);
+  const [paypalPayoutsError, setPaypalPayoutsError] = useState<string | null>(null);
+  const [paypalPayoutsLoading, setPaypalPayoutsLoading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [savingConfig, setSavingConfig] = useState(false);
 
@@ -98,6 +109,29 @@ export function AdminEcosystemPanel({
     setPayCard(c.paymentMethods?.card !== false);
   }, [cms?.talentUnbound?.appControl]);
 
+  const loadPayPalPayouts = useCallback(async () => {
+    setPaypalPayoutsLoading(true);
+    setPaypalPayoutsError(null);
+    const res = await fetchPayPalAdminPayouts(accessToken);
+    if (!res.ok) {
+      setPaypalPayouts([]);
+      setPaypalPayoutsError(res.error || 'Could not load PayPal Sandbox payout queue.');
+    } else {
+      const d = res.data;
+      let rows: unknown[] = [];
+      if (Array.isArray(d)) rows = d;
+      else if (d && typeof d === 'object') {
+        const o = d as Record<string, unknown>;
+        const c = o.payouts ?? o.requests ?? o.items ?? o.data;
+        if (Array.isArray(c)) rows = c;
+      }
+      setPaypalPayouts(
+        rows.filter((r): r is Record<string, unknown> => Boolean(r && typeof r === 'object'))
+      );
+    }
+    setPaypalPayoutsLoading(false);
+  }, [accessToken]);
+
   const load = useCallback(async () => {
     setLoading(true);
     const [next, rooms] = await Promise.all([
@@ -107,11 +141,40 @@ export function AdminEcosystemPanel({
     setData(next);
     setLiveRooms(rooms);
     setLoading(false);
-  }, [accessToken]);
+    if (section === 'paypal_payouts') {
+      await loadPayPalPayouts();
+    }
+  }, [accessToken, section, loadPayPalPayouts]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  const handlePayPalPayoutAction = async (
+    action: 'approve' | 'reject' | 'settle',
+    payoutId: string
+  ) => {
+    setBusyId(payoutId);
+    const res =
+      action === 'approve'
+        ? await approvePayPalAdminPayout(accessToken, { payoutRequestId: payoutId })
+        : action === 'reject'
+        ? await rejectPayPalAdminPayout(accessToken, {
+            payoutRequestId: payoutId,
+            reason: 'Rejected by GRSEI admin review',
+          })
+        : await settlePayPalMobilePayout(accessToken, {
+            payoutRequestId: payoutId,
+            reference: `MANUAL-${Date.now()}`,
+          });
+    setBusyId(null);
+    if (res.ok) {
+      showNotice('ok', `PayPal Sandbox payout ${action} completed.`);
+      await loadPayPalPayouts();
+    } else {
+      showNotice('err', res.error || `PayPal payout ${action} failed.`);
+    }
+  };
 
   const handleReview = async (
     kind: 'verification' | 'monetization' | 'coins',
@@ -247,6 +310,7 @@ export function AdminEcosystemPanel({
             { id: 'verification', label: `Blue Tick (${data?.verificationRequests.length || 0})` },
             { id: 'monetization', label: `Monetization (${data?.monetizationRequests.length || 0})` },
             { id: 'coins', label: `Coin Top-Ups (${data?.coinRequests.length || 0})` },
+            { id: 'paypal_payouts', label: `PayPal Payouts (${paypalPayouts.length})` },
             { id: 'live_now', label: `LIVE Now (${liveRooms.length})` },
             { id: 'ads', label: 'Sponsored Ads' },
             { id: 'app_control', label: 'App Control & Payments' },
@@ -271,6 +335,88 @@ export function AdminEcosystemPanel({
       <div className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100 overflow-hidden">
         {section === 'ads' ? (
           <AdminAdsManager accessToken={accessToken} showNotice={showNotice} />
+        ) : section === 'paypal_payouts' ? (
+          <div className="divide-y divide-slate-100">
+            <div className="p-4 bg-amber-50 text-amber-900 text-xs flex flex-wrap items-center justify-between gap-2">
+              <span>
+                <strong>PayPal Sandbox Payout Queue:</strong> Reads <code>paypal-admin-payouts</code> live. 15% platform service fee applies; live payouts stay disabled until Sandbox settlement is verified.
+              </span>
+              <button
+                type="button"
+                onClick={() => void loadPayPalPayouts()}
+                className="px-3 py-1.5 rounded-lg bg-white border border-amber-200 font-semibold text-amber-900 cursor-pointer"
+              >
+                Reload Queue
+              </button>
+            </div>
+            {paypalPayoutsLoading ? (
+              <p className="p-8 text-center text-sm text-slate-500">Loading PayPal Sandbox payouts...</p>
+            ) : paypalPayoutsError ? (
+              <p className="p-8 text-center text-sm text-red-700">{paypalPayoutsError}</p>
+            ) : paypalPayouts.length === 0 ? (
+              <p className="p-8 text-center text-sm text-slate-500">
+                No PayPal Sandbox payout requests found.
+              </p>
+            ) : (
+              paypalPayouts.map((row, idx) => {
+                const pid = readRecordStringField(row, ['id', 'payout_request_id'], `pp-${idx}`);
+                const status = readRecordStringField(row, ['status'], 'pending');
+                const method = readRecordStringField(row, ['method', 'payout_method'], 'paypal');
+                const dest = readRecordStringField(row, ['destination', 'paypal_email', 'account_ref'], '—');
+                const gross = readWalletNumericField(row, ['gross_amount_usd', 'amount_usd', 'amount']);
+                const fee = readWalletNumericField(row, ['platform_fee_usd', 'fee_usd']);
+                const net = readWalletNumericField(row, ['net_amount_usd', 'payout_amount_usd']);
+                return (
+                  <div
+                    key={pid}
+                    className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  >
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-semibold text-[#0A2A5E] break-all">{pid}</span>
+                        <span className="px-2 py-0.5 text-[11px] font-bold rounded-md bg-slate-100 text-slate-700 capitalize">
+                          {status}
+                        </span>
+                        <span className="text-xs text-slate-500 uppercase">{method}</span>
+                      </div>
+                      <p className="text-xs text-slate-600 tabular-nums">
+                        Gross: <strong>{gross !== null ? `$${gross.toFixed(2)}` : '—'}</strong> · Fee (15%):{' '}
+                        <strong>{fee !== null ? `$${fee.toFixed(2)}` : '—'}</strong> · Net:{' '}
+                        <strong>{net !== null ? `$${net.toFixed(2)}` : '—'}</strong>
+                      </p>
+                      <p className="text-xs text-slate-500 break-all">Destination: {dest}</p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        disabled={busyId === pid}
+                        onClick={() => void handlePayPalPayoutAction('approve', pid)}
+                        className="px-3 py-1.5 text-xs font-semibold text-white bg-[#27AE60] hover:bg-[#219150] rounded-lg cursor-pointer disabled:opacity-50"
+                      >
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyId === pid}
+                        onClick={() => void handlePayPalPayoutAction('settle', pid)}
+                        className="px-3 py-1.5 text-xs font-semibold text-white bg-[#1A4A8A] hover:bg-[#0A2A5E] rounded-lg cursor-pointer disabled:opacity-50"
+                      >
+                        Settle Mobile
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyId === pid}
+                        onClick={() => void handlePayPalPayoutAction('reject', pid)}
+                        className="px-3 py-1.5 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 rounded-lg cursor-pointer disabled:opacity-50"
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
         ) : section === 'app_control' ? (
           <form onSubmit={handleSaveAppControl} className="p-5 sm:p-6 space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

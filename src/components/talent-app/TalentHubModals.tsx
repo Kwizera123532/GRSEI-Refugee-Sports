@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   Coins,
   Copy,
+  Crown,
   Download,
   Gamepad2,
   Gift,
@@ -14,6 +15,7 @@ import {
   Heart,
   History,
   Info,
+  Lock,
   MonitorUp,
   Radio,
   Receipt,
@@ -24,6 +26,15 @@ import {
   Wallet,
 } from 'lucide-react';
 import type { TalentStudioStatus } from '../../types';
+import {
+  LIVE_PAYOUTS_ENABLED,
+  PAYPAL_ENV_LABEL,
+  PREMIUM_MONTHLY_PRICE_USD,
+  computePayoutPreview,
+  readRecordStringField,
+  readWalletNumericField,
+  type PayPalWalletState,
+} from '../../lib/talentPayPal';
 import { TalentEmblem, formatCompactCount } from './TalentBrandMark';
 
 export type HubPanelKind =
@@ -49,6 +60,9 @@ interface TalentHubPanelProps {
   handle: string;
   avatarUrl?: string;
   studio: TalentStudioStatus;
+  paypalWallet?: PayPalWalletState | null;
+  subscriptionBusy?: boolean;
+  onStartSubscription?: () => void;
   savedCount: number;
   likedCount: number;
   isSignedIn: boolean;
@@ -98,6 +112,9 @@ export function TalentHubPanel({
   handle,
   avatarUrl,
   studio,
+  paypalWallet,
+  subscriptionBusy,
+  onStartSubscription,
   savedCount,
   likedCount,
   isSignedIn,
@@ -110,14 +127,39 @@ export function TalentHubPanel({
   const [withdrawAmount, setWithdrawAmount] = useState('25');
   const [liveMode, setLiveMode] = useState<'camera' | 'game' | 'screen'>('camera');
 
-  const grossUsd = useMemo(() => {
+  const payoutPreview = useMemo(() => {
     const n = Number(withdrawAmount);
-    return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0;
+    return computePayoutPreview(n);
   }, [withdrawAmount]);
-  const platformFeeUsd = Math.round(grossUsd * 15) / 100;
-  const netBeforeProviderUsd = Math.max(0, Math.round((grossUsd - platformFeeUsd) * 100) / 100);
 
-  const estimatedDiamondsUsd = ((studio.earnedDiamonds || 0) * 0.005).toFixed(2);
+  // Prefer real Supabase tu_* wallet/balance rows when present; never fabricate balances.
+  const serverCoinBalance = readWalletNumericField(paypalWallet?.coinWallet, [
+    'balance',
+    'coin_balance',
+    'coins',
+    'available_coins',
+  ]);
+  const displayCoins = serverCoinBalance !== null ? serverCoinBalance : studio.coinBalance;
+
+  const serverCreatorUsd = readWalletNumericField(paypalWallet?.creatorBalance, [
+    'available_usd',
+    'balance_usd',
+    'available_balance_usd',
+    'available_balance',
+    'balance',
+  ]);
+  const estimatedDiamondsUsd =
+    serverCreatorUsd !== null
+      ? serverCreatorUsd.toFixed(2)
+      : ((studio.earnedDiamonds || 0) * 0.005).toFixed(2);
+
+  const subStatus = readRecordStringField(paypalWallet?.subscription, ['status'], 'none').toLowerCase();
+  const hasActiveSubscription = subStatus === 'active' || subStatus === 'trialing';
+  const subRenewalRaw = readRecordStringField(paypalWallet?.subscription, [
+    'current_period_end',
+    'next_billing_time',
+    'expires_at',
+  ]);
 
   // Deterministic visual QR matrix based on profile handle
   const qrCells = useMemo(() => {
@@ -191,11 +233,13 @@ export function TalentHubPanel({
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-wider text-purple-200/75 flex items-center gap-1.5">
                     <Wallet className="w-3.5 h-3.5 text-[#EC008C]" />
-                    Available Balance (Estimated)
+                    {serverCreatorUsd !== null
+                      ? 'Available Balance'
+                      : 'Available Balance (Estimated)'}
                   </p>
                   <p className="text-3xl font-black tabular-nums mt-1">${estimatedDiamondsUsd}</p>
                   <p className="text-[11px] text-purple-200/65 mt-0.5 tabular-nums">
-                    {studio.coinBalance.toLocaleString()} coins · {studio.earnedDiamonds.toLocaleString()} diamonds earned
+                    {displayCoins.toLocaleString()} coins · {studio.earnedDiamonds.toLocaleString()} diamonds earned
                   </p>
                 </div>
                 <button
@@ -211,7 +255,7 @@ export function TalentHubPanel({
                   <p className="text-[10px] text-purple-200/70 flex items-center gap-1">
                     <Gift className="w-3 h-3 text-amber-300" /> Coins Balance
                   </p>
-                  <p className="text-base font-extrabold tabular-nums">{studio.coinBalance.toLocaleString()}</p>
+                  <p className="text-base font-extrabold tabular-nums">{displayCoins.toLocaleString()}</p>
                 </div>
                 <div className="rounded-xl bg-black/35 border border-white/10 p-3">
                   <p className="text-[10px] text-purple-200/70 flex items-center gap-1">
@@ -220,6 +264,58 @@ export function TalentHubPanel({
                   <p className="text-base font-extrabold tabular-nums">{studio.earnedDiamonds.toLocaleString()}</p>
                 </div>
               </div>
+              <p className="text-[10px] text-purple-200/60">
+                Billing environment: <strong>{PAYPAL_ENV_LABEL}</strong> ·{' '}
+                {serverCoinBalance !== null
+                  ? 'Synced with tu_coin_wallets'
+                  : 'Showing account studio ledger until Sandbox wallet row is created'}
+              </p>
+            </div>
+
+            {/* Premium Membership ($15/month via PayPal Sandbox) */}
+            <div className="rounded-2xl p-4 bg-gradient-to-br from-[#1F0B35] to-[#12061E] border border-[#7C3AED]/45 space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-xs font-extrabold text-white flex items-center gap-1.5">
+                    <Crown className="w-4 h-4 text-amber-300" />
+                    Talent Unbound Premium
+                  </p>
+                  <p className="text-[11px] text-purple-200/75 mt-0.5">
+                    ${PREMIUM_MONTHLY_PRICE_USD}/month · {PAYPAL_ENV_LABEL}
+                  </p>
+                </div>
+                <span
+                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase shrink-0 ${
+                    hasActiveSubscription
+                      ? 'bg-emerald-500/20 text-emerald-300'
+                      : subStatus !== 'none'
+                      ? 'bg-amber-500/20 text-amber-300'
+                      : 'bg-white/10 text-purple-200/75'
+                  }`}
+                >
+                  {subStatus === 'none' ? 'Not Active' : subStatus}
+                </span>
+              </div>
+              {subRenewalRaw && (
+                <p className="text-[10px] text-purple-200/65">
+                  Period end: {new Date(subRenewalRaw).toLocaleDateString()}
+                </p>
+              )}
+              {!hasActiveSubscription && onStartSubscription && (
+                <button
+                  type="button"
+                  disabled={subscriptionBusy}
+                  onClick={onStartSubscription}
+                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#EC008C] text-xs font-extrabold cursor-pointer disabled:opacity-50"
+                >
+                  {subscriptionBusy
+                    ? 'Connecting to PayPal Sandbox...'
+                    : `Subscribe $${PREMIUM_MONTHLY_PRICE_USD}/mo (${PAYPAL_ENV_LABEL})`}
+                </button>
+              )}
+              <p className="text-[10px] text-purple-200/55">
+                Membership activates only after confirmed server-side PayPal webhook/order verification.
+              </p>
             </div>
 
             {/* 15% Platform Service Fee Breakdown Calculator */}
@@ -249,19 +345,27 @@ export function TalentHubPanel({
               <div className="rounded-xl bg-black/35 border border-white/10 p-3 text-xs space-y-1.5 tabular-nums">
                 <div className="flex justify-between">
                   <span className="text-purple-200/70">Requested Withdrawal</span>
-                  <span className="font-bold">${grossUsd.toFixed(2)}</span>
+                  <span className="font-bold">${payoutPreview.grossUsd.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-amber-300">Talent Unbound Service Fee (15%)</span>
-                  <span className="font-bold text-amber-300">-${platformFeeUsd.toFixed(2)}</span>
+                  <span className="font-bold text-amber-300">-${payoutPreview.platformFeeUsd.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between pt-1.5 border-t border-white/10">
                   <span className="font-bold text-white">Net Before Provider Fee</span>
                   <span className="font-extrabold text-emerald-400">
-                    ${netBeforeProviderUsd.toFixed(2)}
+                    ${payoutPreview.netBeforeProviderFeeUsd.toFixed(2)}
                   </span>
                 </div>
               </div>
+              {!LIVE_PAYOUTS_ENABLED && (
+                <div className="rounded-xl bg-rose-500/10 border border-rose-400/30 p-3 flex items-start gap-2 text-[11px] text-rose-200">
+                  <Lock className="w-4 h-4 shrink-0 mt-0.5 text-rose-300" />
+                  <span>
+                    <strong>Live Payouts Disabled:</strong> Automatic creator payouts are kept disabled until end-to-end Sandbox settlement and webhook reconciliation are verified.
+                  </span>
+                </div>
+              )}
               <button
                 type="button"
                 onClick={onOpenMonetize}
@@ -270,9 +374,71 @@ export function TalentHubPanel({
                 Open Monetization &amp; Payout Settings
               </button>
               <p className="text-[10px] text-purple-200/60">
-                Supported payout methods (pending manual verification until merchant API webhooks are connected): PayPal, Mobile Money (Lumicash, EcoCash, M-Pesa, MTN MoMo, Airtel), Bank Transfer, and Card.
+                {payoutPreview.providerFeeNote} Supported methods: PayPal, Mobile Money (Lumicash, EcoCash, M-Pesa, MTN MoMo, Airtel), Bank Transfer, and Card.
               </p>
             </div>
+
+            {/* Real Supabase tu_creator_payout_requests + tu_coin_ledger */}
+            {paypalWallet &&
+              (paypalWallet.payoutRequests.length > 0 || paypalWallet.ledger.length > 0) && (
+                <div className="rounded-2xl p-4 bg-[#150C21] border border-[#7C3AED]/30 space-y-2.5">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-purple-200/75 flex items-center gap-1.5">
+                    <Receipt className="w-3.5 h-3.5 text-[#7C3AED]" />
+                    Verified Sandbox Ledger &amp; Payouts
+                  </h3>
+                  <div className="divide-y divide-white/8">
+                    {paypalWallet.payoutRequests.slice(0, 10).map((p, idx) => {
+                      const id = readRecordStringField(p, ['id'], `payout-${idx}`);
+                      const status = readRecordStringField(p, ['status'], 'pending');
+                      const amt = readWalletNumericField(p, ['gross_amount_usd', 'amount_usd', 'amount']);
+                      const created = readRecordStringField(p, ['created_at']);
+                      return (
+                        <div key={id} className="py-2 flex items-center justify-between gap-2 text-xs">
+                          <div className="min-w-0">
+                            <p className="font-bold text-white truncate">
+                              Payout Request{amt !== null ? ` · $${amt.toFixed(2)}` : ''}
+                            </p>
+                            <p className="text-[10px] text-purple-200/60">
+                              {created ? new Date(created).toLocaleDateString() : '—'} · tu_creator_payout_requests
+                            </p>
+                          </div>
+                          <span className="px-2 py-0.5 rounded-md bg-white/10 text-[10px] font-bold uppercase shrink-0">
+                            {status}
+                          </span>
+                        </div>
+                      );
+                    })}
+                    {paypalWallet.ledger.slice(0, 10).map((l, idx) => {
+                      const id = readRecordStringField(l, ['id'], `ledger-${idx}`);
+                      const entryType = readRecordStringField(l, ['entry_type', 'type', 'kind'], 'ledger');
+                      const delta = readWalletNumericField(l, ['delta', 'coins', 'amount']);
+                      const created = readRecordStringField(l, ['created_at']);
+                      return (
+                        <div key={id} className="py-2 flex items-center justify-between gap-2 text-xs">
+                          <div className="min-w-0">
+                            <p className="font-bold text-white truncate capitalize">
+                              {entryType.replace(/_/g, ' ')}
+                            </p>
+                            <p className="text-[10px] text-purple-200/60">
+                              {created ? new Date(created).toLocaleDateString() : '—'} · tu_coin_ledger
+                            </p>
+                          </div>
+                          {delta !== null && (
+                            <span
+                              className={`text-xs font-extrabold tabular-nums shrink-0 ${
+                                delta >= 0 ? 'text-emerald-400' : 'text-rose-300'
+                              }`}
+                            >
+                              {delta >= 0 ? '+' : ''}
+                              {delta}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
             {/* Real Transaction History */}
             <div className="rounded-2xl p-4 bg-[#150C21] border border-white/10 space-y-2.5">
@@ -295,7 +461,7 @@ export function TalentHubPanel({
                         </p>
                       </div>
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase shrink-0 ${
+                        className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase shrink-0 ${
                           r.status === 'approved'
                             ? 'bg-emerald-500/20 text-emerald-300'
                             : r.status === 'rejected'
