@@ -3378,7 +3378,7 @@ export function AdminPage() {
                   )}
                   {!talentTablesReady && (
                     <p className="text-amber-300 font-medium">
-                      Note: Supabase tables <code className="bg-[#050B14] px-1 py-0.5 rounded border border-white/15">talent_creators</code> and <code className="bg-[#050B14] px-1 py-0.5 rounded border border-white/15">talent_posts</code> are not created yet — creator accounts still sign up via Supabase Auth, and running the Talent Unbound SQL migration enables full public moderation on Cloudflare.
+                      Note: Supabase tables <code className="bg-[#050B14] px-1 py-0.5 rounded border border-white/15">talent_creators</code> and <code className="bg-[#050B14] px-1 py-0.5 rounded border border-white/15">talent_posts</code> could not be loaded — run <code className="bg-[#050B14] px-1 py-0.5 rounded border border-white/15">supabase/migrations/20261228_talent_unbound_core.sql</code> in Supabase SQL Editor to enable full social, chat, and LIVE persistence.
                     </p>
                   )}
                 </div>

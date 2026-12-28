@@ -4,6 +4,8 @@ export const PARTNER_PROGRAM_THRESHOLDS = {
   likes: 1000,
 } as const;
 
+export const DIAMOND_TO_USD_RATE = 0.005;
+
 export interface VirtualGiftDef {
   id: string;
   name: string;

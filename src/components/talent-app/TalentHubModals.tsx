@@ -35,6 +35,7 @@ import {
   readWalletNumericField,
   type PayPalWalletState,
 } from '../../lib/talentPayPal';
+import { DIAMOND_TO_USD_RATE } from '../../lib/talentEcosystemConfig';
 import { TalentEmblem, formatCompactCount } from './TalentBrandMark';
 
 export type HubPanelKind =
@@ -151,7 +152,7 @@ export function TalentHubPanel({
   const estimatedDiamondsUsd =
     serverCreatorUsd !== null
       ? serverCreatorUsd.toFixed(2)
-      : ((studio.earnedDiamonds || 0) * 0.005).toFixed(2);
+      : ((studio.earnedDiamonds || 0) * DIAMOND_TO_USD_RATE).toFixed(2);
 
   const subStatus = readRecordStringField(paypalWallet?.subscription, ['status'], 'none').toLowerCase();
   const hasActiveSubscription = subStatus === 'active' || subStatus === 'trialing';

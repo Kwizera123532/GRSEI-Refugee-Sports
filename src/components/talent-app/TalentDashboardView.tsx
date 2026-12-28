@@ -14,7 +14,10 @@ import {
   Users,
   Wallet,
 } from 'lucide-react';
-import { PARTNER_PROGRAM_THRESHOLDS } from '../../lib/talentEcosystemConfig';
+import {
+  DIAMOND_TO_USD_RATE,
+  PARTNER_PROGRAM_THRESHOLDS,
+} from '../../lib/talentEcosystemConfig';
 import {
   applyBlueTickVerification,
   applyMonetization,
@@ -180,8 +183,8 @@ export function TalentDashboardView({
     }
   };
 
-  // Honest estimate display: earned diamonds tracked server-side
-  const estimatedBalanceUsd = (studio.earnedDiamonds * 0.01).toFixed(2);
+  // Honest estimate display using shared DIAMOND_TO_USD_RATE constant
+  const estimatedBalanceUsd = (studio.earnedDiamonds * DIAMOND_TO_USD_RATE).toFixed(2);
 
   return (
     <div className="min-h-full bg-[#06020A] text-white pb-24">

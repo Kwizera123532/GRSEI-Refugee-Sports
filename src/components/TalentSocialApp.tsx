@@ -73,6 +73,7 @@ import {
   incrementPostView,
   incrementSoundUse,
   requestCoinPackage,
+  saveTalentProfileToSupabase,
   sendPeerDmMessage,
   sendTalentChatMessage,
   signupTalentViaBackend,
@@ -141,7 +142,7 @@ export type TalentAppScreen =
   | 'security'
   | 'advertise';
 
-type AuthMode = 'login' | 'signup' | 'forgot';
+type AuthMode = 'login' | 'signup' | 'forgot' | 'recovery';
 type FeedScope = 'for-you' | 'following' | 'global';
 type ProfileTab = 'posts' | 'videos' | 'liked' | 'saved';
 
@@ -396,9 +397,16 @@ export function TalentSocialApp({
       setSession(data.session);
       setAuthReady(true);
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, nextSession) => {
       setSession(nextSession);
       setAuthReady(true);
+      if (event === 'PASSWORD_RECOVERY') {
+        setAuthMode('recovery');
+        setAuthMsg({ type: 'ok', text: 'Enter a new password for your account (8+ characters).' });
+        setPassword('');
+        setConfirmPassword('');
+        setShowAuthModal(true);
+      }
     });
     return () => {
       mounted = false;
@@ -641,6 +649,29 @@ export function TalentSocialApp({
     setAuthMsg(null);
     setAuthBusy(true);
     try {
+      if (authMode === 'recovery') {
+        if (password.length < 8) {
+          setAuthMsg({ type: 'err', text: 'New password must be at least 8 characters.' });
+          return;
+        }
+        if (password !== confirmPassword) {
+          setAuthMsg({ type: 'err', text: 'Passwords do not match.' });
+          return;
+        }
+        const { error } = await supabase.auth.updateUser({ password });
+        if (error) {
+          setAuthMsg({ type: 'err', text: error.message });
+          return;
+        }
+        setPassword('');
+        setConfirmPassword('');
+        setAuthMsg(null);
+        setAuthMode('login');
+        setShowAuthModal(false);
+        flash('ok', 'Password updated! You are signed in.');
+        return;
+      }
+
       if (authMode === 'forgot') {
         const clean = email.trim().toLowerCase();
         if (!clean) {
@@ -681,8 +712,8 @@ export function TalentSocialApp({
         setAuthMsg({ type: 'err', text: 'Enter your phone number.' });
         return;
       }
-      if (password.length < 6) {
-        setAuthMsg({ type: 'err', text: 'Password must be at least 6 characters.' });
+      if (password.length < 8) {
+        setAuthMsg({ type: 'err', text: 'Password must be at least 8 characters.' });
         return;
       }
       if (password !== confirmPassword) {
@@ -690,28 +721,69 @@ export function TalentSocialApp({
         return;
       }
 
+      const cleanEmail = email.trim().toLowerCase();
       const res = await signupTalentViaBackend({
         fullName: fullName.trim(),
         phone: phone.trim(),
-        email: email.trim().toLowerCase(),
+        email: cleanEmail,
         password,
         category,
       });
 
-      if (!res.ok) {
+      let activeSession: Session | null = null;
+      if (res.ok) {
+        const { data: loginData, error: loginErr } = await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password,
+        });
+        if (loginErr || !loginData.session) {
+          setAuthMsg({ type: 'ok', text: 'Account created! Please sign in now.' });
+          setAuthMode('login');
+          return;
+        }
+        activeSession = loginData.session;
+      } else if (res.fallbackRequired) {
+        const { data: signUpData, error: signUpErr } = await supabase.auth.signUp({
+          email: cleanEmail,
+          password,
+          options: {
+            emailRedirectTo: `${window.location.origin}/talent-unbound`,
+            data: {
+              full_name: fullName.trim(),
+              phone: phone.trim(),
+              category,
+            },
+          },
+        });
+        if (signUpErr) {
+          setAuthMsg({ type: 'err', text: signUpErr.message });
+          return;
+        }
+        if (signUpData.user && signUpData.session) {
+          await saveTalentProfileToSupabase(
+            signUpData.user,
+            {
+              fullName: fullName.trim(),
+              phone: phone.trim(),
+              category,
+            },
+            null
+          );
+          activeSession = signUpData.session;
+        } else {
+          setAuthMsg({
+            type: 'ok',
+            text: 'Account created! Check your email to confirm your account, then sign in.',
+          });
+          setAuthMode('login');
+          return;
+        }
+      } else {
         setAuthMsg({ type: 'err', text: res.error || 'Could not create account.' });
         return;
       }
 
-      const { data: loginData, error: loginErr } = await supabase.auth.signInWithPassword({
-        email: email.trim().toLowerCase(),
-        password,
-      });
-      if (loginErr || !loginData.session) {
-        setAuthMsg({ type: 'ok', text: 'Account created! Please sign in now.' });
-        setAuthMode('login');
-        return;
-      }
+      const loginData = { session: activeSession };
 
       void fetch('/api/talent/notify-signup', {
         method: 'POST',
@@ -938,7 +1010,17 @@ export function TalentSocialApp({
         session.access_token,
         kind === 'avatar' ? { avatarUrl: dataUrl } : { coverUrl: dataUrl }
       );
-      if (res.ok) {
+      const nextMeta = {
+        ...((session.user.user_metadata?.talent_profile as Record<string, unknown>) || {}),
+        ...(kind === 'avatar' ? { avatarUrl: dataUrl } : { coverUrl: dataUrl }),
+      };
+      const { error: metaErr } = await supabase.auth.updateUser({
+        data: {
+          talent_profile: nextMeta,
+          ...(kind === 'avatar' ? { avatar_url: dataUrl } : {}),
+        },
+      });
+      if (res.ok || !metaErr) {
         setMyCreator((prev) =>
           prev
             ? {
@@ -961,7 +1043,7 @@ export function TalentSocialApp({
         );
         flash('ok', kind === 'avatar' ? 'Profile photo updated.' : 'Banner updated.');
       } else {
-        flash('err', res.error || 'Could not update image.');
+        flash('err', res.error || metaErr?.message || 'Could not update image.');
       }
     } catch {
       flash('err', 'Image could not be processed.');
@@ -974,21 +1056,42 @@ export function TalentSocialApp({
     e.preventDefault();
     if (!session) return;
     setProfileSaving(true);
-    const res = await updateTalentProfile(session.access_token, {
-      fullName: editFullName.trim(),
-      stageName: editStageName.trim(),
-      category: editCategory,
-      bio: editBio.trim(),
-    });
-    if (res.ok && res.profile) {
+    const trimmedFull = editFullName.trim();
+    const trimmedStage = editStageName.trim();
+    const trimmedBio = editBio.trim();
+
+    const [serverRes, supaRes] = await Promise.all([
+      updateTalentProfile(session.access_token, {
+        fullName: trimmedFull,
+        stageName: trimmedStage,
+        category: editCategory,
+        bio: trimmedBio,
+      }),
+      saveTalentProfileToSupabase(
+        session.user,
+        {
+          fullName: trimmedFull || myCreator?.fullName || 'Creator',
+          stageName: trimmedStage || undefined,
+          category: editCategory,
+          bio: trimmedBio || undefined,
+        },
+        myCreator
+      ),
+    ]);
+
+    if (serverRes.ok || supaRes.savedToTable || !supaRes.error) {
+      const nextFull = serverRes.profile?.fullName || supaRes.creator.fullName;
+      const nextStage = serverRes.profile?.stageName ?? supaRes.creator.stageName ?? '';
+      const nextCat = serverRes.profile?.category || supaRes.creator.category;
+      const nextBio = serverRes.profile?.bio ?? supaRes.creator.bio ?? '';
       setMyCreator((prev) =>
         prev
           ? {
               ...prev,
-              fullName: res.profile!.fullName,
-              stageName: res.profile!.stageName || undefined,
-              category: res.profile!.category,
-              bio: res.profile!.bio || undefined,
+              fullName: nextFull,
+              stageName: nextStage || undefined,
+              category: nextCat,
+              bio: nextBio || undefined,
             }
           : prev
       );
@@ -997,10 +1100,10 @@ export function TalentSocialApp({
           c.id === session.user.id
             ? {
                 ...c,
-                fullName: res.profile!.fullName,
-                stageName: res.profile!.stageName || undefined,
-                category: res.profile!.category,
-                bio: res.profile!.bio || undefined,
+                fullName: nextFull,
+                stageName: nextStage || undefined,
+                category: nextCat,
+                bio: nextBio || undefined,
               }
             : c
         )
@@ -1008,7 +1111,7 @@ export function TalentSocialApp({
       setEditingProfile(false);
       flash('ok', 'Profile saved.');
     } else {
-      flash('err', res.error || 'Could not save profile.');
+      flash('err', serverRes.error || supaRes.error || 'Could not save profile.');
     }
     setProfileSaving(false);
   };
@@ -1306,12 +1409,17 @@ export function TalentSocialApp({
 
   const handleDeletePost = async (postId: string) => {
     if (!session) return;
-    const ok = await deleteTalentPostInSupabase(postId);
-    if (!ok) {
-      await fetch(`/api/talent/posts/${encodeURIComponent(postId)}`, {
+    let deleted = await deleteTalentPostInSupabase(postId);
+    if (!deleted) {
+      const res = await fetch(`/api/talent/posts/${encodeURIComponent(postId)}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${session.access_token}` },
       }).catch(() => null);
+      deleted = Boolean(res?.ok);
+    }
+    if (!deleted) {
+      flash('err', 'Could not delete post. Please try again.');
+      return;
     }
     setPosts((prev) => prev.filter((p) => p.id !== postId));
     flash('ok', 'Post deleted.');
@@ -3508,6 +3616,8 @@ export function TalentSocialApp({
                       ? 'Sign In'
                       : authMode === 'signup'
                       ? 'Join Talent Unbound'
+                      : authMode === 'recovery'
+                      ? 'Set New Password'
                       : 'Reset Password'}
                   </h3>
                   <p className="text-[11px] text-purple-200/65">Real Creator Account</p>
@@ -3567,14 +3677,16 @@ export function TalentSocialApp({
                 </>
               )}
 
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Email"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#090412] border border-white/15 text-xs text-white focus:border-[#EC008C] focus:outline-none"
-              />
+              {authMode !== 'recovery' && (
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Email"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#090412] border border-white/15 text-xs text-white focus:border-[#EC008C] focus:outline-none"
+                />
+              )}
 
               {authMode !== 'forgot' && (
                 <div className="relative">
@@ -3583,7 +3695,7 @@ export function TalentSocialApp({
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Password"
+                    placeholder={authMode === 'recovery' ? 'New Password (8+ chars)' : 'Password'}
                     className="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-[#090412] border border-white/15 text-xs text-white focus:border-[#EC008C] focus:outline-none"
                   />
                   <button
@@ -3597,7 +3709,7 @@ export function TalentSocialApp({
                 </div>
               )}
 
-              {authMode === 'signup' && (
+              {(authMode === 'signup' || authMode === 'recovery') && (
                 <div className="relative">
                   <input
                     type={showConfirmPass ? 'text' : 'password'}
@@ -3633,6 +3745,8 @@ export function TalentSocialApp({
                   ? 'Sign In'
                   : authMode === 'signup'
                   ? 'Create Account'
+                  : authMode === 'recovery'
+                  ? 'Save New Password'
                   : 'Send Reset Link'}
               </button>
             </form>

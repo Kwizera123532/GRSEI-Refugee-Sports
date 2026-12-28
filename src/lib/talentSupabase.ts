@@ -459,6 +459,8 @@ export async function saveTalentProfileToSupabase(
     stageName: payload.stageName || undefined,
     category: payload.category || 'Creator',
     bio: payload.bio ? payload.bio.slice(0, 600) : undefined,
+    avatarUrl: existingCreator?.avatarUrl,
+    coverUrl: existingCreator?.coverUrl,
     authProvider,
     socialLink1: payload.socialLink1 || existingCreator?.socialLink1 || undefined,
     socialLink2: payload.socialLink2 || existingCreator?.socialLink2 || undefined,

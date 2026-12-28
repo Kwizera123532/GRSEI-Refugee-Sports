@@ -155,20 +155,24 @@ function patchReleaseSigning() {
   let gradle = fs.readFileSync(appGradlePath, 'utf8');
 
   const hasKeystore = Boolean(
-    process.env.KEYSTORE_FILE &&
-      process.env.KEYSTORE_PASSWORD &&
-      process.env.KEY_ALIAS &&
-      process.env.KEY_PASSWORD
+    (process.env.KEYSTORE_FILE || process.env.ANDROID_KEYSTORE_PATH) &&
+      (process.env.KEYSTORE_PASSWORD || process.env.ANDROID_KEYSTORE_PASSWORD) &&
+      (process.env.KEY_ALIAS || process.env.ANDROID_KEY_ALIAS) &&
+      (process.env.KEY_PASSWORD || process.env.ANDROID_KEY_PASSWORD)
   );
 
   if (hasKeystore && !gradle.includes('signingConfigs {')) {
     const signingBlock = `
     signingConfigs {
         release {
-            storeFile file(System.getenv("KEYSTORE_FILE"))
-            storePassword System.getenv("KEYSTORE_PASSWORD")
-            keyAlias System.getenv("KEY_ALIAS")
-            keyPassword System.getenv("KEY_PASSWORD")
+            def ksPath = System.getenv("KEYSTORE_FILE") ?: System.getenv("ANDROID_KEYSTORE_PATH")
+            def ksPass = System.getenv("KEYSTORE_PASSWORD") ?: System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            def ksAlias = System.getenv("KEY_ALIAS") ?: System.getenv("ANDROID_KEY_ALIAS")
+            def kPass = System.getenv("KEY_PASSWORD") ?: System.getenv("ANDROID_KEY_PASSWORD")
+            storeFile file(ksPath)
+            storePassword ksPass
+            keyAlias ksAlias
+            keyPassword kPass
         }
     }
 `;
