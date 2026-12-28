@@ -77,8 +77,18 @@ function patchColorsAndTheme() {
     <color name="colorPrimary">#06020A</color>
     <color name="colorPrimaryDark">#06020A</color>
     <color name="colorAccent">#EC008C</color>
+    <color name="tu_bg">#06020A</color>
+    <color name="tu_card">#150C21</color>
+    <color name="tu_card_2">#1F1132</color>
     <color name="tu_surface">#150C21</color>
+    <color name="tu_pink">#EC008C</color>
+    <color name="tu_pink_light">#FF2E93</color>
     <color name="tu_purple">#7C3AED</color>
+    <color name="tu_purple_mid">#A855F7</color>
+    <color name="tu_purple_dark">#2B0E49</color>
+    <color name="tu_muted">#C4B5D6</color>
+    <color name="tu_success">#00E676</color>
+    <color name="tu_verified">#1D9BF0</color>
     <color name="tu_splash_bg">#06020A</color>
 </resources>
 `;
@@ -89,9 +99,10 @@ function patchColorsAndTheme() {
     <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
-        <item name="colorAccent">@color/colorAccent</item>
-        <item name="colorControlActivated">@color/colorAccent</item>
-        <item name="android:colorEdgeEffect">@color/colorAccent</item>
+        <item name="colorAccent">@color/tu_pink</item>
+        <item name="colorControlActivated">@color/tu_pink</item>
+        <item name="colorControlHighlight">#33EC008C</item>
+        <item name="android:colorEdgeEffect">@color/tu_purple</item>
         <item name="android:windowBackground">@color/tu_splash_bg</item>
         <item name="android:statusBarColor">@color/tu_splash_bg</item>
         <item name="android:navigationBarColor">@color/tu_splash_bg</item>

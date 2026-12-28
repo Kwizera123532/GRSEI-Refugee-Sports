@@ -762,8 +762,8 @@ export function TalentUploadStudio({
           ))}
         </div>
 
-        {/* TikTok-Style Option Rows */}
-        <div className="rounded-2xl bg-[#150C21] border border-white/10 divide-y divide-white/8 overflow-hidden">
+        {/* Official Neon Option Rows */}
+        <div className="rounded-2xl bg-[#150C21] border border-[#7C3AED]/35 shadow-[0_0_22px_rgba(124,58,237,0.12)] divide-y divide-white/8 overflow-hidden">
           <button
             type="button"
             onClick={() => setStep('capture')}
@@ -795,7 +795,7 @@ export function TalentUploadStudio({
               onChange={(e) =>
                 setVisibility(e.target.value as 'everyone' | 'followers' | 'only-me')
               }
-              className="bg-[#090412] border border-white/15 rounded-lg px-2 py-1 text-[11px] text-white"
+              className="bg-[#090412] border border-[#7C3AED]/35 rounded-lg px-2 py-1 text-[11px] text-white"
             >
               <option value="everyone">Everyone</option>
               <option value="followers">Followers</option>
@@ -813,12 +813,14 @@ export function TalentUploadStudio({
               role="switch"
               aria-checked={allowComments}
               onClick={() => setAllowComments((v) => !v)}
-              className={`w-11 h-6 rounded-full p-0.5 transition-colors cursor-pointer ${
-                allowComments ? 'bg-[#EC008C]' : 'bg-white/20'
+              className={`w-11 h-6 rounded-full p-0.5 transition-all cursor-pointer border ${
+                allowComments
+                  ? 'bg-gradient-to-r from-[#EC008C] to-[#FF2E93] border-[#FF2E93]/60 shadow-[0_0_12px_rgba(236,0,140,0.48)]'
+                  : 'bg-[#24143D] border-[#7C3AED]/30'
               }`}
             >
               <span
-                className={`block w-5 h-5 rounded-full bg-white transition-transform ${
+                className={`block w-5 h-5 rounded-full bg-white transition-transform shadow ${
                   allowComments ? 'translate-x-5' : 'translate-x-0'
                 }`}
               />
@@ -835,12 +837,14 @@ export function TalentUploadStudio({
               role="switch"
               aria-checked={allowDuet}
               onClick={() => setAllowDuet((v) => !v)}
-              className={`w-11 h-6 rounded-full p-0.5 transition-colors cursor-pointer ${
-                allowDuet ? 'bg-[#EC008C]' : 'bg-white/20'
+              className={`w-11 h-6 rounded-full p-0.5 transition-all cursor-pointer border ${
+                allowDuet
+                  ? 'bg-gradient-to-r from-[#EC008C] to-[#FF2E93] border-[#FF2E93]/60 shadow-[0_0_12px_rgba(236,0,140,0.48)]'
+                  : 'bg-[#24143D] border-[#7C3AED]/30'
               }`}
             >
               <span
-                className={`block w-5 h-5 rounded-full bg-white transition-transform ${
+                className={`block w-5 h-5 rounded-full bg-white transition-transform shadow ${
                   allowDuet ? 'translate-x-5' : 'translate-x-0'
                 }`}
               />
@@ -855,16 +859,16 @@ export function TalentUploadStudio({
           <button
             type="button"
             onClick={saveDraft}
-            className="py-3 rounded-xl bg-[#1A0E29] border border-white/15 text-sm font-bold text-white cursor-pointer hover:bg-[#241338]"
+            className="py-3 rounded-xl bg-[#1A0E29] border border-[#7C3AED]/35 text-sm font-bold text-white cursor-pointer hover:bg-[#241338]"
           >
             Drafts
           </button>
           <button
             type="submit"
             disabled={busy}
-            className="py-3 rounded-xl bg-gradient-to-r from-[#EC008C] to-[#FF2E93] text-sm font-extrabold text-white shadow-[0_6px_22px_rgba(236,0,140,0.45)] disabled:opacity-50 cursor-pointer"
+            className="py-3 rounded-xl bg-gradient-to-r from-[#EC008C] to-[#FF2E93] text-sm font-extrabold text-white shadow-[0_6px_26px_rgba(236,0,140,0.52)] hover:brightness-110 disabled:opacity-50 cursor-pointer"
           >
-            {busy ? 'Posting...' : 'Post'}
+            {busy ? 'Publishing...' : 'Publish'}
           </button>
         </div>
       </form>

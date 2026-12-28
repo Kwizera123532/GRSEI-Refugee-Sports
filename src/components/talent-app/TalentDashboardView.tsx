@@ -278,28 +278,28 @@ export function TalentDashboardView({
 
         {/* 2-Column KPI Cards */}
         <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-2xl p-4 bg-gradient-to-br from-[#2B124C] to-[#170C27] border border-[#7C3AED]/35 space-y-1">
+          <div className="rounded-2xl p-4 bg-gradient-to-br from-[#2B124C] via-[#1B0C33] to-[#130824] border border-[#A855F7]/40 shadow-[0_0_24px_rgba(124,58,237,0.18)] space-y-1">
             <p className="text-xs text-purple-200/80">Total Views</p>
             <p className="text-2xl font-extrabold tabular-nums">
               {formatCompactCount(studio.totalViews)}
             </p>
-            <p className="text-[11px] text-emerald-400 inline-flex items-center gap-1 font-semibold">
+            <p className="text-[11px] text-[#00E676] inline-flex items-center gap-1 font-semibold">
               <Eye className="w-3 h-3" /> {studio.postsCount} posts
             </p>
           </div>
-          <div className="rounded-2xl p-4 bg-gradient-to-br from-[#2B124C] to-[#170C27] border border-[#7C3AED]/35 space-y-1">
+          <div className="rounded-2xl p-4 bg-gradient-to-br from-[#2B124C] via-[#1B0C33] to-[#130824] border border-[#A855F7]/40 shadow-[0_0_24px_rgba(124,58,237,0.18)] space-y-1">
             <p className="text-xs text-purple-200/80">Followers</p>
             <p className="text-2xl font-extrabold tabular-nums">
               {formatCompactCount(studio.followersCount)}
             </p>
-            <p className="text-[11px] text-emerald-400 inline-flex items-center gap-1 font-semibold">
+            <p className="text-[11px] text-[#00E676] inline-flex items-center gap-1 font-semibold">
               <Users className="w-3 h-3" /> {formatCompactCount(studio.totalLikes)} likes
             </p>
           </div>
         </div>
 
         {/* Engagement Rate Chart Card */}
-        <div className="rounded-2xl p-4 bg-[#150C21] border border-white/10 space-y-3">
+        <div className="rounded-2xl p-4 bg-[#150C21] border border-[#7C3AED]/35 shadow-[0_0_26px_rgba(124,58,237,0.14)] space-y-3">
           <div className="flex items-start justify-between">
             <div>
               <p className="text-xs text-purple-200/75">Engagement Rate</p>
@@ -310,13 +310,22 @@ export function TalentDashboardView({
             <TrendingUp className="w-5 h-5 text-[#1D9BF0]" />
           </div>
 
-          <svg viewBox="0 0 280 100" className="w-full h-20 overflow-visible">
+          <svg viewBox="0 0 280 100" className="w-full h-24 overflow-visible">
             <defs>
               <linearGradient id="tuChartStroke" x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stopColor="#7C3AED" />
+                <stop offset="55%" stopColor="#A855F7" />
                 <stop offset="100%" stopColor="#EC008C" />
               </linearGradient>
+              <linearGradient id="tuChartFill" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#A855F7" stopOpacity="0.45" />
+                <stop offset="100%" stopColor="#150C21" stopOpacity="0" />
+              </linearGradient>
             </defs>
+            <polygon
+              fill="url(#tuChartFill)"
+              points={`0,100 ${chartPoints} 280,100`}
+            />
             <polyline
               fill="none"
               stroke="url(#tuChartStroke)"
@@ -333,10 +342,10 @@ export function TalentDashboardView({
                 key={r}
                 type="button"
                 onClick={() => setRange(r)}
-                className={`py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                className={`py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                   range === r
-                    ? 'bg-[#EC008C] text-white'
-                    : 'bg-white/5 text-purple-200/70 hover:text-white'
+                    ? 'bg-gradient-to-r from-[#EC008C] to-[#FF2E93] text-white shadow-[0_0_16px_rgba(236,0,140,0.48)]'
+                    : 'bg-[#1F1132] border border-[#7C3AED]/25 text-purple-200/75 hover:text-white'
                 }`}
               >
                 {r}
@@ -351,7 +360,7 @@ export function TalentDashboardView({
           onClick={() =>
             setActiveDrawer(activeDrawer === 'monetize' ? 'none' : 'monetize')
           }
-          className="w-full text-left rounded-2xl p-4 bg-[#150C21] border border-white/10 hover:border-[#EC008C]/50 space-y-2.5 cursor-pointer"
+          className="w-full text-left rounded-2xl p-4 bg-[#150C21] border border-[#7C3AED]/35 hover:border-[#EC008C]/60 shadow-[0_0_22px_rgba(124,58,237,0.12)] space-y-2.5 cursor-pointer"
         >
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
@@ -359,11 +368,11 @@ export function TalentDashboardView({
                 <Trophy className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-xs text-purple-200/75">Creator Program Progress</p>
+                <p className="text-xs text-purple-200/75">Creator Fan Gift Progress</p>
                 <p className="text-lg font-extrabold tabular-nums">{programPct}%</p>
               </div>
             </div>
-            <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/10 text-purple-100">
+            <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#2B0E49] border border-[#A855F7]/35 text-purple-100">
               {studio.monetizationStatus === 'approved'
                 ? 'Active'
                 : studio.eligibleForMonetization
@@ -373,7 +382,7 @@ export function TalentDashboardView({
           </div>
           <div className="h-2.5 w-full rounded-full bg-white/10 overflow-hidden">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-[#7C3AED] to-[#EC008C] transition-all duration-500"
+              className="h-full rounded-full bg-gradient-to-r from-[#7C3AED] via-[#A855F7] to-[#EC008C] shadow-[0_0_12px_rgba(236,0,140,0.45)] transition-all duration-500"
               style={{ width: `${programPct}%` }}
             />
           </div>
@@ -381,6 +390,18 @@ export function TalentDashboardView({
             Goal: 1K followers ({studio.followersCount}) · 50K views ({formatCompactCount(studio.totalViews)}) · 1K likes ({studio.totalLikes})
           </p>
         </button>
+
+        {/* Full-Width Electric Violet Go Live CTA (matches Official Showcase) */}
+        {onOpenLive && (
+          <button
+            type="button"
+            onClick={onOpenLive}
+            className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#7C3AED] via-[#8B5CF6] to-[#9333EA] text-white text-sm font-extrabold inline-flex items-center justify-center gap-2 shadow-[0_8px_28px_rgba(124,58,237,0.52)] hover:brightness-110 transition-all cursor-pointer"
+          >
+            <Radio className="w-4.5 h-4.5" />
+            Go Live
+          </button>
+        )}
 
         {/* My Wallet Card */}
         <div className="rounded-2xl p-4 bg-[#150C21] border border-white/10 flex items-center justify-between gap-3">

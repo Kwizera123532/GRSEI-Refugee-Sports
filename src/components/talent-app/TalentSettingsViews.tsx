@@ -111,12 +111,14 @@ function ToggleSwitch({
       aria-checked={checked}
       aria-label={label}
       onClick={onChange}
-      className={`w-11 h-6 rounded-full p-0.5 transition-colors cursor-pointer shrink-0 ${
-        checked ? 'bg-[#EC008C]' : 'bg-white/20'
+      className={`w-11 h-6 rounded-full p-0.5 transition-all cursor-pointer shrink-0 border ${
+        checked
+          ? 'bg-gradient-to-r from-[#EC008C] to-[#FF2E93] border-[#FF2E93]/60 shadow-[0_0_14px_rgba(236,0,140,0.5)]'
+          : 'bg-[#24143D] border-[#7C3AED]/30'
       }`}
     >
       <span
-        className={`block w-5 h-5 rounded-full bg-white transition-transform ${
+        className={`block w-5 h-5 rounded-full bg-white transition-transform shadow ${
           checked ? 'translate-x-5' : 'translate-x-0'
         }`}
       />
@@ -126,11 +128,11 @@ function ToggleSwitch({
 
 function SubPageHeader({ title, onBack }: { title: string; onBack: () => void }) {
   return (
-    <div className="sticky top-0 z-20 px-4 py-3.5 bg-[#06020A]/95 backdrop-blur-md border-b border-white/10 flex items-center justify-between">
+    <div className="sticky top-0 z-20 px-4 py-3.5 bg-[#06020A]/95 backdrop-blur-md border-b border-[#7C3AED]/25 flex items-center justify-between">
       <button
         type="button"
         onClick={onBack}
-        className="p-1.5 -ml-1.5 rounded-full hover:bg-white/10 cursor-pointer"
+        className="p-1.5 -ml-1.5 rounded-full hover:bg-[#7C3AED]/20 cursor-pointer"
         aria-label="Back"
       >
         <ChevronLeft className="w-5 h-5" />
@@ -220,7 +222,7 @@ export function TalentSettingsView({
       <div className="min-h-full bg-[#06020A] text-white pb-24">
         <SubPageHeader title="Visibility & Privacy" onBack={() => setSub('root')} />
         <div className="p-4 space-y-4">
-          <div className="rounded-2xl bg-[#150C21] border border-white/10 divide-y divide-white/8 overflow-hidden">
+          <div className="rounded-2xl bg-[#150C21] border border-[#7C3AED]/30 shadow-[0_0_20px_rgba(124,58,237,0.10)] divide-y divide-white/8 overflow-hidden">
             <div className="px-4 py-3.5 flex items-center justify-between gap-3">
               <div>
                 <p className="text-sm font-semibold">Private Account</p>
@@ -305,7 +307,7 @@ export function TalentSettingsView({
       <div className="min-h-full bg-[#06020A] text-white pb-24">
         <SubPageHeader title="Interactions" onBack={() => setSub('root')} />
         <div className="p-4 space-y-4">
-          <div className="rounded-2xl bg-[#150C21] border border-white/10 divide-y divide-white/8 overflow-hidden">
+          <div className="rounded-2xl bg-[#150C21] border border-[#7C3AED]/30 shadow-[0_0_20px_rgba(124,58,237,0.10)] divide-y divide-white/8 overflow-hidden">
             <div className="px-4 py-3.5 flex items-center justify-between gap-3">
               <span className="text-sm font-medium">Comments</span>
               <select
@@ -386,7 +388,7 @@ export function TalentSettingsView({
       <div className="min-h-full bg-[#06020A] text-white pb-24">
         <SubPageHeader title="Content & Display" onBack={() => setSub('root')} />
         <div className="p-4 space-y-4">
-          <div className="rounded-2xl bg-[#150C21] border border-white/10 divide-y divide-white/8 overflow-hidden">
+          <div className="rounded-2xl bg-[#150C21] border border-[#7C3AED]/30 shadow-[0_0_20px_rgba(124,58,237,0.10)] divide-y divide-white/8 overflow-hidden">
             <div className="px-4 py-3.5 flex items-center justify-between gap-3">
               <div>
                 <p className="text-sm font-semibold">Video Autoplay</p>
@@ -459,7 +461,7 @@ export function TalentSettingsView({
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#150C21] border border-white/10 space-y-2.5">
+          <div className="p-4 rounded-2xl bg-[#150C21] border border-[#7C3AED]/30 shadow-[0_0_20px_rgba(124,58,237,0.10)] space-y-2.5">
             <div className="flex items-center gap-2">
               <HardDrive className="w-4 h-4 text-[#EC008C]" />
               <p className="text-sm font-bold">Free Up Space</p>
@@ -497,7 +499,7 @@ export function TalentSettingsView({
       <div className="min-h-full bg-[#06020A] text-white pb-24">
         <SubPageHeader title="Content Preferences" onBack={() => setSub('root')} />
         <div className="p-4 space-y-4">
-          <div className="p-4 rounded-2xl bg-[#150C21] border border-white/10 space-y-3">
+          <div className="p-4 rounded-2xl bg-[#150C21] border border-[#7C3AED]/30 shadow-[0_0_20px_rgba(124,58,237,0.10)] space-y-3">
             <p className="text-sm font-bold">Refresh Your For You Feed</p>
             <p className="text-xs text-purple-200/70">
               Start fresh with trending creators and new videos of any length across Talent Unbound.
@@ -524,7 +526,7 @@ export function TalentSettingsView({
       <div className="min-h-full bg-[#06020A] text-white pb-24">
         <SubPageHeader title="Time & Well-being" onBack={() => setSub('root')} />
         <div className="p-4 space-y-4">
-          <div className="rounded-2xl bg-[#150C21] border border-white/10 divide-y divide-white/8 overflow-hidden">
+          <div className="rounded-2xl bg-[#150C21] border border-[#7C3AED]/30 shadow-[0_0_20px_rgba(124,58,237,0.10)] divide-y divide-white/8 overflow-hidden">
             <div className="px-4 py-3.5 flex items-center justify-between gap-3">
               <div>
                 <p className="text-sm font-semibold">Daily Break Reminder</p>
@@ -588,7 +590,7 @@ export function TalentSettingsView({
       <div className="min-h-full bg-[#06020A] text-white pb-24">
         <SubPageHeader title="App Permissions" onBack={() => setSub('root')} />
         <div className="p-4 space-y-3">
-          <div className="rounded-2xl bg-[#150C21] border border-white/10 divide-y divide-white/8 text-xs">
+          <div className="rounded-2xl bg-[#150C21] border border-[#7C3AED]/30 shadow-[0_0_20px_rgba(124,58,237,0.10)] divide-y divide-white/8 text-xs">
             {[
               ['Camera & Microphone', 'Used only when recording videos or going LIVE.'],
               ['Photos & Media', 'Used only when you pick a video, photo, or avatar to upload.'],
@@ -613,7 +615,7 @@ export function TalentSettingsView({
       <div className="min-h-full bg-[#06020A] text-white pb-24">
         <SubPageHeader title="Download Your Data" onBack={() => setSub('root')} />
         <div className="p-4 space-y-3">
-          <div className="p-4 rounded-2xl bg-[#150C21] border border-white/10 space-y-2.5">
+          <div className="p-4 rounded-2xl bg-[#150C21] border border-[#7C3AED]/30 shadow-[0_0_20px_rgba(124,58,237,0.10)] space-y-2.5">
             <Download className="w-6 h-6 text-[#EC008C]" />
             <p className="text-sm font-bold">Request a Copy of Your Data</p>
             <p className="text-xs text-purple-200/75 leading-relaxed">
@@ -637,7 +639,7 @@ export function TalentSettingsView({
       <div className="min-h-full bg-[#06020A] text-white pb-24">
         <SubPageHeader title="Blocked & Muted Accounts" onBack={() => setSub('root')} />
         <div className="p-4">
-          <div className="p-5 rounded-2xl bg-[#150C21] border border-white/10 text-center space-y-2">
+          <div className="p-5 rounded-2xl bg-[#150C21] border border-[#7C3AED]/30 shadow-[0_0_20px_rgba(124,58,237,0.10)] text-center space-y-2">
             <ShieldBan className="w-7 h-7 text-purple-300 mx-auto" />
             <p className="text-sm font-bold">No blocked accounts yet</p>
             <p className="text-xs text-purple-200/70">
@@ -658,7 +660,7 @@ export function TalentSettingsView({
           onBack={() => setSub('root')}
         />
         <div className="p-4 space-y-3 text-xs text-purple-100/80 leading-relaxed">
-          <div className="p-4 rounded-2xl bg-[#150C21] border border-white/10 space-y-2">
+          <div className="p-4 rounded-2xl bg-[#150C21] border border-[#7C3AED]/30 shadow-[0_0_20px_rgba(124,58,237,0.10)] space-y-2">
             <p className="text-sm font-bold text-white">
               {isTerms ? 'Community Safety Standards' : 'How Your Data Is Protected'}
             </p>
@@ -832,7 +834,7 @@ export function TalentSettingsView({
               Open Live Chat With GRSEI Team
             </button>
           </div>
-          <div className="rounded-3xl bg-[#150C21] border border-white/10 divide-y divide-white/10 overflow-hidden text-xs">
+          <div className="rounded-3xl bg-[#150C21] border border-[#7C3AED]/30 shadow-[0_0_20px_rgba(124,58,237,0.10)] divide-y divide-white/10 overflow-hidden text-xs">
             <a
               href="mailto:contact@grseirefugeesports.org"
               className="px-4 py-3.5 flex items-center justify-between hover:bg-white/5"
@@ -950,7 +952,7 @@ export function TalentSettingsView({
         <button
           type="button"
           onClick={isSignedIn ? onOpenProfileEdit : onRequireSignIn}
-          className="w-full p-3.5 rounded-2xl bg-[#150C21] border border-white/10 flex items-center gap-3 text-left hover:border-[#7C3AED]/60 cursor-pointer"
+          className="w-full p-3.5 rounded-2xl bg-[#150C21] border border-[#7C3AED]/30 shadow-[0_0_20px_rgba(124,58,237,0.10)] flex items-center gap-3 text-left hover:border-[#7C3AED]/60 cursor-pointer"
         >
           {avatarUrl ? (
             <img
@@ -973,7 +975,7 @@ export function TalentSettingsView({
             <p className="text-[11px] font-bold uppercase tracking-wider text-purple-200/55 px-1">
               {group.title}
             </p>
-            <div className="rounded-2xl bg-[#150C21] border border-white/10 divide-y divide-white/8 overflow-hidden">
+            <div className="rounded-2xl bg-[#150C21] border border-[#7C3AED]/30 shadow-[0_0_20px_rgba(124,58,237,0.10)] divide-y divide-white/8 overflow-hidden">
               {group.rows.map((row) => {
                 const Icon = row.icon;
                 return (
@@ -1046,7 +1048,7 @@ export function TalentSecurityView({
       <SubPageHeader title="Security" onBack={onBack} />
 
       <div className="p-4 space-y-4">
-        <div className="rounded-2xl bg-[#150C21] border border-white/10 divide-y divide-white/8 overflow-hidden">
+        <div className="rounded-2xl bg-[#150C21] border border-[#7C3AED]/30 shadow-[0_0_20px_rgba(124,58,237,0.10)] divide-y divide-white/8 overflow-hidden">
           <div className="px-4 py-3.5 flex items-center justify-between">
             <span className="text-sm font-medium">Password</span>
             <button
@@ -1142,7 +1144,7 @@ export function TalentNotificationsView({ onBack, onSelectCategory }: Notificati
       <SubPageHeader title="Notifications" onBack={onBack} />
 
       <div className="p-4 space-y-4">
-        <div className="p-4 rounded-2xl bg-[#150C21] border border-white/10 flex items-center justify-between gap-3">
+        <div className="p-4 rounded-2xl bg-[#150C21] border border-[#7C3AED]/30 shadow-[0_0_20px_rgba(124,58,237,0.10)] flex items-center justify-between gap-3">
           <div>
             <p className="text-sm font-bold text-white">Push Notifications</p>
             <p className="text-xs text-purple-200/70">
@@ -1152,7 +1154,7 @@ export function TalentNotificationsView({ onBack, onSelectCategory }: Notificati
           <ToggleSwitch label="Push notifications" checked={pushOn} onChange={togglePush} />
         </div>
 
-        <div className="rounded-2xl bg-[#150C21] border border-white/10 divide-y divide-white/8 overflow-hidden">
+        <div className="rounded-2xl bg-[#150C21] border border-[#7C3AED]/30 shadow-[0_0_20px_rgba(124,58,237,0.10)] divide-y divide-white/8 overflow-hidden">
           {NOTIF_ROWS.map((row) => {
             const Icon = row.icon;
             return (

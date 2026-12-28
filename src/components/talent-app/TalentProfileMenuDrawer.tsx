@@ -168,7 +168,7 @@ export function TalentProfileMenuDrawer({
               <p className="px-2.5 text-[10px] font-extrabold uppercase tracking-wider text-purple-300/65">
                 {section.title}
               </p>
-              <div className="rounded-2xl bg-[#150C21] border border-white/10 divide-y divide-white/8 overflow-hidden">
+              <div className="rounded-2xl bg-[#150C21] border border-[#7C3AED]/30 shadow-[0_0_18px_rgba(124,58,237,0.08)] divide-y divide-white/8 overflow-hidden">
                 {section.items.map((item) => {
                   const Icon = item.icon;
                   return (

@@ -148,11 +148,16 @@
   --tu-pink: #EC008C;
   --tu-pink-light: #FF2E93;
   --tu-purple: #7C3AED;
+  --tu-purple-mid: #A855F7;
   --tu-purple-dark: #2B0E49;
+  --tu-verified: #1D9BF0;
   --tu-text: #FFFFFF;
   --tu-muted: #C4B5D6;
   --tu-success: #00E676;
-  --tu-border: rgba(236,0,140,.28);
+  --tu-border: rgba(168,85,247,.32);
+  --tu-border-pink: rgba(236,0,140,.42);
+  --tu-glow-purple: 0 0 24px rgba(124,58,237,.22);
+  --tu-glow-pink: 0 6px 24px rgba(236,0,140,.42);
   color-scheme: dark;
   overscroll-behavior: none;
   color: var(--tu-text);

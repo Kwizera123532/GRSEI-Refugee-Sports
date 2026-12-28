@@ -228,40 +228,40 @@ export function TalentHubPanel({
         {/* ================= WALLET / GIFTS / EARNINGS / TRANSACTIONS / WITHDRAWALS ================= */}
         {isWalletSection && (
           <>
-            <div className="rounded-2xl p-5 bg-gradient-to-br from-[#2B0E49] via-[#1B0A2E] to-[#12061E] border border-[#EC008C]/45 shadow-[0_0_28px_rgba(236,0,140,0.22)] space-y-3">
+            <div className="rounded-2xl p-5 bg-gradient-to-br from-[#340E59] via-[#210A38] to-[#130621] border border-[#EC008C]/50 shadow-[0_0_32px_rgba(236,0,140,0.28)] space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-purple-200/75 flex items-center gap-1.5">
-                    <Wallet className="w-3.5 h-3.5 text-[#EC008C]" />
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-purple-200/80 flex items-center gap-1.5">
+                    <Wallet className="w-3.5 h-3.5 text-[#FF2E93]" />
                     {serverCreatorUsd !== null
                       ? 'Available Balance'
                       : 'Available Balance (Estimated)'}
                   </p>
                   <p className="text-3xl font-black tabular-nums mt-1">${estimatedDiamondsUsd}</p>
-                  <p className="text-[11px] text-purple-200/65 mt-0.5 tabular-nums">
+                  <p className="text-[11px] text-purple-200/70 mt-0.5 tabular-nums">
                     {displayCoins.toLocaleString()} coins · {studio.earnedDiamonds.toLocaleString()} diamonds earned
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={onOpenCoinsModal}
-                  className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#EC008C] to-[#FF2E93] text-xs font-extrabold shadow-[0_4px_16px_rgba(236,0,140,0.45)] cursor-pointer shrink-0"
+                  className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#EC008C] to-[#FF2E93] text-xs font-extrabold shadow-[0_6px_20px_rgba(236,0,140,0.52)] hover:brightness-110 cursor-pointer shrink-0"
                 >
                   Add Coins
                 </button>
               </div>
               <div className="grid grid-cols-2 gap-2.5 pt-1">
-                <div className="rounded-xl bg-black/35 border border-white/10 p-3">
-                  <p className="text-[10px] text-purple-200/70 flex items-center gap-1">
-                    <Gift className="w-3 h-3 text-amber-300" /> Coins Balance
+                <div className="rounded-xl bg-[#140A24]/90 border border-[#A855F7]/35 shadow-[0_0_14px_rgba(124,58,237,0.16)] p-3">
+                  <p className="text-[10px] text-purple-200/75 flex items-center gap-1">
+                    <Gift className="w-3 h-3 text-[#FF2E93]" /> Coins Balance
                   </p>
-                  <p className="text-base font-extrabold tabular-nums">{displayCoins.toLocaleString()}</p>
+                  <p className="text-base font-extrabold tabular-nums mt-0.5">{displayCoins.toLocaleString()}</p>
                 </div>
-                <div className="rounded-xl bg-black/35 border border-white/10 p-3">
-                  <p className="text-[10px] text-purple-200/70 flex items-center gap-1">
-                    <Coins className="w-3 h-3 text-emerald-400" /> Earned Diamonds
+                <div className="rounded-xl bg-[#140A24]/90 border border-[#A855F7]/35 shadow-[0_0_14px_rgba(124,58,237,0.16)] p-3">
+                  <p className="text-[10px] text-purple-200/75 flex items-center gap-1">
+                    <Coins className="w-3 h-3 text-[#00E676]" /> Earned Diamonds
                   </p>
-                  <p className="text-base font-extrabold tabular-nums">{studio.earnedDiamonds.toLocaleString()}</p>
+                  <p className="text-base font-extrabold tabular-nums mt-0.5">{studio.earnedDiamonds.toLocaleString()}</p>
                 </div>
               </div>
               <p className="text-[10px] text-purple-200/60">
@@ -589,8 +589,8 @@ export function TalentHubPanel({
         {/* ================= GO LIVE CENTRE ================= */}
         {kind === 'live_centre' && (
           <div className="space-y-4">
-            <div className="rounded-3xl p-5 bg-gradient-to-b from-[#3A0C5A] via-[#1B0A2E] to-[#0D0518] border border-[#EC008C]/45 text-center space-y-2.5">
-              <div className="mx-auto w-14 h-14 rounded-full bg-gradient-to-tr from-[#EC008C] to-[#7C3AED] flex items-center justify-center shadow-[0_0_28px_rgba(236,0,140,0.6)]">
+            <div className="rounded-3xl p-5 bg-gradient-to-b from-[#3A0C5A] via-[#1B0A2E] to-[#0D0518] border border-[#A855F7]/45 shadow-[0_0_32px_rgba(124,58,237,0.28)] text-center space-y-2.5">
+              <div className="mx-auto w-14 h-14 rounded-full bg-gradient-to-tr from-[#EC008C] to-[#7C3AED] flex items-center justify-center shadow-[0_0_32px_rgba(236,0,140,0.68)]">
                 <Radio className="w-7 h-7 text-white" />
               </div>
               <h3 className="text-xl font-extrabold">Start Your LIVE</h3>
@@ -611,10 +611,10 @@ export function TalentHubPanel({
                   key={id}
                   type="button"
                   onClick={() => setLiveMode(id)}
-                  className={`w-full p-3.5 rounded-2xl border flex items-center gap-3 text-left cursor-pointer transition-colors ${
+                  className={`w-full p-3.5 rounded-2xl border flex items-center gap-3 text-left cursor-pointer transition-all ${
                     liveMode === id
-                      ? 'bg-[#2A0F44] border-[#EC008C]'
-                      : 'bg-[#150C21] border-white/10 hover:border-purple-400/40'
+                      ? 'bg-[#2A0F44] border-[#EC008C] shadow-[0_0_20px_rgba(236,0,140,0.28)]'
+                      : 'bg-[#150C21] border-[#7C3AED]/30 hover:border-[#A855F7]/60'
                   }`}
                 >
                   <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#7C3AED] to-[#EC008C] flex items-center justify-center shrink-0">

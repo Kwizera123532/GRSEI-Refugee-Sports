@@ -1804,9 +1804,9 @@ export function TalentSocialApp({
                         setFeedScope(id);
                         setFeedIndex(0);
                       }}
-                      className={`pb-1 text-xs font-bold transition-colors cursor-pointer ${
+                      className={`pb-1 text-xs font-bold transition-all cursor-pointer ${
                         feedScope === id
-                          ? 'text-white border-b-2 border-[#EC008C]'
+                          ? 'text-white border-b-2 border-[#EC008C] shadow-[0_4px_12px_-2px_rgba(236,0,140,0.65)]'
                           : 'text-white/65 hover:text-white'
                       }`}
                     >
@@ -3070,7 +3070,7 @@ export function TalentSocialApp({
         >
           <nav
             aria-label="Talent Unbound navigation"
-            className="pointer-events-auto w-full max-w-[340px] h-16 px-2.5 rounded-full bg-[#190926]/88 backdrop-blur-2xl border border-white/15 shadow-[0_14px_38px_rgba(0,0,0,0.68),0_0_24px_rgba(236,0,140,0.18)] grid grid-cols-5 items-center"
+            className="pointer-events-auto w-full max-w-[340px] h-16 px-2.5 rounded-full bg-[#12061E]/90 backdrop-blur-2xl border border-[#A855F7]/35 shadow-[0_14px_38px_rgba(0,0,0,0.72),0_0_28px_rgba(124,58,237,0.28)] grid grid-cols-5 items-center"
           >
             <button
               type="button"
