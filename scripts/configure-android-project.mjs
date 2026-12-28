@@ -77,6 +77,8 @@ function patchColorsAndTheme() {
     <color name="colorPrimary">#06020A</color>
     <color name="colorPrimaryDark">#06020A</color>
     <color name="colorAccent">#EC008C</color>
+    <color name="tu_surface">#150C21</color>
+    <color name="tu_purple">#7C3AED</color>
     <color name="tu_splash_bg">#06020A</color>
 </resources>
 `;
@@ -84,26 +86,41 @@ function patchColorsAndTheme() {
 
   const stylesXml = `<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
+    <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
         <item name="colorAccent">@color/colorAccent</item>
+        <item name="colorControlActivated">@color/colorAccent</item>
+        <item name="android:colorEdgeEffect">@color/colorAccent</item>
         <item name="android:windowBackground">@color/tu_splash_bg</item>
         <item name="android:statusBarColor">@color/tu_splash_bg</item>
         <item name="android:navigationBarColor">@color/tu_splash_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:forceDarkAllowed">false</item>
     </style>
 
-    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.NoActionBar">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="colorAccent">@color/colorAccent</item>
+        <item name="colorControlActivated">@color/colorAccent</item>
+        <item name="android:colorEdgeEffect">@color/colorAccent</item>
         <item name="android:background">@null</item>
         <item name="android:windowBackground">@color/tu_splash_bg</item>
         <item name="android:statusBarColor">@color/tu_splash_bg</item>
         <item name="android:navigationBarColor">@color/tu_splash_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:forceDarkAllowed">false</item>
     </style>
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/tu_splash_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/tu_splash_bg</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 </resources>
@@ -119,7 +136,7 @@ function patchColorsAndTheme() {
 </resources>
 `;
   fs.writeFileSync(stringsPath, stringsXml, 'utf8');
-  console.log('[configure-android] Updated colors.xml, styles.xml, and strings.xml for OLED dark theme.');
+  console.log('[configure-android] Updated colors.xml, styles.xml, and strings.xml for OLED dark theme matching PWA.');
 }
 
 function patchReleaseSigning() {

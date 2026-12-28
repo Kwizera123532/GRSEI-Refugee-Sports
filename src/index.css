@@ -142,17 +142,19 @@
    Does not style the GRSEI header, footer, or other routes.
    ============================================================ */
 .talent-unbound-theme {
-  --tu-bg: #0B0618;
-  --tu-card: #1A0F2E;
-  --tu-card-2: #24153D;
-  --tu-pink: #FF2D95;
-  --tu-pink-light: #FF5CB0;
-  --tu-purple: #7B2CBF;
-  --tu-purple-dark: #3C1A6B;
+  --tu-bg: #06020A;
+  --tu-card: #150C21;
+  --tu-card-2: #1F1132;
+  --tu-pink: #EC008C;
+  --tu-pink-light: #FF2E93;
+  --tu-purple: #7C3AED;
+  --tu-purple-dark: #2B0E49;
   --tu-text: #FFFFFF;
-  --tu-muted: #B8A9C9;
+  --tu-muted: #C4B5D6;
   --tu-success: #00E676;
-  --tu-border: rgba(255,45,149,.25);
+  --tu-border: rgba(236,0,140,.28);
+  color-scheme: dark;
+  overscroll-behavior: none;
   color: var(--tu-text);
   background: var(--tu-bg);
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;

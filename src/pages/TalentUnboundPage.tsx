@@ -14,10 +14,29 @@ export function TalentUnboundPage() {
 
   useEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]');
-    const prev = meta?.getAttribute('content') || '#36213E';
+    const prevTheme = meta?.getAttribute('content') || '#36213E';
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtmlScheme = html.style.colorScheme;
+    const prevHtmlBg = html.style.backgroundColor;
+    const prevBodyBg = body.style.backgroundColor;
+    const prevBodyColor = body.style.color;
+    const prevOverscroll = body.style.overscrollBehavior;
+
     meta?.setAttribute('content', '#06020A');
+    html.style.colorScheme = 'dark';
+    html.style.backgroundColor = '#06020A';
+    body.style.backgroundColor = '#06020A';
+    body.style.color = '#FFFFFF';
+    body.style.overscrollBehavior = 'none';
+
     return () => {
-      meta?.setAttribute('content', prev);
+      meta?.setAttribute('content', prevTheme);
+      html.style.colorScheme = prevHtmlScheme;
+      html.style.backgroundColor = prevHtmlBg;
+      body.style.backgroundColor = prevBodyBg;
+      body.style.color = prevBodyColor;
+      body.style.overscrollBehavior = prevOverscroll;
     };
   }, []);
 
